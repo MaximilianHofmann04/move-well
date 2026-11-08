@@ -1,0 +1,188 @@
+// Datenmodelle der Backend-API (specs/05-api.md, Abschnitt 3a).
+
+List<T> _list<T>(dynamic v, T Function(Map<String, dynamic>) f) =>
+    (v as List? ?? []).map((e) => f(e as Map<String, dynamic>)).toList();
+
+List<String> _strings(dynamic v) =>
+    (v as List? ?? []).map((e) => e.toString()).toList();
+
+class AnswerOption {
+  final String value;
+  final String label;
+  AnswerOption(this.value, this.label);
+  factory AnswerOption.fromJson(Map<String, dynamic> j) =>
+      AnswerOption(j['value'] as String, j['label'] as String);
+}
+
+class Question {
+  final String id;
+  final String text;
+  final String type; // yesno | choice | number | multi | yesno_text
+  final List<AnswerOption> options;
+  final bool rueckfrage;
+  final String? hinweis;
+  Question(this.id, this.text, this.type, this.options, this.rueckfrage, this.hinweis);
+  factory Question.fromJson(Map<String, dynamic> j) => Question(
+        j['id'] as String,
+        j['text'] as String,
+        j['type'] as String,
+        _list(j['options'], AnswerOption.fromJson),
+        j['rueckfrage'] as bool? ?? false,
+        j['hinweis'] as String?,
+      );
+}
+
+class Notice {
+  final String? rule;
+  final String text;
+  Notice(this.rule, this.text);
+  factory Notice.fromJson(Map<String, dynamic> j) =>
+      Notice(j['rule'] as String?, j['text'] as String);
+}
+
+class Decision {
+  final String kind;
+  final List<String> rules;
+  final List<String> texts;
+  final bool notruf;
+  final List<String> exercises;
+  Decision(this.kind, this.rules, this.texts, this.notruf, this.exercises);
+  factory Decision.fromJson(Map<String, dynamic> j) => Decision(
+        j['kind'] as String,
+        _strings(j['rules']),
+        _strings(j['texts']),
+        j['notruf'] as bool? ?? false,
+        _strings(j['exercises']),
+      );
+}
+
+class Source {
+  final String id;
+  final String titel;
+  final String abschnitt;
+  final String text;
+  final String quelle;
+  final String freigabe;
+  final double score;
+  Source(this.id, this.titel, this.abschnitt, this.text, this.quelle, this.freigabe, this.score);
+  factory Source.fromJson(Map<String, dynamic> j) => Source(
+        j['id'] as String,
+        j['titel'] as String,
+        j['abschnitt'] as String,
+        j['text'] as String,
+        j['quelle'] as String,
+        j['freigabe'] as String,
+        (j['score'] as num?)?.toDouble() ?? 0,
+      );
+}
+
+class ExerciseStep {
+  final int nr;
+  final String text;
+  ExerciseStep(this.nr, this.text);
+}
+
+class Exercise {
+  final String id;
+  final String name;
+  final String bereich;
+  final String quelle;
+  final String dosierung;
+  final List<ExerciseStep> schritte;
+  final List<String> abbruchregeln;
+  final String freigabeStatus;
+  final String? voraussetzungen;
+  Exercise(this.id, this.name, this.bereich, this.quelle, this.dosierung, this.schritte,
+      this.abbruchregeln, this.freigabeStatus, this.voraussetzungen);
+  factory Exercise.fromJson(Map<String, dynamic> j) => Exercise(
+        j['id'] as String,
+        j['name'] as String,
+        j['bereich'] as String,
+        j['quelle'] as String? ?? '',
+        j['dosierung'] as String? ?? '',
+        (j['schritte'] as List? ?? [])
+            .map((s) => ExerciseStep((s['nr'] as num).toInt(), s['text'] as String))
+            .toList(),
+        _strings(j['abbruchregeln']),
+        (j['freigabe'] as Map<String, dynamic>?)?['status'] as String? ?? 'entwurf',
+        (j['voraussetzungen'] as Map<String, dynamic>?)?['text'] as String?,
+      );
+}
+
+class SessionView {
+  final String sessionId;
+  final String? profileId;
+  final bool consent;
+  final String kiHinweis;
+  final String state; // frage | uebung | schmerz_rueckfrage | ende
+  final Question? question;
+  final List<Notice> notices;
+  final Decision? decision;
+  final List<Source> erklaerung;
+  final Exercise? exercise;
+  final int? progressCurrent;
+  final int? progressTotal;
+  final List<String> endRules;
+  final int? questionNr;
+  final int? questionTotal;
+
+  SessionView({
+    required this.sessionId,
+    this.profileId,
+    required this.consent,
+    required this.kiHinweis,
+    required this.state,
+    this.question,
+    this.notices = const [],
+    this.decision,
+    this.erklaerung = const [],
+    this.exercise,
+    this.progressCurrent,
+    this.progressTotal,
+    this.endRules = const [],
+    this.questionNr,
+    this.questionTotal,
+  });
+
+  factory SessionView.fromJson(Map<String, dynamic> j) {
+    final p = j['progress'] as Map<String, dynamic>?;
+    final qp = j['question_progress'] as Map<String, dynamic>?;
+    final pid = j['profile_id'] as String?;
+    return SessionView(
+      sessionId: j['session_id'] as String,
+      profileId: (pid == null || pid.isEmpty) ? null : pid,
+      consent: j['consent'] as bool? ?? false,
+      kiHinweis: j['ki_hinweis'] as String? ?? '',
+      state: j['state'] as String,
+      question: j['question'] == null ? null : Question.fromJson(j['question']),
+      notices: _list(j['notices'], Notice.fromJson),
+      decision: j['decision'] == null ? null : Decision.fromJson(j['decision']),
+      erklaerung: _list(j['erklaerung'], Source.fromJson),
+      exercise: j['exercise'] == null ? null : Exercise.fromJson(j['exercise']),
+      progressCurrent: (p?['current'] as num?)?.toInt(),
+      progressTotal: (p?['total'] as num?)?.toInt(),
+      endRules: _strings(j['end_rules']),
+      questionNr: (qp?['current'] as num?)?.toInt(),
+      questionTotal: (qp?['total'] as num?)?.toInt(),
+    );
+  }
+}
+
+class Reply {
+  final String text;
+  final String? rule;
+  final String mode; // regel | extraktiv | sprachmodell | kein_treffer
+  final List<Source> sources;
+  final bool notruf;
+  Reply(this.text, this.rule, this.mode, this.sources, this.notruf);
+  factory Reply.fromJson(Map<String, dynamic> j) {
+    final r = j['rule'] as String?;
+    return Reply(
+      j['text'] as String,
+      (r == null || r.isEmpty) ? null : r,
+      j['mode'] as String? ?? 'regel',
+      _list(j['sources'], Source.fromJson),
+      j['notruf'] as bool? ?? false,
+    );
+  }
+}

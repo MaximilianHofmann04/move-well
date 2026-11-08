@@ -1,0 +1,43 @@
+{
+  "id": "S-01",
+  "name": "Stehende Schulterkreise",
+  "version": "TODO Team",
+  "bereich": "schulter",
+  "platzhalter": false,
+  "quelle": "TODO Team",
+  "lizenz_bilder": "TODO Team",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10"
+  },
+  "ausschluesse": {
+    "f11": [
+      "schulterluxation_3m"
+    ],
+    "text": [
+      "Schulter-OP < 6 Monate",
+      "bekannte Schulterluxation (< 3 Monate)"
+    ]
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "TODO Team",
+      "bild": null
+    }
+  ],
+  "dosierung": "TODO Team",
+  "abbruchregeln": [
+    "stechender Schmerz",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Kap. 2.3"
+}

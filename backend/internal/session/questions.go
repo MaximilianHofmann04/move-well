@@ -1,0 +1,57 @@
+package session
+
+import "move-well/backend/internal/rules"
+
+// Fragetexte aus specs/02-dialog.md. Reihenfolge nach Abschnitt 2a.
+type Option struct {
+	Value string `json:"value"`
+	Label string `json:"label"`
+}
+
+type Question struct {
+	ID         string   `json:"id"`
+	Text       string   `json:"text"`
+	Type       string   `json:"type"` // yesno | choice | number | multi | yesno_text
+	Options    []Option `json:"options,omitempty"`
+	Rueckfrage bool     `json:"rueckfrage"`
+	Hinweis    string   `json:"hinweis,omitempty"`
+}
+
+const QPainAfterR11 = "R11_SCHMERZ"
+
+var (
+	jaNein         = []Option{{rules.Ja, "Ja"}, {rules.Nein, "Nein"}}
+	jaNeinUnsicher = []Option{{rules.Ja, "Ja"}, {rules.Nein, "Nein"}, {rules.Unsicher, "Unsicher"}}
+)
+
+var questions = map[string]Question{
+	"F1":  {ID: "F1", Text: "Bist du mindestens 18 Jahre alt?", Type: "yesno", Options: jaNein},
+	"F5":  {ID: "F5", Text: "Wurden deine aktuellen Beschwerden durch einen Unfall, Sturz oder eine Verletzung ausgelöst?", Type: "yesno", Options: jaNeinUnsicher},
+	"F6":  {ID: "F6", Text: "Gibt es Taubheit, Kribbeln, Lähmungserscheinungen oder Kraftverlust in Arm oder Hand?", Type: "yesno", Options: jaNeinUnsicher},
+	"F7":  {ID: "F7", Text: "Hast du Schwindel, Seh- oder Sprachstörungen oder starken plötzlichen Kopfschmerz?", Type: "yesno", Options: jaNeinUnsicher},
+	"F8":  {ID: "F8", Text: "Hast du Fieber, Brustschmerz, Atemnot oder ungewollten Gewichtsverlust?", Type: "yesno", Options: jaNeinUnsicher},
+	"F2":  {ID: "F2", Text: "Wo sind die Beschwerden?", Type: "choice", Options: []Option{{"nacken", "Nacken"}, {"schulter_links", "Schulter links"}, {"schulter_rechts", "Schulter rechts"}, {"beides", "Beides"}, {"anderes", "Anderes"}}},
+	"F3":  {ID: "F3", Text: "Wie stark sind deine Schmerzen jetzt, von 0 (keine) bis 10 (stärkste)?", Type: "number"},
+	"F4":  {ID: "F4", Text: "Seit wann bestehen die Beschwerden?", Type: "choice", Options: []Option{{rules.DauerUnter1W, "Weniger als 1 Woche"}, {rules.Dauer1bis6W, "1 bis 6 Wochen"}, {rules.DauerUeber6W, "Mehr als 6 Wochen"}}},
+	"F9":  {ID: "F9", Text: "Hattest du in den letzten 6 Monaten Operationen oder Verletzungen an Hals oder Schulter, oder hast du Osteoporose oder eine Tumorerkrankung?", Type: "yesno", Options: jaNeinUnsicher},
+	"F10": {ID: "F10", Text: "Gibt es bekannte Einschränkungen, die Bewegung verbieten, zum Beispiel eine ärztliche Vorgabe?", Type: "yesno_text", Options: jaNein, Hinweis: "Du kannst auch frei beschreiben."},
+	"F11": {ID: "F11", Text: "Trifft eines der folgenden auf dich zu?", Type: "multi", Hinweis: "Entwurf, Bestätigung durch Fachperson erforderlich.",
+		Options: []Option{{"bandscheibenvorfall_hals", "Bandscheibenvorfall Hals"}, {"schleudertrauma_3m", "Schleudertrauma in den letzten 3 Monaten"}, {"schulterluxation_3m", "Schulterluxation in den letzten 3 Monaten"}, {"schwindel_kopfbewegung", "Schwindel bei Kopfbewegung"}, {rules.F11Nichts, "Nichts davon"}, {rules.Unsicher, "Unsicher"}}},
+	QPainAfterR11: {ID: QPainAfterR11, Text: "Wie stark sind deine Schmerzen jetzt, von 0 bis 10?", Type: "number"},
+}
+
+var order = []string{"F1", "F5", "F6", "F7", "F8", "F2", "F3", "F4", "F9", "F10", "F11"}
+
+var warningQuestions = map[string]bool{"F5": true, "F6": true, "F7": true, "F8": true}
+
+func painOptions() []Option {
+	opts := make([]Option, 0, 12)
+	for i := 0; i <= 10; i++ {
+		v := string(rune('0' + i))
+		if i == 10 {
+			v = "10"
+		}
+		opts = append(opts, Option{v, v})
+	}
+	return append(opts, Option{rules.Unsicher, "Weiß nicht"})
+}

@@ -1,0 +1,72 @@
+# 05 – Architektur und API
+
+> Quelle: `_quelle-skizze.md`, Kap. 4.1–4.3 sowie Notizen zum Tech-Stack.
+> Zugriffsrechte, Einwilligung und Löschung siehe 06-privacy.md.
+
+## 1. Komponenten (Kap. 4.1)
+
+| Komponente | Aufgabe |
+| :---- | :---- |
+| Frontend (Flutter für Web, Android und iOS; CHANGED: vorher „Web-Frontend (responsive)“) | Chat, Schritt-für-Schritt-Ansicht, Feedback-Buttons, Einwilligung, Datenverwaltung (Einsicht, Export, Löschung) |
+| Backend-API | Sitzungsverwaltung, Regelwerk (Dialog-Zustandsautomat), Übungsauswahl, Validierung der Modellausgaben |
+| Regelwerk und Konfiguration | versionierte Regeln R-xx, Warnzeichenliste, Schwellenwerte |
+| Übungsbibliothek | Datenbank bzw. Dateien mit freigegebenen Übungen und Bildern (nur lesend im Betrieb) |
+| LLM-Adapter | einzige Schnittstelle zum Modellanbieter; sendet nur minimierte Daten, prüft Antwortschema |
+| Datenbank (Nutzerdaten) | verschlüsselte Speicherung von Profil und Verlauf, nur bei Einwilligung. CHANGED: Das Profil enthält auch die Übungssperren nach R-11/R-12 (01-rules.md). |
+| Audit-Log | pseudonymisierte Protokolle sicherheitsrelevanter Ereignisse (z. B. R-02 ausgelöst) |
+
+Tech-Stack: Frontend Flutter für Web, Android und iOS, Backend Go, Datenbank MongoDB. (CHANGED: Datenbank und Plattformen entschieden)
+
+- TODO: Klären, ob die Übungsbibliothek ebenfalls in MongoDB oder als Dateien abgelegt wird (Kap. 4.1 nennt „Datenbank bzw. Dateien“). (CHANGED)
+
+## 2. Modellanbieter (Kap. 4.2)
+
+* Einsatz eines Anbieters mit **Rechenzentrum in der EU**, Auftragsverarbeitungsvertrag (AVV) und vertraglicher Zusicherung, dass Eingaben **nicht zum Training** verwendet werden und nicht dauerhaft gespeichert werden (bzw. Aufbewahrung minimal, soweit möglich Zero Data Retention).
+* Die konkrete Anbieterauswahl wird im Meilenstein M2 dokumentiert (Kriterien: EU-Hosting, AVV, Datenverarbeitung, Kosten). Für Entwicklung und Test werden ausschließlich **synthetische Daten** verwendet.
+* Das Modell erhält **keine Identifikatoren** (kein Name, keine E-Mail) und nur die für die aktuelle Aufgabe nötigen Angaben (Datenminimierung).
+
+- TODO: Modellanbieter auswählen (M2).
+
+## 3. Datenfluss (vereinfacht) (Kap. 4.3)
+
+1. Nutzer:in gibt Antwort im Frontend ein.
+2. Backend verarbeitet die Eingabe: Bei Auswahlantworten direkt ins Regelwerk; bei Freitext über den LLM-Adapter zur Extraktion strukturierter Felder.
+3. Regelwerk wertet aus (Warnzeichen, Ausschlüsse, Auswahl) und liefert eine Entscheidung mit Text-Baustein.
+4. Optional: LLM-Adapter formuliert den Baustein um; Ergebnis wird gegen Schema und Verbotsliste geprüft.
+5. Antwort geht ans Frontend; Speicherung in der Datenbank nur bei erteilter Einwilligung.
+
+## 3a. MVP-Endpunkte (CHANGED)
+
+CHANGED: Neuer Abschnitt. Vorläufige REST-API des MVP. Alle Antworten sind JSON. Die TODOs unten bleiben für die endgültige API offen.
+
+| Methode und Pfad | Zweck |
+| :---- | :---- |
+| GET /api/health | Status, aktiver Vektorspeicher, Sprachmodell an/aus |
+| POST /api/sessions | Sitzung starten mit `consent` und optional `profile_id` |
+| GET /api/sessions/{id} | aktuellen Zustand lesen |
+| POST /api/sessions/{id}/answer | Antwort auf eine Pflichtfrage oder Rückfrage |
+| POST /api/sessions/{id}/feedback | Feedback nach einer Übung (R-11 bis R-13) |
+| POST /api/sessions/{id}/message | Freitext: erst R-10/R-14, dann RAG |
+| POST /api/knowledge/ask | Frage an die Wissensbasis ohne Sitzung |
+| GET /api/exercises | Übungsbibliothek lesen (nur lesend) |
+| GET /api/profiles/{id} | Einsicht in gespeicherte Daten |
+| GET /api/profiles/{id}/export | Export als JSON |
+| DELETE /api/profiles/{id} | Löschung und Widerruf |
+
+* Identifikation: Vorläufig erhält die App bei Einwilligung eine zufällige, pseudonyme Profil-ID und speichert sie lokal. Das ersetzt keine Authentifizierung (TODO unten bleibt offen).
+* Sitzungen liegen nur im Arbeitsspeicher des Backends. Profile liegen in MongoDB, ohne MONGODB_URI im Arbeitsspeicher.
+* Sprachmodell: Ein OpenAI-kompatibler Adapter ist über LLM_BASE_URL, LLM_MODEL und LLM_API_KEY in .env konfigurierbar. Ohne Konfiguration ist er aus. Die Anbieterauswahl (M2) bleibt offen.
+
+## 4. API-Schnittstellen
+
+Die Skizze enthält keine API-Definition. Aus den Komponenten und Screens ergeben sich nur die Funktionsbereiche, nicht die Endpunkte.
+
+- TODO: Endpunkte für Sitzung (Start, Antwort senden, Feedback senden, Sitzungsende) definieren.
+- TODO: Endpunkte für Datenverwaltung (Einsicht, Export, Löschung, Einwilligung erteilen/widerrufen) definieren.
+- TODO: Sitzungsbezogene Übungssperren ohne Einwilligung im Sitzungszustand halten, nicht in MongoDB. Ablage festlegen. (CHANGED)
+- CHANGED: Entfällt, keine Fachperson.
+- TODO: Request- und Response-Formate festlegen.
+- TODO: Authentifizierung und Identifikation von Nutzer:innen festlegen (nötig für „nur eigene Daten“, Kap. 4.4).
+- TODO: Exportformat festlegen.
+- TODO: Schema des LLM-Adapters für Extraktion (strukturierte Felder) und Umformulierung festlegen.
+- TODO: Inhalt und Aufbewahrung des Audit-Logs festlegen.

@@ -1,0 +1,60 @@
+{
+  "id": "N-03",
+  "name": "Nackendrehung im Sitzen",
+  "version": "0.2.0",
+  "bereich": "nacken",
+  "platzhalter": false,
+  "quelle": "Enthält Informationen des öffentlichen Sektors, lizenziert unter der Open Government Licence v3.0. Bearbeitet und ins Deutsche übersetzt (KI-gestützt, nicht fachlich geprüft).",
+  "herkunft": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/ und https://www.nhs.uk/live-well/exercise/sitting-exercises/ (Neck rotation), abgerufen 2026-11-08",
+  "lizenz_bilder": "keine Bilder übernommen (NHS-Bilder sind von der Lizenz ausgenommen)",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10 (Annahme Team A-12)"
+  },
+  "ausschluesse": {
+    "f11": [
+      "bandscheibenvorfall_hals",
+      "schleudertrauma_3m",
+      "schwindel_kopfbewegung"
+    ],
+    "text": [
+      "Bandscheibenvorfall im Halsbereich laut Angabe",
+      "Schleudertrauma in den letzten 3 Monaten",
+      "Schwindel bei Kopfbewegung"
+    ]
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Setz dich aufrecht hin, die Schultern unten. Schau geradeaus.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Dreh den Kopf langsam zur linken Schulter, so weit es angenehm ist. Halte 5 Sekunden und kehre zur Ausgangsposition zurück.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Wiederhole die Drehung zur rechten Seite.",
+      "bild": null
+    }
+  ],
+  "dosierung": "3 Drehungen pro Seite. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Schmerzzunahme",
+    "Ausstrahlung in den Arm",
+    "Kribbeln",
+    "Schwindel",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 3 (Übungen aus NHS-Inhalten)"
+}

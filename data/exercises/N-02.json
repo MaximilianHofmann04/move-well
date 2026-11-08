@@ -1,0 +1,55 @@
+{
+  "id": "N-02",
+  "name": "Seitneigung mit Dehnung (Nacken)",
+  "version": "0.2.0",
+  "bereich": "nacken",
+  "platzhalter": false,
+  "quelle": "Enthält Informationen des öffentlichen Sektors, lizenziert unter der Open Government Licence v3.0. Bearbeitet und ins Deutsche übersetzt (KI-gestützt, nicht fachlich geprüft).",
+  "lizenz_bilder": "TODO Team",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [
+      "gt6w"
+    ],
+    "text": "Schmerz ≤ 6/10, Beschwerden < 6 Wochen oder ärztlich abgeklärt (ärztlich abgeklärt wird nicht erfasst, daher vorläufig nur < 6 Wochen)"
+  },
+  "ausschluesse": {
+    "f11": [
+      "schleudertrauma_3m"
+    ],
+    "text": [
+      "Schleudertrauma in der Vorgeschichte (< 3 Monate)"
+    ]
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Setz dich aufrecht hin und schau geradeaus. Halte mit der rechten Hand deine linke Schulter unten.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Neige den Kopf langsam nach rechts, während du die Schulter unten hältst.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Wiederhole die Übung auf der anderen Seite.",
+      "bild": null
+    }
+  ],
+  "dosierung": "Jede Dehnung 5 Sekunden halten, 3-mal pro Seite. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Ausstrahlung in den Arm",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Kap. 2.3",
+  "herkunft": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/ (Neck stretch), abgerufen 2026-11-08"
+}

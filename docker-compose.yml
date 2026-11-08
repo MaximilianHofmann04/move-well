@@ -1,0 +1,19 @@
+# MongoDB Atlas Local: enthält Atlas Vector Search ($vectorSearch) für die Wissensbasis.
+# Nur für lokale Entwicklung mit synthetischen Daten.
+services:
+  mongodb:
+    image: mongodb/mongodb-atlas-local:8.0
+    container_name: movewell-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - movewell-mongo-data:/data/db
+      - movewell-mongo-config:/data/configdb
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+volumes:
+  movewell-mongo-data:
+  movewell-mongo-config:

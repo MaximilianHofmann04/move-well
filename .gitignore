@@ -1,0 +1,9 @@
+# Geheimnisse: Keys nur in .env (CLAUDE.md)
+.env
+*.env
+!.env.example
+
+# Build-Artefakte
+backend/server
+backend/bin/
+.DS_Store

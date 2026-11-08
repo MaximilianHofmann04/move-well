@@ -1,0 +1,69 @@
+{
+  "version": "0.1.0-entwurf",
+  "freigabe": {
+    "status": "entwurf",
+    "hinweis": "Vorläufige Werte aus specs/01-rules.md. Uni-Projekt, nicht fachlich geprüft."
+  },
+  "schwellen": {
+    "schmerz_keine_uebung": 7,
+    "schmerzanstieg_abbruch": 2,
+    "max_uebungen": 3
+  },
+  "warnzeichen_begriffe": [
+    "taub",
+    "taubheit",
+    "brustschmerz",
+    "lähmung",
+    "gelähmt"
+  ],
+  "notruf_begriffe": [
+    "brustschmerz",
+    "atemnot",
+    "sprachstörung",
+    "sehstörung",
+    "lähmung",
+    "gelähmt"
+  ],
+  "texte": {
+    "R-01": "Dieser Dienst ist nur für Erwachsene ab 18 Jahren. Der Dialog endet hier.",
+    "R-02": "Deine Angaben können auf ein Warnzeichen hinweisen. Ich schlage dir keine Übungen vor. Bitte suche umgehend ärztliche Hilfe.",
+    "R-02-notruf": "Bei Brustschmerz, Atemnot, Sprach- oder Sehstörung oder Lähmung wähle den Notruf: 144 in Österreich, 112 europaweit.",
+    "R-03": "Bei dieser Schmerzstärke schlage ich keine Übungen vor. Bitte lass deine Beschwerden ärztlich abklären.",
+    "R-04": "Wegen deiner Angaben zu Operationen, Verletzungen oder Vorerkrankungen schlage ich keine Übungen vor. Bitte lass deine Beschwerden ärztlich abklären.",
+    "R-05": "Deine Beschwerden bestehen seit mehr als 6 Wochen. Bitte lass sie zusätzlich ärztlich abklären.",
+    "R-06": "Wegen der ärztlichen Vorgabe schlage ich keine Übungen vor. Bitte wende dich an deine behandelnde Ärztin oder deinen behandelnden Arzt.",
+    "R-07": "Diese Übungen passen zu deinen Angaben. Brich jede Übung sofort ab, wenn eine Abbruchregel eintritt.",
+    "R-08": "Zu deinen Angaben passt keine Übung aus der Bibliothek. Bitte lass deine Beschwerden ärztlich oder physiotherapeutisch abklären.",
+    "R-09": "Ich konnte deine Angabe nicht eindeutig verstehen. Bitte wähle eine der Antworten.",
+    "R-10": "Deine Beschreibung enthält ein mögliches Warnzeichen. Ich schlage dir keine Übungen vor. Bitte suche umgehend ärztliche Hilfe.",
+    "R-11": "Die Übung wurde beendet und für diese Sitzung gesperrt. Wie stark sind deine Schmerzen jetzt (0–10)?",
+    "R-11-ende": "Für dich gibt es heute keine leichtere Alternative. Wenn die Beschwerden bleiben, lass sie bitte ärztlich abklären.",
+    "R-12": "Brich die Übung sofort ab. Die Sitzung endet hier. Bitte lass deine Beschwerden ärztlich abklären.",
+    "R-13": "Die Übungen waren zweimal hintereinander unangenehm. Die Sitzung endet hier. Bitte lass deine Beschwerden abklären.",
+    "R-14": "Das liegt außerhalb meines Angebots. Zu Diagnosen wende dich bitte an eine Ärztin oder einen Arzt, zu Medikamenten an eine Apotheke.",
+    "R-15": "Der Sprachdienst ist gerade nicht verfügbar. Ich nutze die festen Standardtexte.",
+    "ende": "Danke fürs Mitmachen. Wenn deine Beschwerden fortbestehen, lass sie bitte ärztlich abklären.",
+    "kein_treffer": "Ich bin eine Physiotherapie-App für leichte Nacken- und Schulterbeschwerden. Dazu kann ich dir leider nichts sagen."
+  },
+  "r14_begriffe": [
+    "diagnose",
+    "medikament",
+    "salbe",
+    "creme",
+    "tablette",
+    "ibuprofen",
+    "paracetamol",
+    "diclofenac",
+    "dosis",
+    "dosierung",
+    "schmerzmittel"
+  ],
+  "verbotsliste_ausgabe": [
+    "ibuprofen",
+    "paracetamol",
+    "diclofenac",
+    "tablette",
+    "schmerzmittel"
+  ],
+  "hinweis_verbotsliste": "Ausgaben werden zusätzlich auf Dosierungsangaben wie '400 mg' geprüft. Vorläufig, TODO Team."
+}

@@ -1,0 +1,596 @@
+// Package session ist der Dialog-Zustandsautomat (specs/02-dialog.md).
+// Alle Entscheidungen kommen aus rules.Engine.
+package session
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"move-well/backend/internal/assistant"
+	"move-well/backend/internal/exercise"
+	"move-well/backend/internal/knowledge"
+	"move-well/backend/internal/rules"
+	"move-well/backend/internal/store"
+)
+
+type State string
+
+const (
+	StateFrage             State = "frage"
+	StateUebung            State = "uebung"
+	StateSchmerzRueckfrage State = "schmerz_rueckfrage"
+	StateEnde              State = "ende"
+)
+
+const KIHinweis = "Ich bin ein KI-Assistent, kein Ersatz für Ärzt:innen oder Therapeut:innen."
+
+var (
+	ErrNotFound   = errors.New("sitzung nicht gefunden")
+	ErrBadRequest = errors.New("ungültige anfrage")
+)
+
+func bad(format string, a ...any) error {
+	return fmt.Errorf("%w: %s", ErrBadRequest, fmt.Sprintf(format, a...))
+}
+
+type Notice struct {
+	Rule string `json:"rule,omitempty"`
+	Text string `json:"text"`
+}
+
+type Session struct {
+	mu        sync.Mutex
+	ID        string
+	ProfileID string
+	Consent   bool
+	StartedAt time.Time
+	touched   time.Time
+
+	state      State
+	idx        int
+	clarifying bool
+	raw        map[string]any
+	answers    rules.Answers
+
+	decision *rules.Decision
+	plan     []string
+	pos      int
+	done     map[string]bool
+	blocked  map[string]bool
+	unpleas  int
+	afterR11 bool
+	feedback []store.FeedbackRecord
+	notices  []Notice
+	endRules []string
+	saved    bool
+}
+
+// View ist die Antwort an das Frontend.
+type View struct {
+	SessionID  string             `json:"session_id"`
+	ProfileID  string             `json:"profile_id,omitempty"`
+	Consent    bool               `json:"consent"`
+	KIHinweis  string             `json:"ki_hinweis"`
+	State      State              `json:"state"`
+	Question   *Question          `json:"question,omitempty"`
+	Notices    []Notice           `json:"notices"`
+	Decision   *rules.Decision    `json:"decision,omitempty"`
+	Erklaerung []knowledge.Source `json:"erklaerung,omitempty"`
+	Exercise   *exercise.Exercise `json:"exercise,omitempty"`
+	Progress   *Progress          `json:"progress,omitempty"`
+	// QuestionProgress zeigt „Frage x von y“ im Frontend.
+	QuestionProgress *Progress `json:"question_progress,omitempty"`
+	EndRules         []string  `json:"end_rules,omitempty"`
+}
+
+type Progress struct {
+	Current int `json:"current"`
+	Total   int `json:"total"`
+}
+
+type Manager struct {
+	Engine    *rules.Engine
+	KB        *knowledge.Service
+	Assistant *assistant.Assistant
+	Profiles  store.ProfileStore
+	TTL       time.Duration
+	Now       func() time.Time
+
+	mu       sync.Mutex
+	sessions map[string]*Session
+}
+
+func NewManager(e *rules.Engine, kb *knowledge.Service, profiles store.ProfileStore) *Manager {
+	return &Manager{Engine: e, KB: kb, Assistant: &assistant.Assistant{Engine: e, KB: kb}, Profiles: profiles,
+		TTL: 2 * time.Hour, Now: time.Now, sessions: map[string]*Session{}}
+}
+
+// Start legt eine Sitzung an. Mit Einwilligung wird ein Profil geladen oder neu angelegt.
+func (m *Manager) Start(ctx context.Context, consent bool, profileID string) (View, error) {
+	m.sweep()
+	now := m.Now()
+	s := &Session{ID: store.NewProfileID(), Consent: consent, StartedAt: now, touched: now, state: StateFrage,
+		raw: map[string]any{}, done: map[string]bool{}, blocked: map[string]bool{}}
+	if consent {
+		var p *store.Profile
+		if profileID != "" {
+			var err error
+			if p, err = m.Profiles.Get(ctx, profileID); err != nil {
+				return View{}, err
+			}
+		}
+		if p == nil {
+			p = &store.Profile{ID: store.NewProfileID(), CreatedAt: now, ConsentAt: now}
+			if err := m.Profiles.Save(ctx, p); err != nil {
+				return View{}, err
+			}
+		}
+		s.ProfileID = p.ID
+		for _, b := range p.Blocks {
+			s.blocked[b.ExerciseID] = true
+		}
+	}
+	m.mu.Lock()
+	m.sessions[s.ID] = s
+	m.mu.Unlock()
+	return m.view(ctx, s), nil
+}
+
+func (m *Manager) get(id string) (*Session, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, ok := m.sessions[id]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return s, nil
+}
+
+// sweep entfernt abgelaufene Sitzungen (Sitzungsdaten verfallen, specs/06-privacy.md).
+func (m *Manager) sweep() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, s := range m.sessions {
+		if m.Now().Sub(s.touched) > m.TTL {
+			delete(m.sessions, id)
+		}
+	}
+}
+
+func (m *Manager) Get(ctx context.Context, id string) (View, error) {
+	s, err := m.get(id)
+	if err != nil {
+		return View{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return m.view(ctx, s), nil
+}
+
+func (m *Manager) currentQuestion(s *Session) *Question {
+	var q Question
+	switch s.state {
+	case StateFrage:
+		q = questions[order[s.idx]]
+	case StateSchmerzRueckfrage:
+		q = questions[QPainAfterR11]
+	default:
+		return nil
+	}
+	if s.clarifying {
+		q.Rueckfrage = true
+		q.Hinweis = m.Engine.Cfg.Text("R-09")
+		if q.Type == "number" {
+			q.Type = "choice"
+			q.Options = painOptions()
+		}
+	}
+	return &q
+}
+
+func (m *Manager) view(ctx context.Context, s *Session) View {
+	v := View{SessionID: s.ID, ProfileID: s.ProfileID, Consent: s.Consent, KIHinweis: KIHinweis, State: s.state,
+		Question: m.currentQuestion(s), Notices: slices.Clone(s.notices), Decision: s.decision, EndRules: s.endRules}
+	if v.Notices == nil {
+		v.Notices = []Notice{}
+	}
+	if s.state == StateFrage {
+		v.QuestionProgress = &Progress{Current: s.idx + 1, Total: len(order)}
+	}
+	if s.state == StateUebung && s.pos < len(s.plan) {
+		if ex, ok := m.Engine.Lib.Get(s.plan[s.pos]); ok {
+			v.Exercise = &ex
+		}
+		v.Progress = &Progress{Current: s.pos + 1, Total: len(s.plan)}
+	}
+	var rs []string
+	if s.decision != nil {
+		rs = append(rs, s.decision.Rules...)
+	}
+	rs = append(rs, s.endRules...)
+	if len(rs) > 0 && m.KB != nil {
+		v.Erklaerung = m.KB.Explain(ctx, rs)
+	}
+	return v
+}
+
+var firstInt = regexp.MustCompile(`-?\d+`)
+
+// parsePain liefert den Wert und ob er eindeutig im Bereich 0–10 liegt.
+func parsePain(raw json.RawMessage) (int, string, bool) {
+	var n float64
+	if json.Unmarshal(raw, &n) == nil {
+		return int(n), "", n == float64(int(n)) && n >= 0 && n <= 10
+	}
+	var str string
+	if json.Unmarshal(raw, &str) != nil {
+		return 0, "", false
+	}
+	str = strings.TrimSpace(str)
+	if m := firstInt.FindString(str); m != "" {
+		i, _ := strconv.Atoi(m)
+		return i, str, i >= 0 && i <= 10 && len(firstInt.FindAllString(str, -1)) == 1
+	}
+	return 0, str, false
+}
+
+func parseString(raw json.RawMessage) (string, error) {
+	var str string
+	if err := json.Unmarshal(raw, &str); err != nil {
+		return "", bad("antwort muss ein text sein")
+	}
+	return strings.TrimSpace(str), nil
+}
+
+func validOption(q Question, v string) bool {
+	for _, o := range q.Options {
+		if o.Value == v {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Manager) Answer(ctx context.Context, id, qid string, raw json.RawMessage) (View, error) {
+	s, err := m.get(id)
+	if err != nil {
+		return View{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.touched = m.Now()
+	s.notices = nil
+	switch s.state {
+	case StateFrage:
+		if order[s.idx] != qid {
+			return View{}, bad("erwartet antwort auf %s, nicht %s", order[s.idx], qid)
+		}
+		if err := m.answerQuestion(ctx, s, qid, raw); err != nil {
+			return View{}, err
+		}
+	case StateSchmerzRueckfrage:
+		if qid != QPainAfterR11 {
+			return View{}, bad("erwartet antwort auf %s", QPainAfterR11)
+		}
+		m.answerPainAfterR11(ctx, s, raw)
+	default:
+		return View{}, bad("im zustand %s ist keine antwort möglich", s.state)
+	}
+	return m.view(ctx, s), nil
+}
+
+func (m *Manager) clarify(s *Session) {
+	s.clarifying = true
+	s.notices = append(s.notices, Notice{Rule: "R-09", Text: m.Engine.Cfg.Text("R-09")})
+}
+
+func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, raw json.RawMessage) error {
+	q := questions[qid]
+	a := &s.answers
+	switch q.Type {
+	case "yesno":
+		v, err := parseString(raw)
+		if err != nil || !validOption(q, v) {
+			return bad("ungültige antwort für %s", qid)
+		}
+		if v == rules.Unsicher { // R-09, A-04
+			if !s.clarifying {
+				m.clarify(s)
+				return nil
+			}
+			v = rules.Ja
+			s.notices = append(s.notices, Notice{Rule: "R-09", Text: "Unklare Angabe: sichere Annahme „Ja“."})
+		}
+		s.raw[qid] = v
+		switch qid {
+		case "F1":
+			a.F1 = v
+		case "F5":
+			a.F5 = v
+		case "F6":
+			a.F6 = v
+		case "F7":
+			a.F7 = v
+		case "F8":
+			a.F8 = v
+		case "F9":
+			a.F9 = v
+		}
+	case "choice":
+		v, err := parseString(raw)
+		if err != nil || !validOption(q, v) {
+			return bad("ungültige antwort für %s", qid)
+		}
+		s.raw[qid] = v
+		if qid == "F2" {
+			a.F2 = v
+		} else {
+			a.F4 = v
+		}
+	case "number": // F3
+		p, text, ok := parsePain(raw)
+		if text != "" && text != rules.Unsicher {
+			a.FreeTexts = append(a.FreeTexts, text)
+			if d := m.Engine.FreeTextCheck(text); d != nil { // R-10
+				m.finish(ctx, s, d)
+				return nil
+			}
+		}
+		if !ok {
+			if !s.clarifying { // R-09: genau eine Rückfrage
+				m.clarify(s)
+				return nil
+			}
+			p = 10 // A-05: sichere Annahme
+			s.notices = append(s.notices, Notice{Rule: "R-09", Text: "Unklare Angabe: sichere Annahme Schmerz 10."})
+		}
+		a.F3 = &p
+		s.raw[qid] = p
+	case "yesno_text": // F10, A-10
+		v, err := parseString(raw)
+		if err != nil || v == "" {
+			return bad("ungültige antwort für %s", qid)
+		}
+		s.raw[qid] = v
+		switch strings.ToLower(v) {
+		case rules.Ja, rules.Nein:
+			a.F10 = strings.ToLower(v)
+		default:
+			a.F10 = rules.Ja
+			a.FreeTexts = append(a.FreeTexts, v)
+		}
+	case "multi": // F11
+		var vs []string
+		if err := json.Unmarshal(raw, &vs); err != nil || len(vs) == 0 {
+			return bad("F11 erwartet eine liste mit mindestens einer option")
+		}
+		for _, v := range vs {
+			if !validOption(q, v) {
+				return bad("ungültige option %q", v)
+			}
+		}
+		if slices.Contains(vs, rules.F11Nichts) && len(vs) > 1 {
+			return bad("„nichts davon“ kann nicht mit anderen optionen kombiniert werden")
+		}
+		a.F11 = vs
+		s.raw[qid] = vs
+	}
+	s.clarifying = false
+
+	// Sofortprüfungen: R-01, R-10, R-02.
+	if qid == "F1" {
+		if d := m.Engine.AgeCheck(a.F1); d != nil {
+			m.finish(ctx, s, d)
+			return nil
+		}
+	}
+	for _, t := range a.FreeTexts {
+		if d := m.Engine.FreeTextCheck(t); d != nil {
+			m.finish(ctx, s, d)
+			return nil
+		}
+	}
+	if warningQuestions[qid] {
+		if d := m.Engine.WarningCheck(*a); d != nil {
+			m.finish(ctx, s, d)
+			return nil
+		}
+	}
+	s.idx++
+	if s.idx < len(order) {
+		return nil
+	}
+	d := m.Engine.Evaluate(*a, s.blocked)
+	if d.Kind != rules.KindUebungen {
+		m.finish(ctx, s, &d)
+		return nil
+	}
+	s.decision = &d
+	s.plan = slices.Clone(d.Exercises)
+	s.pos = 0
+	s.state = StateUebung
+	return nil
+}
+
+func (m *Manager) Feedback(ctx context.Context, id, exID string, in rules.FeedbackInput) (View, error) {
+	s, err := m.get(id)
+	if err != nil {
+		return View{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.touched = m.Now()
+	s.notices = nil
+	if s.state != StateUebung || s.pos >= len(s.plan) {
+		return View{}, bad("keine übung aktiv")
+	}
+	if s.plan[s.pos] != exID {
+		return View{}, bad("aktive übung ist %s", s.plan[s.pos])
+	}
+	switch in.Rating {
+	case rules.FeedbackAngenehm, rules.FeedbackUnangenehm, rules.FeedbackSchmerz:
+	default:
+		return View{}, bad("ungültiges feedback %q", in.Rating)
+	}
+	if in.Pain != nil && (*in.Pain < 0 || *in.Pain > 10) {
+		return View{}, bad("schmerzwert muss zwischen 0 und 10 liegen")
+	}
+	out := m.Engine.Feedback(in, *s.answers.F3, s.unpleas)
+	s.feedback = append(s.feedback, store.FeedbackRecord{ExerciseID: exID, Rating: in.Rating, Pain: in.Pain, NewSymptoms: in.NewSymptoms, Rule: out.Rule, At: m.Now()})
+	s.done[exID] = true
+	if out.Block {
+		m.block(ctx, s, exID, out.Rule)
+	}
+	switch out.Action {
+	case rules.ActionWeiter:
+		s.unpleas = 0
+		s.pos++
+		if s.afterR11 || s.pos >= len(s.plan) {
+			m.end(ctx, s, "ende")
+		}
+	case rules.ActionSchmerzRueckfrage: // R-11
+		s.unpleas++
+		s.state = StateSchmerzRueckfrage
+		s.notices = append(s.notices, Notice{Rule: out.Rule, Text: out.Text})
+	case rules.ActionEnde: // R-12, R-13
+		s.notices = append(s.notices, Notice{Rule: out.Rule, Text: out.Text})
+		m.end(ctx, s, out.Rule)
+	}
+	return m.view(ctx, s), nil
+}
+
+func (m *Manager) answerPainAfterR11(ctx context.Context, s *Session, raw json.RawMessage) {
+	p, _, ok := parsePain(raw)
+	if !ok {
+		if !s.clarifying {
+			m.clarify(s)
+			return
+		}
+		p = 10
+	}
+	s.clarifying = false
+	aborted := s.plan[s.pos]
+	if m.Engine.PainAfterR11(p, *s.answers.F3) { // A-08
+		m.block(ctx, s, aborted, "R-12")
+		s.notices = append(s.notices, Notice{Rule: "R-12", Text: m.Engine.Cfg.Text("R-12")})
+		m.end(ctx, s, "R-12")
+		return
+	}
+	if !s.afterR11 {
+		if alt, ok := m.Engine.Alternative(s.answers, aborted, s.done, s.blocked); ok { // A-07
+			s.plan, s.pos, s.afterR11, s.state = []string{alt}, 0, true, StateUebung
+			s.notices = append(s.notices, Notice{Rule: "R-11", Text: "Du kannst noch eine Alternative versuchen."})
+			return
+		}
+	}
+	s.notices = append(s.notices, Notice{Rule: "R-11", Text: m.Engine.Cfg.Text("R-11-ende")})
+	m.end(ctx, s, "R-11")
+}
+
+// Message verarbeitet Freitext: erst Regelwerk (R-10, R-14), dann RAG.
+func (m *Manager) Message(ctx context.Context, id, text string) (assistant.Reply, View, error) {
+	s, err := m.get(id)
+	if err != nil {
+		return assistant.Reply{}, View{}, err
+	}
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return assistant.Reply{}, View{}, bad("text fehlt")
+	}
+	reply, err := m.Assistant.Reply(ctx, text)
+	if err != nil {
+		return assistant.Reply{}, View{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.touched = m.Now()
+	s.notices = nil
+	if reply.Warning != nil && s.state != StateEnde {
+		s.answers.FreeTexts = append(s.answers.FreeTexts, text)
+		m.finish(ctx, s, reply.Warning)
+	}
+	return reply, m.view(ctx, s), nil
+}
+
+func (m *Manager) block(ctx context.Context, s *Session, exID, rule string) {
+	s.blocked[exID] = true
+	if !s.Consent {
+		return // ohne Einwilligung nur für diese Sitzung (01-rules.md, Übungssperren)
+	}
+	if p, err := m.Profiles.Get(ctx, s.ProfileID); err == nil && p != nil {
+		p.AddBlock(exID, rule, m.Now())
+		_ = m.Profiles.Save(ctx, p)
+	}
+}
+
+// finish beendet die Sitzung mit einer Regelentscheidung ohne Übungen.
+func (m *Manager) finish(ctx context.Context, s *Session, d *rules.Decision) {
+	s.decision = d
+	m.end(ctx, s, "")
+}
+
+func (m *Manager) end(ctx context.Context, s *Session, rule string) {
+	s.state = StateEnde
+	if rule != "" && rule != "ende" {
+		s.endRules = append(s.endRules, rule)
+	}
+	if rule == "ende" {
+		s.notices = append(s.notices, Notice{Text: m.Engine.Cfg.Text("ende")})
+	}
+	if !s.Consent || s.saved {
+		return
+	}
+	if s.decision != nil && slices.Contains(s.decision.Rules, "R-01") {
+		return // keine Angaben von Minderjährigen speichern
+	}
+	p, err := m.Profiles.Get(ctx, s.ProfileID)
+	if err != nil || p == nil {
+		return
+	}
+	rec := store.SessionRecord{SessionID: s.ID, StartedAt: s.StartedAt, EndedAt: m.Now(), Answers: s.raw, Feedback: s.feedback}
+	if s.decision != nil {
+		rec.Rules = append(rec.Rules, s.decision.Rules...)
+		rec.Exercises = s.decision.Exercises
+	}
+	rec.Rules = append(rec.Rules, s.endRules...)
+	p.Sessions = append(p.Sessions, rec)
+	if m.Profiles.Save(ctx, p) == nil {
+		s.saved = true
+	}
+}
+
+// DeleteProfile löscht Profil, Verlauf, Feedback, Sperren und Sitzungs-Caches (specs/06-privacy.md).
+func (m *Manager) DeleteProfile(ctx context.Context, profileID string) (bool, error) {
+	found, err := m.Profiles.Delete(ctx, profileID)
+	if err != nil {
+		return false, err
+	}
+	m.mu.Lock()
+	for id, s := range m.sessions {
+		if s.ProfileID == profileID {
+			delete(m.sessions, id)
+			found = true
+		}
+	}
+	m.mu.Unlock()
+	return found, nil
+}
+
+func (m *Manager) Profile(ctx context.Context, profileID string) (*store.Profile, error) {
+	return m.Profiles.Get(ctx, profileID)
+}
+
+// SessionCount dient Tests.
+func (m *Manager) SessionCount() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.sessions)
+}

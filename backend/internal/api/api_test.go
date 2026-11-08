@@ -1,0 +1,109 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"move-well/backend/internal/exercise"
+	"move-well/backend/internal/knowledge"
+	"move-well/backend/internal/llm"
+	"move-well/backend/internal/rules"
+	"move-well/backend/internal/session"
+	"move-well/backend/internal/store"
+)
+
+func newServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	cfg, err := rules.LoadConfig("../../../data/rules/config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lib, _ := exercise.LoadDir("../../../data/exercises")
+	chunks, _ := knowledge.LoadDir("../../../data/knowledge")
+	kb := knowledge.NewService(knowledge.NewMemoryStore(), knowledge.NewHashEmbedder(), llm.Disabled{}, cfg)
+	if err := kb.Index(context.Background(), chunks); err != nil {
+		t.Fatal(err)
+	}
+	m := session.NewManager(rules.New(cfg, lib), kb, store.NewMemoryProfiles())
+	srv := httptest.NewServer((&Server{M: m, Lib: lib, Info: map[string]any{"status": "ok"}}).Handler())
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func call(t *testing.T, method, url string, body any, out any) int {
+	t.Helper()
+	var buf bytes.Buffer
+	if body != nil {
+		json.NewEncoder(&buf).Encode(body)
+	}
+	req, _ := http.NewRequest(method, url, &buf)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if out != nil {
+		json.NewDecoder(resp.Body).Decode(out)
+	}
+	return resp.StatusCode
+}
+
+func TestHTTPFlowMitEinwilligungUndLoeschung(t *testing.T) {
+	srv := newServer(t)
+	var v session.View
+	if code := call(t, "POST", srv.URL+"/api/sessions", map[string]any{"consent": true}, &v); code != 201 {
+		t.Fatalf("start: %d", code)
+	}
+	answers := [][2]any{{"F1", "ja"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", "schulter_rechts"}, {"F3", 4}, {"F4", "1to6w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}}
+	for _, a := range answers {
+		if code := call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/answer", map[string]any{"question_id": a[0], "value": a[1]}, &v); code != 200 {
+			t.Fatalf("%v: %d", a[0], code)
+		}
+	}
+	if v.State != session.StateUebung || v.Exercise.ID != "S-01" {
+		t.Fatalf("T-02 über HTTP: %+v", v)
+	}
+	call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/feedback", map[string]any{"exercise_id": "S-01", "rating": "angenehm"}, &v)
+	call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/feedback", map[string]any{"exercise_id": "S-02", "rating": "angenehm"}, &v)
+	if v.State != session.StateEnde {
+		t.Fatalf("ende erwartet: %+v", v)
+	}
+	var p store.Profile
+	if code := call(t, "GET", srv.URL+"/api/profiles/"+v.ProfileID+"/export", nil, &p); code != 200 || len(p.Sessions) != 1 {
+		t.Fatalf("export: %d %+v", code, p)
+	}
+	var del map[string]bool
+	call(t, "DELETE", srv.URL+"/api/profiles/"+v.ProfileID, nil, &del)
+	if !del["deleted"] {
+		t.Fatal("löschung")
+	}
+	if code := call(t, "GET", srv.URL+"/api/profiles/"+v.ProfileID, nil, nil); code != 404 {
+		t.Fatalf("T-20 über HTTP: profil noch auffindbar (%d)", code)
+	}
+}
+
+func TestHTTPAskUndFehler(t *testing.T) {
+	srv := newServer(t)
+	var r map[string]any
+	call(t, "POST", srv.URL+"/api/knowledge/ask", map[string]string{"question": "Wie viel Ibuprofen soll ich nehmen?"}, &r)
+	if r["rule"] != "R-14" {
+		t.Fatalf("T-26: %+v", r)
+	}
+	call(t, "POST", srv.URL+"/api/knowledge/ask", map[string]string{"question": "Was passiert bei Warnzeichen?"}, &r)
+	if r["mode"] != "extraktiv" || len(r["sources"].([]any)) == 0 {
+		t.Fatalf("T-28: %+v", r)
+	}
+	if code := call(t, "GET", srv.URL+"/api/sessions/gibtsnicht", nil, nil); code != 404 {
+		t.Fatalf("404 erwartet: %d", code)
+	}
+	var v session.View
+	call(t, "POST", srv.URL+"/api/sessions", map[string]any{"consent": false}, &v)
+	if code := call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/answer", map[string]any{"question_id": "F1", "value": "vielleicht"}, nil); code != 400 {
+		t.Fatalf("400 erwartet: %d", code)
+	}
+}

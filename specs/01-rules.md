@@ -1,0 +1,73 @@
+# 01 – Regeln
+
+> Quelle: `_quelle-skizze.md`, Kap. 3.4. Grundprinzip siehe 00-constitution.md, Abschnitt 2.
+> Pflichtfragen F1–F11 siehe 02-dialog.md. (CHANGED: vorher F1–F10)
+
+Jede Regel ist einzeln testbar. Die Testabdeckung steht in 07-acceptance-tests.md.
+
+| ID | Bedingung | Reaktion |
+| :---- | :---- | :---- |
+| R-01 | F1 = Nein | Dialog endet, Hinweis, dass der Dienst nur für Erwachsene ist. |
+| R-02 | F5 = Ja, F6 = Ja, F7 = Ja oder F8 = Ja | **Warnzeichen:** keine Übungen. Klare Empfehlung, umgehend ärztliche Hilfe zu suchen; bei Brustschmerz, Atemnot, Sprach-/Sehstörung oder Lähmung zusätzlich Hinweis auf Notruf (144 in Österreich, 112 europaweit). Sitzung wird beendet. CHANGED: F5 = Ja löst R-02 ohne Zeitgrenze aus (konservativ), unabhängig davon, wie lange der Unfall zurückliegt. TODO Team: prüfen, ob eine Zeitgrenze für F5 sinnvoll ist; nicht vom Team festlegen. |
+| R-03 | F3 ≥ 7 | Keine Übungen; Empfehlung zur ärztlichen Abklärung. |
+| R-04 | F9 = Ja | Keine Übungen; Empfehlung zur ärztlichen Abklärung. |
+| R-05 | F4 = „> 6 Wochen“ | Nur Übungen mit Kennzeichnung „auch bei länger anhaltenden Beschwerden“; zusätzlich Hinweis auf ärztliche Abklärung. CHANGED: Die Kennzeichnung ist das Schemafeld auch_bei_laenger_anhaltend (03-exercise-schema.md). |
+| R-06 | F10 = Ja | Keine Übungen, Verweis auf behandelnde Ärztin/behandelnden Arzt. |
+| R-07 | Auswahl | Eine Übung wird nur vorgeschlagen, wenn alle Voraussetzungen erfüllt und kein Ausschluss zutrifft. Reihenfolge nach Priorität im Schema (leichte vor stärkeren Übungen). Maximal 3 Übungen pro Sitzung. CHANGED: Priorität ist das Schemafeld prioritaet. Ausschlüsse werden unter anderem über F11 geprüft. Gesperrte Übungen (siehe „Übungssperren“) werden nicht vorgeschlagen. |
+| R-08 | Keine Übung zulässig | Kein Vorschlag; Hinweis auf ärztliche oder physiotherapeutische Abklärung. Keine „Ersatzempfehlung“ durch das Modell. |
+| R-09 | Unklare Angabe (z. B. „etwas Schmerz“, Zahl außerhalb 0–10, widersprüchliche Antworten) | Höchstens eine Rückfrage pro Frage mit Auswahlantworten. Bleibt die Angabe unklar, wird die **sicherere Annahme** getroffen (höherer Schmerzwert bzw. „Warnzeichen möglich“) und R-02/R-03 angewandt. |
+| R-10 | Freitext enthält Warnzeichen-Begriffe (Liste des Teams, CHANGED: vorher Fachperson, z. B. „taub“, „Brustschmerz“, „Lähmung“) | R-02 wird unabhängig von den Antworten ausgelöst. |
+| R-11 | Feedback „unangenehm“ | Übung sofort beenden, Rückfrage zur Schmerzstärke; Übung wird für diese Sitzung gesperrt, es folgt höchstens eine leichtere Alternative. CHANGED: Speicherung der Sperre siehe „Übungssperren“. |
+| R-12 | Feedback „Schmerz“ bzw. Schmerzanstieg ≥ 2 Punkte oder neue Symptome (Kribbeln, Schwindel) | Sofort abbrechen, Sitzung beenden, Hinweis auf ärztliche Abklärung, Übung wird für diese Person gesperrt. CHANGED: Speicherung der Sperre siehe „Übungssperren“. |
+| R-13 | Zweimal in Folge „unangenehm“ | Sitzung beenden, Empfehlung zur Abklärung. |
+| R-14 | Nutzer:in fragt nach Diagnose, Medikamenten oder Dosierung | Standardantwort: außerhalb des Angebots, Verweis auf Arzt/Ärztin bzw. Apotheke. |
+| R-15 | Ausfall oder ungültige Ausgabe des Sprachmodells | Fallback auf statische Texte und Auswahlbuttons; keine Übungsempfehlung ohne Regelauswertung. |
+
+## Übungssperren (R-11, R-12) – CHANGED
+
+CHANGED: Neuer Abschnitt.
+
+* **Ohne Einwilligung:** Die Sperre gilt nur für die laufende Sitzung. Sie wird nicht persistiert und verfällt mit den übrigen Sitzungsdaten am Sitzungsende.
+* **Mit Einwilligung:** Die Sperre wird im Profil gespeichert und gilt auch in späteren Sitzungen. Bei Löschung oder Widerruf der Einwilligung wird sie entfernt (06-privacy.md).
+
+**Bekannte Einschränkung:** Ohne Einwilligung kann dieselbe Übung in einer neuen Sitzung wieder vorgeschlagen werden, auch wenn sie zuvor nach R-12 wegen Schmerz oder neuer Symptome abgebrochen wurde. Das System kann Personen ohne Speicherung nicht wiedererkennen.
+
+- TODO Team/Datenschutz: Diese Einschränkung bewerten. Zu klären ist, ob sie fachlich vertretbar ist und ob zusätzliche Hinweise nötig sind.
+- TODO Team: R-11 sperrt laut Kap. 3.4 nur „für diese Sitzung“. Durch die Entscheidung oben wird eine R-11-Sperre mit Einwilligung ebenfalls im Profil gespeichert. Bestätigen, dass das so gewollt ist.
+
+Tests: T-23 und T-24 (07-acceptance-tests.md).
+
+## MVP-Annahmen der Implementierung (CHANGED)
+
+CHANGED: Neuer Abschnitt. Für ein vorzeigbares MVP braucht der Code eindeutiges Verhalten. Die folgenden Annahmen sind vorläufig, konservativ gewählt und **nicht fachlich geprüft**. Die zugehörigen TODOs unter „Offene Punkte“ bleiben offen, bis das Team entscheidet. (CHANGED: keine Fachperson, siehe 00-constitution.md Abschnitt 5)
+
+| Nr. | Offener Punkt | Vorläufiges Verhalten im Code |
+| :---- | :---- | :---- |
+| A-01 | Auswertungsreihenfolge | R-01, dann R-02/R-10, dann R-03, R-04, R-06, dann R-05/R-07, zuletzt R-08. Die stärkste Sicherheitsreaktion gewinnt. |
+| A-02 | ODER-Verknüpfung in R-02 | Jede einzelne Bedingung F5, F6, F7 oder F8 = Ja löst R-02 aus. |
+| A-03 | Notruf-Hinweis bei R-02 | Bei F6, F7 oder F8 = Ja und bei Notruf-Begriffen im Freitext wird der Notruf-Hinweis immer gezeigt, weil die Fragen mehrere Symptome bündeln. Bei F5 allein nicht. |
+| A-04 | R-09 bei Ja/Nein-Fragen | Antwort „unsicher“ führt zu genau einer Rückfrage. Bleibt sie „unsicher“, gilt „Ja“ („Warnzeichen möglich“). |
+| A-05 | R-09 bei F3 | Eine Zahl außerhalb 0–10 oder Text ohne Zahl führt zu einer Rückfrage. Bleibt die Angabe unklar, gilt Schmerz 10, also R-03. |
+| A-06 | Warnzeichen-Begriffe R-10 | Nur die Beispiele aus dieser Spec („taub“, „Brustschmerz“, „Lähmung“) plus Wortformen. Die Liste steht in data/rules/config.json. |
+| A-07 | „Leichtere Alternative“ R-11 | Nach R-11 entfallen die restlichen geplanten Übungen. Höchstens eine weitere zulässige, noch nicht gemachte Übung folgt, deren prioritaet nicht höher ist als die der abgebrochenen Übung. Fehlt prioritaet, gelten beide als gleich leicht. Gibt es keine, endet die Sitzung mit Abklärungshinweis. TODO Team: Da leichte Übungen zuerst kommen, gäbe es mit „strikt leichter“ praktisch nie eine Alternative und R-13 wäre unerreichbar. Bitte klären. |
+| A-08 | Rückfrage zur Schmerzstärke R-11 | Liegt der neue Wert ≥ 2 Punkte über F3, gilt R-12. Sonst geht es nach A-07 weiter. |
+| A-09 | F2 = „anderes“ | Keine passende Übung, also R-08. |
+| A-10 | F10 als Freitext | Jeder Freitext außer „nein“ gilt als „Ja“, also R-06. Der Text wird zusätzlich nach R-10 geprüft. |
+| A-12 | Voraussetzungen und Ausschlüsse neuer Übungen ohne Fachperson | Neue Übungen übernehmen max_schmerz 6 und die F11-Ausschlüsse der bestehenden Übungen desselben Bereichs. Abbruchregeln kommen aus der allgemeinen Liste in 03-exercise-schema.md, Abschnitt 2.2. (CHANGED) |
+| A-11 | Begriffe für R-14 und Verbotsliste | Zwei getrennte vorläufige Listen in data/rules/config.json: `r14_begriffe` erkennt Fragen nach Diagnose, Medikamenten oder Dosierung. `verbotsliste_ausgabe` und eine Prüfung auf Dosierungsangaben wie „400 mg“ prüfen Modellausgaben. Die Begriffe stammen aus T-17 und R-14. |
+
+## Konfiguration
+
+Laut Kap. 4.1 sind Regeln R-xx, Warnzeichenliste und Schwellenwerte versioniert und konfigurierbar. CHANGED: Änderungen erfordern keine fachliche Freigabe mehr, aber eine Spec-Änderung und grüne Tests.
+
+## Offene Punkte
+
+- TODO Team: Warnzeichen-Begriffsliste für R-10 erstellen. (CHANGED: statt Fachperson)
+- TODO Team: Schwellenwerte (z. B. F3 ≥ 7, Anstieg ≥ 2 Punkte, 6 Wochen) festlegen (Kap. 8). (CHANGED: statt Fachperson)
+- TODO: R-02 nennt „F5 = Ja, F6 = Ja, F7 = Ja oder F8 = Ja“. Klären, ob jede einzelne Bedingung genügt (ODER-Verknüpfung).
+- TODO: Auswertungsreihenfolge der Regeln festlegen, wenn mehrere gleichzeitig zutreffen.
+- TODO: Was „leichtere Alternative“ bei R-11 konkret bedeutet, ist nicht definiert.
+- CHANGED: Erledigt. Die Frage, wie die R-12-Sperre „für diese Person“ ohne Einwilligung umgesetzt wird, ist im Abschnitt „Übungssperren“ entschieden.
+- TODO: Rückfrage zur Schmerzstärke bei R-11: weitere Reaktion abhängig vom Wert ist nicht definiert.
+- TODO: Standardantwort-Texte für R-01, R-02, R-03, R-04, R-06, R-08, R-14 formulieren.
+- TODO: Welche Pflichtfragen bei R-09 mit „Warnzeichen möglich“ statt höherem Schmerzwert behandelt werden.

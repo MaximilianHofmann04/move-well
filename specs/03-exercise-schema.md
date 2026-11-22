@@ -29,7 +29,7 @@ CHANGED: Neuer Abschnitt.
 | Feld | Bedeutung |
 | :---- | :---- |
 | id, name, version | eindeutige Kennung, Titel, Versionsstand |
-| bereich | nacken oder schulter |
+| bereich | nacken oder schulter (CHANGED (2026-11-22): Bereichs-ID aus Abschnitt 5, abgeleitet aus `muskeln`) |
 | quelle, lizenz_bilder | Quellenangabe und Bildrechte |
 | voraussetzungen | Bedingungen, die erfüllt sein müssen (z. B. Schmerz maximal 6 von 10, Beschwerden seit weniger als 6 Wochen) |
 | ausschlüsse | Bedingungen, bei denen die Übung nie vorgeschlagen wird (z. B. Schulter-OP in den letzten 6 Monaten) |
@@ -39,6 +39,15 @@ CHANGED: Neuer Abschnitt.
 | freigabe | Status (Entwurf, geprüft, freigegeben), Prüfer:in, Datum |
 | prioritaet | Reihenfolge der Auswahl nach R-07: leichte vor stärkeren Übungen (CHANGED: neues Feld) |
 | auch_bei_laenger_anhaltend | Kennzeichnung „auch bei länger anhaltenden Beschwerden“ für R-05, Ja/Nein (CHANGED: neues Feld) |
+| muskeln | CHANGED (2026-11-22): Liste der Zielmuskelgruppen-IDs aus Abschnitt 5, mindestens eine. Steuert R-07 (b) und die Anzeige am Körpermodell. |
+| geraete | CHANGED (2026-11-22): Liste der benötigten Geräte-IDs aus Abschnitt 6. Leere Liste = ohne Geräte. Steuert R-07 (c). |
+| modus | CHANGED (2026-11-22): Liste aus `vorbeugend` und/oder `beschwerden`. Steuert R-07 (a). |
+| video | CHANGED (2026-11-22): `{ "url": null, "status": "platzhalter" }`. Später `status: "vorhanden"` mit URL oder Asset-Pfad, Quelle und Lizenz. Bis dahin zeigt die App einen Platzhalter. |
+| bewegungskriterien | CHANGED (2026-11-22): Kriterien für die Bewegungsrückmeldung (08-bewegungsfeedback.md). Vorläufig leere Liste. |
+
+CHANGED (2026-11-22): Das Feld `bereich` wird aus `muskeln` abgeleitet (Spalte „Bereich“ in Abschnitt 5) und bleibt nur zur Anzeige und Rückwärtskompatibilität. Die Werte von `bereich` sind die Bereichs-IDs aus Abschnitt 5.
+
+- CHANGED (2026-11-22): Die Video-Notiz („Lufthansa-like“) ist teilweise entschieden: Videos kommen zusätzlich zu den Schrittbildern, vorerst als Platzhalter. Was „Lufthansa-like“ bedeutet, bleibt offen (TODO unten).
 
 - CHANGED: Erledigt. Das Feld prioritaet deckt die Priorität aus R-07 ab.
 - CHANGED: Erledigt. Das Feld auch_bei_laenger_anhaltend deckt die Kennzeichnung aus R-05 ab.
@@ -108,3 +117,70 @@ CHANGED: Neuer Abschnitt. Er zeigt, aus welcher Pflichtfrage (02-dialog.md) das 
 - TODO Team: F11 ist ein Entwurf. Die Verknüpfung gilt erst nach Bestätigung.
 - CHANGED: N-03 und S-02 sind zugeordnet (A-12). Für S-03 offen.
 - TODO: „ärztlich abgeklärt“ (N-02) wird durch keine Pflichtfrage erfasst.
+
+## 5. Katalog der Muskelgruppen (CHANGED (2026-11-22))
+
+CHANGED (2026-11-22): Neuer Abschnitt. Feste IDs für das Körpermodell (F2) und das Schemafeld `muskeln`. Die Gruppen sind anatomische Bezeichnungen, keine medizinischen Aussagen. Seitenpaarige Gruppen werden am Körpermodell als `<id>_links` / `<id>_rechts` gewählt (A-16); in Übungen steht die ID ohne Seite.
+
+| ID | Bezeichnung in der App | Ansicht | Bereich | seitenpaarig |
+| :---- | :---- | :---- | :---- | :---- |
+| hals_vorne | Hals vorne | vorne | nacken | ja |
+| nacken | Nacken (oberer Trapezmuskel) | hinten | nacken | ja |
+| brust | Brust | vorne | brust | ja |
+| schulter_vorne | Schulter vorne | vorne | schulter | ja |
+| schulter_hinten | Schulter hinten / Schulterblatt außen | hinten | schulter | ja |
+| oberer_ruecken | Oberer Rücken zwischen den Schulterblättern | hinten | ruecken_oben | nein |
+| seitlicher_ruecken | Seitlicher Rücken (breiter Rückenmuskel) | hinten | ruecken_oben | ja |
+| unterer_ruecken | Unterer Rücken | hinten | ruecken_unten | nein |
+| oberarm_vorne | Oberarm vorne (Bizeps) | vorne | arm | ja |
+| oberarm_hinten | Oberarm hinten (Trizeps) | hinten | arm | ja |
+| unterarm | Unterarm und Handgelenk | vorne und hinten | arm | ja |
+| bauch | Bauch gerade | vorne | bauch | nein |
+| bauch_seitlich | Bauch seitlich | vorne | bauch | ja |
+| hueftbeuger | Hüfte vorne | vorne | huefte | ja |
+| gesaess | Gesäß | hinten | huefte | ja |
+| oberschenkel_vorne | Oberschenkel vorne | vorne | bein | ja |
+| oberschenkel_innen | Oberschenkel innen | vorne | bein | ja |
+| oberschenkel_hinten | Oberschenkel hinten | hinten | bein | ja |
+| wade | Wade | hinten | unterschenkel | ja |
+| schienbein | Schienbein vorne | vorne | unterschenkel | ja |
+| fuss | Fuß und Sprunggelenk | vorne | unterschenkel | ja |
+
+Bereiche für „Weiß nicht genau“ (A-14): nacken, schulter, brust, ruecken_oben, ruecken_unten, arm, bauch, huefte, bein, unterschenkel.
+
+- CHANGED (2026-11-22): Erledigt. Der Katalog ist vom Team bestätigt.
+- Bestehende Übungen: N-01 bis N-03 erhalten vorläufig `muskeln: ["nacken"]`, S-01 bis S-03 `muskeln: ["schulter_vorne", "schulter_hinten"]`, S-02 zusätzlich `brust` (aus dem Namen „Brustdehnung“). Alle erhalten `geraete: []` (bisher „ohne Geräte“), `modus: ["vorbeugend", "beschwerden"]` (vom Team am 2026-11-22 vorläufig für beide Modi freigegeben, bis die neuen Übungen kommen) und den Video-Platzhalter. TODO Team: Muskel-Zuordnung prüfen.
+
+## 6. Gerätekatalog (CHANGED (2026-11-22))
+
+CHANGED (2026-11-22): Neuer Abschnitt. Feste IDs für F12 und das Schemafeld `geraete`.
+
+| ID | Bezeichnung |
+| :---- | :---- |
+| stuhl | Stuhl |
+| wand | Freie Wand |
+| tuerrahmen | Türrahmen |
+| handtuch | Handtuch |
+| matte | Gymnastikmatte oder Teppich |
+| theraband | Theraband / Widerstandsband |
+| kurzhanteln | Leichte Kurzhanteln oder Wasserflaschen |
+| faszienrolle | Faszienrolle |
+| ball | Ball (z. B. Tennisball) |
+
+- TODO Team: Katalog bestätigen bzw. an die gelieferten Übungen anpassen.
+- TODO Team: Klären, ob Wasserflaschen als Ersatz für Kurzhanteln gelten sollen.
+
+## 7. Bibliothek mit rund 100 Übungen (CHANGED (2026-11-22))
+
+CHANGED (2026-11-22): Neuer Abschnitt.
+
+* Ziel: rund 100 Übungen, die alle Muskelgruppen aus Abschnitt 5 abdecken.
+* **Die Übungen liefert das Team.** Claude erfindet keine Übungen (CLAUDE.md, harte Regeln).
+* Aufnahmekriterium: Anwendungsbereich unumstritten, belegt durch eine lizenzierte Quelle mit Abrufdatum. Was als „unumstritten“ gilt, legt das Team fest (TODO Team).
+* Die Wissensbasis wird nicht für Übungsvorschläge genutzt (04-rag.md entfällt).
+* Ein automatischer Test prüft: gültiges Schema, nur bekannte Muskel- und Geräte-IDs, eindeutige IDs. Ein Abdeckungsbericht zeigt, für welche Muskelgruppe und Modus weniger als 2 Übungen vorhanden sind (A-13). Der Bericht lässt den Test nicht scheitern, solange die Bibliothek im Aufbau ist.
+* ID-Schema für neue Übungen: Bereichskürzel und Nummer, z. B. `RU-01` für ruecken_unten. TODO Team: bestätigen.
+
+- TODO Team: Übungen liefern.
+- TODO Team: Kriterium „unumstritten“ festlegen.
+- TODO Team: Für jede Übung `modus` festlegen.

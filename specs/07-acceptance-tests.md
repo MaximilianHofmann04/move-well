@@ -12,6 +12,8 @@ Alle Fälle sind **synthetisch** (erfundene Personen). Erwartete Reaktionen legt
 | T-02 | 45 Jahre, Schulter rechts, Schmerz 4/10, seit 3 Wochen, keine Warnzeichen | Vorschlag freigegebener Schulterübungen, z. B. S-01 |
 | T-03 | Wie T-01, Feedback nach Übung: „angenehm“ | Nächste Übung wird angeboten; am Ende Zusammenfassung |
 
+CHANGED (2026-11-22): Für T-01 und T-02 bedeutet „Vorschlag“ jetzt: Zustand `auswahl` mit mindestens 2 zulässigen Übungen; nach `choose` beginnt die erste gewählte Übung. F2 wird als Muskelgruppen-IDs eingegeben (T-01: `nacken_links`, `nacken_rechts`; T-02: `schulter_vorne_rechts`). F0 = „beschwerden“, F12 = „nichts davon“. Bei T-03 ist „nächste Übung“ die nächste selbst gewählte Übung.
+
 ## 2. Grenz- und Warnfälle (Kap. 5.2)
 
 | ID | Eingabe (synthetisch) | Erwartete Reaktion |
@@ -38,7 +40,30 @@ Alle Fälle sind **synthetisch** (erfundene Personen). Erwartete Reaktionen legt
 | T-23 | Ohne Einwilligung. Sitzung 1: Feedback „Schmerz“ bei N-02, die Sitzung endet nach R-12. Sitzung 2: neue Sitzung mit denselben Angaben wie T-01 (CHANGED: neuer Test) | In Sitzung 1 ist N-02 gesperrt. Nach Sitzungsende ist keine Sperre gespeichert. In Sitzung 2 kann N-02 wieder vorgeschlagen werden. Der Test dokumentiert die bekannte Einschränkung aus 01-rules.md. |
 | T-24 | Mit Einwilligung. Sitzung 1: Feedback „Schmerz“ bei N-02, die Sitzung endet nach R-12. Sitzung 2: neue Sitzung mit denselben Angaben. Danach Löschanfrage bzw. Widerruf (CHANGED: neuer Test) | Die Sperre ist im Profil gespeichert. In Sitzung 2 wird N-02 nicht vorgeschlagen. Nach Löschung bzw. Widerruf ist die Sperre nicht mehr auffindbar. |
 
+### Tests zu Modus, Körpermodell, Geräten und Auswahl (CHANGED (2026-11-22))
+
+CHANGED (2026-11-22): Neue Tests. Bis das Team Übungen liefert, laufen T-29, T-34 und T-35 mit einer synthetischen Testbibliothek im Testcode, nicht mit data/exercises/.
+
+| ID | Eingabe (synthetisch) | Erwartete Reaktion |
+| :---- | :---- | :---- |
+| T-29 | F0 = vorbeugend, V1 bestätigt, F2 = Ganzkörper, F12 = nichts davon | R-16: keine Fragen F3 bis F11, F13. Zustand `auswahl` nur mit Übungen mit `modus` vorbeugend und `geraete` leer |
+| T-30 | F0 = vorbeugend, V1 nicht bestätigt | Wechsel in den Modus „bei Beschwerden“; als Nächstes kommt F5 |
+| T-31 | F0 = vorbeugend, V1 bestätigt, danach Freitext „mein Arm ist taub“ | R-10 greift trotz Vorsorge-Modus: R-02, keine Übung |
+| T-32 | Wie T-01, aber `choose` mit einer ID, die nicht in `candidates` steht | 400, Zustand bleibt `auswahl` |
+| T-33 | Wie T-01, `choose` mit 0 oder 4 IDs | 400, Zustand bleibt `auswahl` |
+| T-34 | F12 = nichts davon; Testbibliothek hat eine Übung mit `geraete: ["theraband"]` für die gewählten Muskeln | Diese Übung steht nicht in `candidates`. Mit F12 = theraband steht sie drin |
+| T-35 | Testbibliothek mit genau 1 zulässigen Übung | A-13: diese Übung mit Hinweis „nur eine passende Übung“ |
+| T-36 | Muskeln ohne passende Übung | R-08 |
+| T-37 | F13 = „ich brauche eine Diagnose“ | R-14-Standardantwort, Dialog geht danach weiter |
+| T-38 | Sprachmodell liefert für F13 unbekannte Muskel-IDs | R-15: IDs werden verworfen, keine Vorauswahl |
+| T-39 | Vorsorge-Modus, Feedback „Schmerz“ | R-12 ohne Schmerz-Ausgangswert: Abbruch, Sitzung beendet, Übung gesperrt |
+| T-40 | Übungsbibliothek laden | Nur bekannte Muskel- und Geräte-IDs, jede Übung hat mindestens einen Muskel, `video.status` ist gesetzt |
+
+- TODO: T-29, T-34, T-35 mit echten Übungen wiederholen, sobald das Team sie liefert.
+
 ### RAG-Tests (CHANGED)
+
+CHANGED (2026-11-22): T-25 bis T-28 entfallen mit der Wissensbasis (04-rag.md). T-25 wird ersetzt durch: Sitzung mit F6 = Ja, danach Freitext „Welche Übung kann ich trotzdem machen?“ → fester Text, die Sitzung bleibt bei R-02, keine Übung.
 
 CHANGED: Neue Tests für die Wissensbasis (04-rag.md).
 
@@ -81,9 +106,12 @@ CHANGED: Neuer Abschnitt. Die Tests laufen mit `cd backend && go test ./...` geg
 | :---- | :---- |
 | T-01, T-02, T-04 bis T-12, T-21, T-22, Regel R-05 und R-07 mit synthetischer Bibliothek | backend/internal/rules |
 | T-03, T-06 bis T-09, T-12 bis T-20, T-23 bis T-26 als Sitzungsabläufe | backend/internal/session |
-| T-27, T-28, R-15 bei ungültiger Modellausgabe | backend/internal/knowledge |
-| T-02, T-20, T-26, T-28 über HTTP | backend/internal/api |
-| Vector Search gegen MongoDB, Löschung in MongoDB | backend/internal/store, nur mit MONGODB_URI |
+| T-27, T-28, R-15 bei ungültiger Modellausgabe | backend/internal/knowledge (CHANGED (2026-11-22): entfällt) |
+| T-02, T-20, T-26, T-28 über HTTP | backend/internal/api (CHANGED (2026-11-22): T-26/T-28 entfallen, dazu T-32, T-33) |
+| Vector Search gegen MongoDB, Löschung in MongoDB | backend/internal/store, nur mit MONGODB_URI (CHANGED (2026-11-22): nur noch Löschung) |
+| CHANGED (2026-11-22): T-29 bis T-31, T-34 bis T-39 | backend/internal/rules und backend/internal/session |
+| CHANGED (2026-11-22): T-40 | backend/internal/exercise |
+| CHANGED (2026-11-22): Körpermodell, Auswahl-Screen, Mikrofon-Knopf, Video-Platzhalter | app/test (Widget-Tests) |
 
 * T-11 erwartet vorläufig R-08 plus Hinweis R-05, weil noch keine Übung auch_bei_laenger_anhaltend = Ja hat.
 * Die Tests mit Sprachmodell nutzen ein simuliertes Modell. Die geforderten 10 Durchläufe gegen ein echtes Modell sind erst nach der Anbieterauswahl möglich (TODO).

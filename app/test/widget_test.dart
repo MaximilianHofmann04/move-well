@@ -40,8 +40,7 @@ class FakeApi implements ApiClient {
     if (warn) {
       return SessionView(
           sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'ende',
-          decision: Decision('warnzeichen', ['R-02'], ['Bitte suche umgehend ärztliche Hilfe.'], true, []),
-          erklaerung: [Source('warnzeichen#x', 'Warnzeichen', 'Was passiert?', 'Keine Übungen.', 'specs/01-rules.md', 'entwurf', 0)]);
+          decision: Decision('warnzeichen', ['R-02'], ['Bitte suche umgehend ärztliche Hilfe.'], true, []));
     }
     return SessionView(
         sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'uebung', progressCurrent: 1, progressTotal: 2,
@@ -58,15 +57,7 @@ class FakeApi implements ApiClient {
 
   @override
   Future<(Reply, SessionView)> message(String sessionId, String text) async =>
-      (Reply('Antwort', null, 'extraktiv', [], false), await answer(sessionId, 'x', text));
-
-  @override
-  Future<Reply> ask(String question) async {
-    calls.add('ask:$question');
-    if (question.contains('Ibuprofen')) return Reply('Das liegt außerhalb meines Angebots.', 'R-14', 'regel', [], false);
-    return Reply('Trifft ein Warnzeichen zu, schlägt Move Well keine Übungen vor.', null, 'extraktiv',
-        [Source('warnzeichen#a', 'Warnzeichen und Sicherheitsregeln', 'Was passiert bei einem Warnzeichen?', 'Text', 'specs/01-rules.md', 'entwurf', 0.4)], false);
-  }
+      (Reply('Antwort', null, 'fest', false), await answer(sessionId, 'x', text));
 
   Map<String, dynamic>? stored = {
     'id': 'p1',
@@ -150,14 +141,13 @@ void main() {
     expect(find.textContaining('R-12'), findsWidgets);
   });
 
-  testWidgets('Warnzeichen wie Skizze 04: Hinweis, Notfall, Notruf-Button, Erklärung', (t) async {
+  testWidgets('Warnzeichen wie Skizze 04: Hinweis, Notfall, Notruf-Button', (t) async {
     final api = FakeApi()..warn = true;
     await pump(t, api);
     await startAdult(t);
     expect(find.text('Bitte lass dich ärztlich abklären'), findsOneWidget);
     expect(find.byKey(const Key('notruf')), findsOneWidget);
     expect(find.text('Notruf 144 anrufen'), findsOneWidget);
-    expect(find.text('Warum? Erklärung aus der Wissensbasis'), findsOneWidget);
     expect(find.text('Sanftes Kopfnicken im Sitzen'), findsNothing);
   });
 
@@ -169,19 +159,11 @@ void main() {
     expect(storage.id, 'p1');
   });
 
-  testWidgets('Wissensbasis zeigt Antwort mit Quellen und R-14', (t) async {
-    final api = FakeApi();
-    await pump(t, api);
-    await t.tap(find.text('Wissen'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('kb_input')), 'Wie viel Ibuprofen?');
-    await t.tap(find.byKey(const Key('kb_send')));
-    await t.pumpAndSettle();
-    expect(find.text('Regelwerk R-14'), findsOneWidget);
-    await t.tap(find.text('Was passiert bei Warnzeichen?'));
-    await t.pumpAndSettle();
-    expect(find.text('Auszug aus der Wissensbasis'), findsOneWidget);
-    expect(find.text('Quellen'), findsOneWidget);
+  testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {
+    await pump(t, FakeApi());
+    expect(find.text('Wissen'), findsNothing);
+    expect(find.text('Sitzung'), findsOneWidget);
+    expect(find.text('Meine Daten'), findsOneWidget);
   });
 
   testWidgets('Meine Daten wie Skizze 07: Einsicht und vollständige Löschung', (t) async {

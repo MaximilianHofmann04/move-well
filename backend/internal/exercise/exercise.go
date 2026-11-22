@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
-	"strings"
 )
 
 // Freigabestatus laut specs/03-exercise-schema.md, Abschnitt 2a.
@@ -40,6 +40,24 @@ type Freigabe struct {
 	Datum   *string `json:"datum"`
 }
 
+// Video ist vorerst ein Platzhalter (03-exercise-schema.md, Feld video).
+type Video struct {
+	URL    *string `json:"url"`
+	Status string  `json:"status"`
+}
+
+// Kriterium der Bewegungsrückmeldung (08-bewegungsfeedback.md, Abschnitt 4). Ausgewertet nur in der App.
+type Kriterium struct {
+	ID                string   `json:"id"`
+	Typ               string   `json:"typ"`
+	Punkte            []string `json:"punkte"`
+	MinGrad           *float64 `json:"min_grad"`
+	MaxGrad           *float64 `json:"max_grad"`
+	Phase             string   `json:"phase"`
+	TextErfuellt      string   `json:"text_erfuellt"`
+	TextNichtErfuellt string   `json:"text_nicht_erfuellt"`
+}
+
 type Exercise struct {
 	ID                      string          `json:"id"`
 	Name                    string          `json:"name"`
@@ -56,6 +74,11 @@ type Exercise struct {
 	Prioritaet              *int            `json:"prioritaet"`
 	AuchBeiLaengerAnhaltend bool            `json:"auch_bei_laenger_anhaltend"`
 	Freigabe                Freigabe        `json:"freigabe"`
+	Muskeln                 []string        `json:"muskeln"`
+	Geraete                 []string        `json:"geraete"`
+	Modus                   []string        `json:"modus"`
+	Video                   Video           `json:"video"`
+	Bewegungskriterien      []Kriterium     `json:"bewegungskriterien"`
 	SpecQuelle              string          `json:"spec_quelle,omitempty"`
 }
 
@@ -109,8 +132,44 @@ func validate(e Exercise) error {
 	if e.ID == "" {
 		return fmt.Errorf("übung ohne id")
 	}
-	if e.Bereich != "nacken" && e.Bereich != "schulter" {
+	if !IsArea(e.Bereich) {
 		return fmt.Errorf("übung %s: ungültiger bereich %q", e.ID, e.Bereich)
+	}
+	if len(e.Muskeln) == 0 {
+		return fmt.Errorf("übung %s: muskeln fehlt", e.ID)
+	}
+	bereichPasst := false
+	for _, id := range e.Muskeln {
+		m, ok := MuscleByID(id)
+		if !ok {
+			return fmt.Errorf("übung %s: unbekannter muskel %q", e.ID, id)
+		}
+		bereichPasst = bereichPasst || m.Bereich == e.Bereich
+	}
+	if !bereichPasst {
+		return fmt.Errorf("übung %s: bereich %s passt zu keinem muskel", e.ID, e.Bereich)
+	}
+	for _, g := range e.Geraete {
+		if !IsEquipment(g) {
+			return fmt.Errorf("übung %s: unbekanntes gerät %q", e.ID, g)
+		}
+	}
+	if len(e.Modus) == 0 {
+		return fmt.Errorf("übung %s: modus fehlt", e.ID)
+	}
+	for _, md := range e.Modus {
+		if md != ModusVorbeugend && md != ModusBeschwerden {
+			return fmt.Errorf("übung %s: unbekannter modus %q", e.ID, md)
+		}
+	}
+	switch e.Video.Status {
+	case VideoPlatzhalter:
+	case VideoVorhanden:
+		if e.Video.URL == nil || *e.Video.URL == "" {
+			return fmt.Errorf("übung %s: video vorhanden ohne url", e.ID)
+		}
+	default:
+		return fmt.Errorf("übung %s: ungültiger video.status %q", e.ID, e.Video.Status)
 	}
 	switch e.Freigabe.Status {
 	case StatusEntwurf, StatusGeprueft, StatusFreigegeben:
@@ -123,10 +182,30 @@ func validate(e Exercise) error {
 	if e.Platzhalter && e.Freigabe.Status == StatusFreigegeben {
 		return fmt.Errorf("übung %s: platzhalter darf nicht freigegeben sein", e.ID)
 	}
-	if strings.HasPrefix(e.ID, "N-") != (e.Bereich == "nacken") {
-		return fmt.Errorf("übung %s: präfix passt nicht zu bereich %s", e.ID, e.Bereich)
-	}
 	return nil
+}
+
+// HasMode prüft R-07 (a).
+func (e Exercise) HasMode(mode string) bool { return slices.Contains(e.Modus, mode) }
+
+// TargetsAny prüft R-07 (b): mindestens ein Zielmuskel ist ausgewählt.
+func (e Exercise) TargetsAny(muscles map[string]bool) bool {
+	for _, m := range e.Muskeln {
+		if muscles[m] {
+			return true
+		}
+	}
+	return false
+}
+
+// NeedsOnly prüft R-07 (c): alle benötigten Geräte sind vorhanden.
+func (e Exercise) NeedsOnly(available map[string]bool) bool {
+	for _, g := range e.Geraete {
+		if !available[g] {
+			return false
+		}
+	}
+	return true
 }
 
 func (l *Library) Get(id string) (Exercise, bool) {

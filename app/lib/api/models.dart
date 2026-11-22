@@ -56,26 +56,6 @@ class Decision {
       );
 }
 
-class Source {
-  final String id;
-  final String titel;
-  final String abschnitt;
-  final String text;
-  final String quelle;
-  final String freigabe;
-  final double score;
-  Source(this.id, this.titel, this.abschnitt, this.text, this.quelle, this.freigabe, this.score);
-  factory Source.fromJson(Map<String, dynamic> j) => Source(
-        j['id'] as String,
-        j['titel'] as String,
-        j['abschnitt'] as String,
-        j['text'] as String,
-        j['quelle'] as String,
-        j['freigabe'] as String,
-        (j['score'] as num?)?.toDouble() ?? 0,
-      );
-}
-
 class ExerciseStep {
   final int nr;
   final String text;
@@ -118,7 +98,6 @@ class SessionView {
   final Question? question;
   final List<Notice> notices;
   final Decision? decision;
-  final List<Source> erklaerung;
   final Exercise? exercise;
   final int? progressCurrent;
   final int? progressTotal;
@@ -135,7 +114,6 @@ class SessionView {
     this.question,
     this.notices = const [],
     this.decision,
-    this.erklaerung = const [],
     this.exercise,
     this.progressCurrent,
     this.progressTotal,
@@ -157,7 +135,6 @@ class SessionView {
       question: j['question'] == null ? null : Question.fromJson(j['question']),
       notices: _list(j['notices'], Notice.fromJson),
       decision: j['decision'] == null ? null : Decision.fromJson(j['decision']),
-      erklaerung: _list(j['erklaerung'], Source.fromJson),
       exercise: j['exercise'] == null ? null : Exercise.fromJson(j['exercise']),
       progressCurrent: (p?['current'] as num?)?.toInt(),
       progressTotal: (p?['total'] as num?)?.toInt(),
@@ -171,17 +148,15 @@ class SessionView {
 class Reply {
   final String text;
   final String? rule;
-  final String mode; // regel | extraktiv | sprachmodell | kein_treffer
-  final List<Source> sources;
+  final String mode; // regel | fest
   final bool notruf;
-  Reply(this.text, this.rule, this.mode, this.sources, this.notruf);
+  Reply(this.text, this.rule, this.mode, this.notruf);
   factory Reply.fromJson(Map<String, dynamic> j) {
     final r = j['rule'] as String?;
     return Reply(
       j['text'] as String,
       (r == null || r.isEmpty) ? null : r,
       j['mode'] as String? ?? 'regel',
-      _list(j['sources'], Source.fromJson),
       j['notruf'] as bool? ?? false,
     );
   }

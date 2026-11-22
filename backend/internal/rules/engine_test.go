@@ -178,7 +178,8 @@ func synthEngine(t *testing.T) *Engine {
 	}
 	mk := func(id string, prio *int, lang bool) exercise.Exercise {
 		return exercise.Exercise{ID: id, Name: "Test " + id, Bereich: "nacken", Prioritaet: prio, AuchBeiLaengerAnhaltend: lang,
-			Voraussetzungen: exercise.Voraussetzungen{MaxSchmerz: ip(6)}, Freigabe: exercise.Freigabe{Status: exercise.StatusFreigegeben}}
+			Voraussetzungen: exercise.Voraussetzungen{MaxSchmerz: ip(6)}, Freigabe: exercise.Freigabe{Status: exercise.StatusFreigegeben},
+			Muskeln: []string{"nacken"}, Modus: exercise.Modes, Video: exercise.Video{Status: exercise.VideoPlatzhalter}}
 	}
 	lib, err := exercise.NewLibrary([]exercise.Exercise{mk("N-91", ip(3), false), mk("N-92", ip(1), true), mk("N-93", nil, false), mk("N-94", ip(2), false), mk("N-95", ip(4), false)})
 	if err != nil {

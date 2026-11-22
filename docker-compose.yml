@@ -1,4 +1,4 @@
-# MongoDB Atlas Local: enthält Atlas Vector Search ($vectorSearch) für die Wissensbasis.
+# MongoDB Atlas Local für Profile (Vector Search wird seit 2026-11-22 nicht mehr genutzt, specs/04-rag.md).
 # Nur für lokale Entwicklung mit synthetischen Daten.
 services:
   mongodb:

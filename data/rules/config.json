@@ -43,7 +43,7 @@
     "R-14": "Das liegt außerhalb meines Angebots. Zu Diagnosen wende dich bitte an eine Ärztin oder einen Arzt, zu Medikamenten an eine Apotheke.",
     "R-15": "Der Sprachdienst ist gerade nicht verfügbar. Ich nutze die festen Standardtexte.",
     "ende": "Danke fürs Mitmachen. Wenn deine Beschwerden fortbestehen, lass sie bitte ärztlich abklären.",
-    "kein_treffer": "Ich bin eine Physiotherapie-App für leichte Nacken- und Schulterbeschwerden. Dazu kann ich dir leider nichts sagen."
+    "freitext": "Ich kann freie Fragen nicht beantworten. Bitte nutze die Auswahl."
   },
   "r14_begriffe": [
     "diagnose",

@@ -18,7 +18,6 @@ abstract class ApiClient {
   Future<SessionView> answer(String sessionId, String questionId, Object value);
   Future<SessionView> feedback(String sessionId, String exerciseId, String rating, {bool newSymptoms = false});
   Future<(Reply, SessionView)> message(String sessionId, String text);
-  Future<Reply> ask(String question);
   Future<Map<String, dynamic>?> profile(String profileId);
   Future<bool> deleteProfile(String profileId);
 }
@@ -80,10 +79,6 @@ class HttpApiClient implements ApiClient {
     final j = await _send('POST', '/api/sessions/$sessionId/message', {'text': text}) as Map<String, dynamic>;
     return (Reply.fromJson(j['reply']), SessionView.fromJson(j['session']));
   }
-
-  @override
-  Future<Reply> ask(String question) async =>
-      Reply.fromJson(await _send('POST', '/api/knowledge/ask', {'question': question}));
 
   @override
   Future<Map<String, dynamic>?> profile(String profileId) async {

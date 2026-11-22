@@ -12,6 +12,19 @@
 6. **Feedback nach jeder Übung** (angenehm / unangenehm / Schmerz).
 7. **Sitzungsende:** Zusammenfassung, Hinweis auf ärztliche Abklärung bei Fortbestehen der Beschwerden.
 
+CHANGED (2026-11-22): Neuer Ablauf mit zwei Modi. Er ersetzt die Schritte 2 bis 5 oben.
+
+1. **Start:** KI-Hinweis, F1 (Alter), Einwilligung (unverändert).
+2. **F0 Modus:** „Ich möchte vorbeugend trainieren“ oder „Ich habe Beschwerden“.
+3. **Vorsorge-Modus (R-16):** V1 Bestätigung → F2 Körpermodell (Zielmuskeln) → F12 Geräte → Auswahl. Wird V1 nicht bestätigt, geht es mit dem Modus „bei Beschwerden“ weiter.
+4. **Modus „bei Beschwerden“:** Warnzeichen-Check F5 bis F8 → F2 Körpermodell (betroffene Muskeln) → F13 Freitext (optional) → F3, F4, F9, F10, F11 → F12 Geräte → Regelauswertung → Auswahl.
+5. **Auswahl:** Das Regelwerk zeigt alle zulässigen Übungen (mindestens 2, Sonderfall A-13). Die Nutzer:in wählt 1 bis 3 aus (R-07).
+6. **Übung:** Schrittansicht, Zielmuskeln am Körpermodell, Video-Platzhalter, optional Bewegungsrückmeldung (08-bewegungsfeedback.md).
+7. **Feedback und Sitzungsende** wie oben (Schritte 6 und 7).
+
+Im Vorsorge-Modus werden keine Gesundheitsangaben abgefragt. F3 fehlt deshalb als Ausgangswert für R-12. Vorläufig gilt im Vorsorge-Modus: Feedback „Schmerz“ führt immer zu R-12; bei „unangenehm“ entfällt die Rückfrage nach A-08, es folgt direkt A-07.
+
+- TODO Team: Verhalten von R-11/A-08 im Vorsorge-Modus bestätigen.
 - TODO: Zustandsübergänge vollständig festlegen (welche Regel führt aus welchem Zustand wohin).
 - TODO: Zuordnung, welche Pflichtfragen zum Warnzeichen-Check (Schritt 2) und welche zur Anamnese (Schritt 3) gehören.
 - TODO: Inhalt der Zusammenfassung am Sitzungsende festlegen.
@@ -20,17 +33,27 @@
 
 | Nr. | Frage | Antwortformat |
 | :---- | :---- | :---- |
+| F0 | CHANGED (2026-11-22): Möchtest du vorbeugend trainieren oder hast du Beschwerden? | vorbeugend / beschwerden |
+| V1 | CHANGED (2026-11-22), nur Vorsorge-Modus, vom Team bestätigt: „Ich bestätige: Ich habe aktuell keine Beschwerden und keines dieser Warnzeichen.“ Darunter die Warnzeichen aus F5 bis F8 als Liste. | bestätigt / nicht bestätigt |
 | F1 | Alter ≥ 18 Jahre? | Ja/Nein |
-| F2 | Wo sind die Beschwerden? | Nacken / Schulter links / Schulter rechts / beides / anderes |
+| F2 | Wo sind die Beschwerden? CHANGED (2026-11-22): Auswahl am Körpermodell (vorne und hinten). Im Vorsorge-Modus: „Welche Muskeln möchtest du trainieren?“ | CHANGED (2026-11-22): Mehrfachauswahl von Muskelgruppen-IDs mit Seite (03-exercise-schema.md, Abschnitt 5), dazu „Weiß nicht genau“ (A-14) bzw. „Ganzkörper“ (A-15). Vorher: Nacken / Schulter links / Schulter rechts / beides / anderes |
 | F3 | Schmerzstärke jetzt (0–10)? | Zahl 0–10 |
 | F4 | Seit wann bestehen die Beschwerden? | < 1 Woche / 1–6 Wochen / > 6 Wochen |
 | F5 | Wurden deine aktuellen Beschwerden durch einen Unfall, Sturz oder eine Verletzung ausgelöst? (CHANGED: vorher „Gab es einen Unfall, Sturz oder eine Verletzung als Auslöser?“) | Ja/Nein |
-| F6 | Gibt es Taubheit, Kribbeln, Lähmungserscheinungen oder Kraftverlust in Arm oder Hand? | Ja/Nein |
+| F6 | Gibt es Taubheit, Kribbeln, Lähmungserscheinungen oder Kraftverlust in Arm oder Hand? CHANGED (2026-11-22), vom Team bestätigt: „… in Armen, Händen, Beinen oder Füßen?“ | Ja/Nein |
 | F7 | Schwindel, Seh- oder Sprachstörungen, starker plötzlicher Kopfschmerz? | Ja/Nein |
 | F8 | Fieber, Brustschmerz, Atemnot oder ungewollter Gewichtsverlust? | Ja/Nein |
-| F9 | Operationen oder Verletzungen an Hals/Schulter in den letzten 6 Monaten, Osteoporose oder Tumorerkrankung? | Ja/Nein |
+| F9 | Operationen oder Verletzungen an Hals/Schulter in den letzten 6 Monaten, Osteoporose oder Tumorerkrankung? CHANGED (2026-11-22), vom Team bestätigt: „… an der betroffenen Körperstelle …“ statt „an Hals/Schulter“. | Ja/Nein |
 | F10 | Bekannte Einschränkungen, die Bewegung verbieten (ärztliche Vorgabe)? | Ja/Nein/Freitext |
 | F11 | **Entwurf, Bestätigung durch das Team erforderlich (CHANGED: statt Fachperson).** Trifft eines der folgenden auf dich zu? (CHANGED: neue Frage) | Mehrfachauswahl: Bandscheibenvorfall Hals / Schleudertrauma < 3 Monate / Schulterluxation < 3 Monate / Schwindel bei Kopfbewegung |
+
+| F12 | CHANGED (2026-11-22): Was hast du zu Hause? | Mehrfachauswahl aus dem Gerätekatalog (03-exercise-schema.md, Abschnitt 6), dazu „Nichts davon“ |
+| F13 | CHANGED (2026-11-22): Beschreibe deine Beschwerden in eigenen Worten (optional). | Freitext, auch per Spracheingabe |
+
+CHANGED (2026-11-22): Für die Erweiterung auf alle Muskelgruppen kommen **keine regionsspezifischen Zusatzfragen** dazu (Entscheidung des Teams). Stattdessen sind F6 und F9 allgemeiner formuliert, und F13 erlaubt eine freie Beschreibung. F13 wird nach R-10 und R-14 geprüft. Mit eingeschaltetem Sprachmodell darf F13 zusätzlich in Muskelgruppen-IDs aus dem Katalog übersetzt werden. Nennt der Text Muskeln, die in F2 noch nicht gewählt sind, zeigt die App das Körpermodell erneut mit diesen Muskeln als Vorschlag („Meinst du auch diese Bereiche?“). Nur was die Nutzer:in bestätigt, gilt als F2-Antwort. Ohne Sprachmodell entfällt dieser Schritt (R-15).
+
+- CHANGED (2026-11-22): Erledigt. F6, F9 und V1 sind vom Team bestätigt.
+- TODO: Festlegen, ob F13 im Sitzungsverlauf gespeichert wird (nur mit Einwilligung, 06-privacy.md).
 
 CHANGED: F11 liefert die Angaben für die Übungsausschlüsse (03-exercise-schema.md, Abschnitt „Verknüpfung von Ausschlüssen und Pflichtfragen“). F11 ist keine Warnzeichen-Frage. Eine Auswahl schließt nur die betroffenen Übungen nach R-07 aus.
 
@@ -53,7 +76,9 @@ CHANGED: Neuer Abschnitt. Vorläufig, nicht fachlich freigegeben. Die TODOs oben
 * R-01 und R-02 beenden den Dialog sofort, ohne die restlichen Fragen zu stellen.
 * F5 bis F9 bieten zusätzlich „unsicher“ an (siehe A-04 in 01-rules.md).
 * F11 bietet zusätzlich „nichts davon“ und „unsicher“ an. „Unsicher“ schließt alle über F11 verknüpften Übungen aus (sichere Annahme nach R-09).
-* Freitext ist jederzeit über ein Eingabefeld möglich. Das Regelwerk prüft ihn zuerst auf R-10 und R-14. Erst danach beantwortet die Wissensbasis (04-rag.md) die Frage.
+* Freitext ist jederzeit über ein Eingabefeld möglich. Das Regelwerk prüft ihn zuerst auf R-10 und R-14. Erst danach beantwortet die Wissensbasis (04-rag.md) die Frage. CHANGED (2026-11-22): Die Wissensbasis entfällt. Greift keine Regel, antwortet das System mit einem festen Text („Ich kann freie Fragen nicht beantworten. Bitte nutze die Auswahl.“, TODO Team: Text bestätigen).
+* CHANGED (2026-11-22): Reihenfolge neu: F1, F0, dann je nach Modus wie in Abschnitt 1 (neuer Ablauf). Die Reihenfolge oben gilt für den Modus „bei Beschwerden“ mit F2 und F13 nach F8 und F12 am Ende.
+* CHANGED (2026-11-22): Jedes Textfeld hat einen Mikrofon-Knopf für Spracheingabe. Der erkannte Text erscheint im Feld und wird erst nach Absenden wie getippter Text behandelt (also R-10/R-14 geprüft). Datenschutz siehe 06-privacy.md.
 
 ## 3. UI-Skizzen (Kap. 9)
 
@@ -72,3 +97,20 @@ Die Skizzen der wichtigsten MVP-Screens liegen in Figma: [Move Well – UI-Skizz
 - TODO: Screens für Sitzungsende/Zusammenfassung, R-14-Standardantwort und R-15-Fallback sind nicht skizziert.
 - TODO: Screen für F11 ist nicht skizziert. (CHANGED)
 - CHANGED: Die Screens werden im Flutter-Frontend umgesetzt, für Web, Android und iOS.
+
+CHANGED (2026-11-22): Neue Screens (noch nicht in Figma skizziert):
+
+| Screen | Zweck | Bezug |
+| :---- | :---- | :---- |
+| 08 Modus | vorbeugend oder bei Beschwerden | F0, R-16 |
+| 09 Vorsorge-Bestätigung | Bestätigung mit Warnzeichenliste | V1, R-16 |
+| 10 Körpermodell | Ansicht vorne/hinten umschaltbar, Muskelgruppen antippen, Seite links/rechts | F2 |
+| 11 Beschwerden beschreiben | Freitext mit Mikrofon, optional | F13, R-10 |
+| 12 Geräte | Mehrfachauswahl Haushaltsgeräte | F12 |
+| 13 Übungsauswahl | Karten aller zulässigen Übungen mit Zielmuskeln und Geräten; 1 bis 3 wählen | R-07, A-13 |
+| 14 Bewegungsrückmeldung | Kamera, Aufnahme, Ergebnis | 08-bewegungsfeedback.md |
+
+Screen 05 (Übungsansicht) zeigt zusätzlich das Körpermodell mit hervorgehobenen Zielmuskeln (nur Anzeige) und einen Video-Platzhalter.
+
+- TODO: Screens 08 bis 14 in Figma skizzieren.
+- CHANGED (2026-11-22): Der Wissens-Screen entfällt mit der Wissensbasis.

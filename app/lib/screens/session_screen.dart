@@ -227,11 +227,6 @@ class _SessionScreenState extends State<SessionScreen> {
       out.addAll(_endScreen(v));
       rules.addAll([...?v.decision?.rules, ...v.endRules]);
     }
-    if (v.erklaerung.isNotEmpty && (v.state == 'ende' || v.state == 'uebung')) {
-      out
-        ..add(const SizedBox(height: MW.gap))
-        ..add(SourceList(v.erklaerung, title: 'Warum? Erklärung aus der Wissensbasis'));
-    }
     if (rules.isNotEmpty) {
       out
         ..add(const SizedBox(height: MW.gap))

@@ -41,14 +41,20 @@ CHANGED: Neuer Abschnitt. Vorläufige REST-API des MVP. Alle Antworten sind JSON
 
 | Methode und Pfad | Zweck |
 | :---- | :---- |
-| GET /api/health | Status, aktiver Vektorspeicher, Sprachmodell an/aus |
+| GET /api/health | Status, Sprachmodell an/aus (CHANGED (2026-11-22): ohne Vektorspeicher) |
 | POST /api/sessions | Sitzung starten mit `consent` und optional `profile_id` |
 | GET /api/sessions/{id} | aktuellen Zustand lesen |
-| POST /api/sessions/{id}/answer | Antwort auf eine Pflichtfrage oder Rückfrage |
+| POST /api/sessions/{id}/answer | Antwort auf eine Pflichtfrage oder Rückfrage. CHANGED (2026-11-22): auch F0, V1, F12, F13; F2 als Liste von Muskelgruppen-IDs mit Seite |
+| POST /api/sessions/{id}/choose | CHANGED (2026-11-22): Übungsauswahl im Zustand `auswahl`: `{ "exercise_ids": [...] }`, 1 bis 3 IDs aus der zulässigen Liste. Andere IDs ergeben 400. |
 | POST /api/sessions/{id}/feedback | Feedback nach einer Übung (R-11 bis R-13) |
-| POST /api/sessions/{id}/message | Freitext: erst R-10/R-14, dann RAG |
-| POST /api/knowledge/ask | Frage an die Wissensbasis ohne Sitzung |
+| POST /api/sessions/{id}/message | Freitext: erst R-10/R-14, dann RAG. CHANGED (2026-11-22): ohne RAG; greift keine Regel, fester Text |
+| POST /api/knowledge/ask | CHANGED (2026-11-22): entfällt |
 | GET /api/exercises | Übungsbibliothek lesen (nur lesend) |
+| GET /api/catalog | CHANGED (2026-11-22): Muskelgruppen- und Gerätekatalog (03-exercise-schema.md, Abschnitte 5 und 6) für Körpermodell und F12 |
+
+CHANGED (2026-11-22): Die Sitzungsansicht erhält die Felder `mode` (vorbeugend/beschwerden), im Zustand `auswahl` die Liste `candidates` (zulässige Übungen nach R-07) und einen Hinweis nach A-13. Das Feld `erklaerung` entfällt. Neue Fragetypen: `mode`, `confirm` (V1), `bodymap` (F2), `equipment` (F12, Mehrfachauswahl), `text` (F13).
+
+CHANGED (2026-11-22): Bewegungsrückmeldung und Spracheingabe laufen nur in der App. Das Backend erhält keine Kamerabilder, keine Haltungsdaten und keine Audiodaten.
 | GET /api/profiles/{id} | Einsicht in gespeicherte Daten |
 | GET /api/profiles/{id}/export | Export als JSON |
 | DELETE /api/profiles/{id} | Löschung und Widerruf |

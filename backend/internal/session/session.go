@@ -16,7 +16,6 @@ import (
 
 	"move-well/backend/internal/assistant"
 	"move-well/backend/internal/exercise"
-	"move-well/backend/internal/knowledge"
 	"move-well/backend/internal/rules"
 	"move-well/backend/internal/store"
 )
@@ -75,17 +74,16 @@ type Session struct {
 
 // View ist die Antwort an das Frontend.
 type View struct {
-	SessionID  string             `json:"session_id"`
-	ProfileID  string             `json:"profile_id,omitempty"`
-	Consent    bool               `json:"consent"`
-	KIHinweis  string             `json:"ki_hinweis"`
-	State      State              `json:"state"`
-	Question   *Question          `json:"question,omitempty"`
-	Notices    []Notice           `json:"notices"`
-	Decision   *rules.Decision    `json:"decision,omitempty"`
-	Erklaerung []knowledge.Source `json:"erklaerung,omitempty"`
-	Exercise   *exercise.Exercise `json:"exercise,omitempty"`
-	Progress   *Progress          `json:"progress,omitempty"`
+	SessionID string             `json:"session_id"`
+	ProfileID string             `json:"profile_id,omitempty"`
+	Consent   bool               `json:"consent"`
+	KIHinweis string             `json:"ki_hinweis"`
+	State     State              `json:"state"`
+	Question  *Question          `json:"question,omitempty"`
+	Notices   []Notice           `json:"notices"`
+	Decision  *rules.Decision    `json:"decision,omitempty"`
+	Exercise  *exercise.Exercise `json:"exercise,omitempty"`
+	Progress  *Progress          `json:"progress,omitempty"`
 	// QuestionProgress zeigt „Frage x von y“ im Frontend.
 	QuestionProgress *Progress `json:"question_progress,omitempty"`
 	EndRules         []string  `json:"end_rules,omitempty"`
@@ -98,7 +96,6 @@ type Progress struct {
 
 type Manager struct {
 	Engine    *rules.Engine
-	KB        *knowledge.Service
 	Assistant *assistant.Assistant
 	Profiles  store.ProfileStore
 	TTL       time.Duration
@@ -108,8 +105,8 @@ type Manager struct {
 	sessions map[string]*Session
 }
 
-func NewManager(e *rules.Engine, kb *knowledge.Service, profiles store.ProfileStore) *Manager {
-	return &Manager{Engine: e, KB: kb, Assistant: &assistant.Assistant{Engine: e, KB: kb}, Profiles: profiles,
+func NewManager(e *rules.Engine, profiles store.ProfileStore) *Manager {
+	return &Manager{Engine: e, Assistant: &assistant.Assistant{Engine: e}, Profiles: profiles,
 		TTL: 2 * time.Hour, Now: time.Now, sessions: map[string]*Session{}}
 }
 
@@ -210,14 +207,6 @@ func (m *Manager) view(ctx context.Context, s *Session) View {
 			v.Exercise = &ex
 		}
 		v.Progress = &Progress{Current: s.pos + 1, Total: len(s.plan)}
-	}
-	var rs []string
-	if s.decision != nil {
-		rs = append(rs, s.decision.Rules...)
-	}
-	rs = append(rs, s.endRules...)
-	if len(rs) > 0 && m.KB != nil {
-		v.Erklaerung = m.KB.Explain(ctx, rs)
 	}
 	return v
 }
@@ -495,7 +484,7 @@ func (m *Manager) answerPainAfterR11(ctx context.Context, s *Session, raw json.R
 	m.end(ctx, s, "R-11")
 }
 
-// Message verarbeitet Freitext: erst Regelwerk (R-10, R-14), dann RAG.
+// Message verarbeitet Freitext: Regelwerk (R-10, R-14), sonst fester Text (04-rag.md entfällt).
 func (m *Manager) Message(ctx context.Context, id, text string) (assistant.Reply, View, error) {
 	s, err := m.get(id)
 	if err != nil {

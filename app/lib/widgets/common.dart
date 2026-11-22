@@ -14,46 +14,6 @@ class DraftBadge extends StatelessWidget {
       );
 }
 
-/// Quellenangaben aus der Wissensbasis (RAG erklärt nur).
-class SourceList extends StatelessWidget {
-  final List<Source> sources;
-  final String title;
-  const SourceList(this.sources, {super.key, this.title = 'Aus der Wissensbasis'});
-  @override
-  Widget build(BuildContext context) {
-    if (sources.isEmpty) return const SizedBox.shrink();
-    return Container(
-      decoration: BoxDecoration(color: MW.surface, border: Border.all(color: MW.border), borderRadius: BorderRadius.circular(16)),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          shape: const RoundedRectangleBorder(),
-          collapsedShape: const RoundedRectangleBorder(),
-          iconColor: MW.primary,
-          collapsedIconColor: MW.muted,
-          leading: const Icon(Icons.menu_book_outlined, color: MW.primary),
-          title: Text(title, style: MW.label),
-          subtitle: Text('${sources.length} Abschnitt(e) · nicht fachlich geprüft', style: MW.small),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          children: [
-            for (final s in sources)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${s.titel}: ${s.abschnitt}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: MW.ink)),
-                  const SizedBox(height: 4),
-                  Text(s.text, style: const TextStyle(fontSize: 13, color: MW.ink)),
-                  const SizedBox(height: 4),
-                  Text('Quelle: ${s.quelle}', style: MW.tiny),
-                ]),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class ReplyBubble extends StatelessWidget {
   final String question;
   final Reply reply;
@@ -61,9 +21,7 @@ class ReplyBubble extends StatelessWidget {
 
   String get _modeLabel => switch (reply.mode) {
         'regel' => 'Regelwerk ${reply.rule ?? ''}',
-        'extraktiv' => reply.rule == 'R-15' ? 'Auszug (Sprachmodell nicht verfügbar, R-15)' : 'Auszug aus der Wissensbasis',
-        'sprachmodell' => 'Vom Sprachmodell umformuliert, Quellen unten',
-        _ => 'Kein Treffer',
+        _ => 'Hinweis',
       };
 
   @override
@@ -92,7 +50,6 @@ class ReplyBubble extends StatelessWidget {
             ]),
           ),
         ),
-        if (reply.sources.isNotEmpty) ...[const SizedBox(height: 8), SourceList(reply.sources, title: 'Quellen')],
       ]),
     );
   }

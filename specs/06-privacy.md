@@ -38,6 +38,29 @@ CHANGED: Neuer Abschnitt. Regel und Einschränkung stehen in 01-rules.md, Abschn
 - TODO Team/Datenschutz: Diese Einschränkung bewerten.
 - TODO Datenschutz: Kap. 4.5 sagt, Widerruf „stoppt weitere Speicherung und bietet Löschung an“. Kap. 4.6 und die Entscheidung zu den Sperren sagen, Widerruf löscht. Klären, ob Widerruf automatisch löscht oder nur Löschung anbietet. Das gilt schon für die Quell-Skizze, nicht nur für die Sperren.
 
+## 6. Kamera und Bewegungsrückmeldung (CHANGED (2026-11-22))
+
+CHANGED (2026-11-22): Neuer Abschnitt. Details in 08-bewegungsfeedback.md.
+
+* Die Kamera wird nur nach eigener Zustimmung im Screen und der Freigabe durch das Betriebssystem bzw. den Browser genutzt.
+* Bilder werden nur auf dem Gerät ausgewertet. Es werden keine Videos, Einzelbilder oder Haltungsdaten an das Backend, ein Sprachmodell oder Dritte gesendet.
+* Die Aufnahme liegt nur im Arbeitsspeicher und wird nach der Auswertung verworfen. Nichts wird gespeichert, auch nicht mit Einwilligung.
+* Das Ergebnis der Rückmeldung (z. B. „Kriterium erfüllt“) wird nicht gespeichert.
+
+- TODO Datenschutz: Prüfen, ob das Ergebnis der Rückmeldung mit Einwilligung in den Verlauf darf.
+
+## 7. Spracheingabe (CHANGED (2026-11-22))
+
+CHANGED (2026-11-22): Neuer Abschnitt.
+
+* Die Spracheingabe nutzt die Spracherkennung des Betriebssystems bzw. Browsers (Paket speech_to_text).
+* Wo möglich, wird die Erkennung auf dem Gerät erzwungen (iOS: on-device). Auf Android und im Browser (Web Speech API in Chrome) kann Audio an Server von Google bzw. Apple gehen. Das sind dann Empfänger von möglichen Gesundheitsdaten.
+* Vor der ersten Nutzung zeigt die App einen Hinweis darauf. Ohne Bestätigung bleibt das Mikrofon aus; Tippen ist immer möglich.
+* Audio wird von Move Well nicht gespeichert und nicht an das Backend gesendet. Nur der erkannte Text wird wie getippter Text behandelt.
+
+- TODO Datenschutz: Bewerten, ob Spracherkennung über Server von Google/Apple mit Art. 9 DSGVO vereinbar ist oder nur On-Device-Erkennung erlaubt wird.
+- TODO Datenschutz: Datenschutzerklärung um Kamera und Spracheingabe ergänzen.
+
 ## Offene Punkte
 
 - TODO: Text der Datenschutzerklärung.

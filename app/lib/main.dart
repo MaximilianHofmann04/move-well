@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'api/api_client.dart';
 import 'api/profile_storage.dart';
-import 'screens/knowledge_screen.dart';
 import 'screens/my_data_screen.dart';
 import 'screens/session_screen.dart';
 import 'theme.dart';
@@ -40,7 +39,6 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final pages = [
       SessionScreen(api: widget.api, storage: widget.storage),
-      KnowledgeScreen(api: widget.api),
       MyDataScreen(key: ValueKey(_tab), api: widget.api, storage: widget.storage),
     ];
     return Scaffold(
@@ -62,7 +60,6 @@ class _HomePageState extends State<HomePage> {
           onDestinationSelected: (i) => setState(() => _tab = i),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.self_improvement, color: MW.muted), selectedIcon: Icon(Icons.self_improvement, color: MW.primary), label: 'Sitzung'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined, color: MW.muted), selectedIcon: Icon(Icons.menu_book, color: MW.primary), label: 'Wissen'),
             NavigationDestination(icon: Icon(Icons.shield_outlined, color: MW.muted), selectedIcon: Icon(Icons.shield, color: MW.primary), label: 'Meine Daten'),
           ],
         ),

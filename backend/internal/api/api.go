@@ -27,7 +27,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/{id}/answer", s.answer)
 	mux.HandleFunc("POST /api/sessions/{id}/feedback", s.feedback)
 	mux.HandleFunc("POST /api/sessions/{id}/message", s.message)
-	mux.HandleFunc("POST /api/knowledge/ask", s.ask)
 	mux.HandleFunc("GET /api/exercises", s.exercises)
 	mux.HandleFunc("GET /api/profiles/{id}", s.profile)
 	mux.HandleFunc("GET /api/profiles/{id}/export", s.export)
@@ -158,26 +157,6 @@ func (s *Server) message(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"reply": reply, "session": v})
-}
-
-func (s *Server) ask(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Question string `json:"question"`
-	}
-	if err := decode(r, &req); err != nil {
-		writeErr(w, err)
-		return
-	}
-	if req.Question == "" {
-		writeErr(w, errors.Join(session.ErrBadRequest, errors.New("frage fehlt")))
-		return
-	}
-	reply, err := s.M.Assistant.Reply(r.Context(), req.Question)
-	if err != nil {
-		writeErr(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, reply)
 }
 
 func (s *Server) exercises(w http.ResponseWriter, _ *http.Request) {

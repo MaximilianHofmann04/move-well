@@ -42,6 +42,21 @@
   ],
   "prioritaet": null,
   "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "schulter_vorne",
+    "schulter_hinten",
+    "brust"
+  ],
+  "geraete": [],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
   "freigabe": {
     "status": "entwurf",
     "pruefer": null,

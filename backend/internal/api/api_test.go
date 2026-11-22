@@ -2,15 +2,12 @@ package api
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"move-well/backend/internal/exercise"
-	"move-well/backend/internal/knowledge"
-	"move-well/backend/internal/llm"
 	"move-well/backend/internal/rules"
 	"move-well/backend/internal/session"
 	"move-well/backend/internal/store"
@@ -23,12 +20,7 @@ func newServer(t *testing.T) *httptest.Server {
 		t.Fatal(err)
 	}
 	lib, _ := exercise.LoadDir("../../../data/exercises")
-	chunks, _ := knowledge.LoadDir("../../../data/knowledge")
-	kb := knowledge.NewService(knowledge.NewMemoryStore(), knowledge.NewHashEmbedder(), llm.Disabled{}, cfg)
-	if err := kb.Index(context.Background(), chunks); err != nil {
-		t.Fatal(err)
-	}
-	m := session.NewManager(rules.New(cfg, lib), kb, store.NewMemoryProfiles())
+	m := session.NewManager(rules.New(cfg, lib), store.NewMemoryProfiles())
 	srv := httptest.NewServer((&Server{M: m, Lib: lib, Info: map[string]any{"status": "ok"}}).Handler())
 	t.Cleanup(srv.Close)
 	return srv
@@ -87,16 +79,11 @@ func TestHTTPFlowMitEinwilligungUndLoeschung(t *testing.T) {
 	}
 }
 
-func TestHTTPAskUndFehler(t *testing.T) {
+func TestHTTPFehlerUndKeinRAG(t *testing.T) {
 	srv := newServer(t)
-	var r map[string]any
-	call(t, "POST", srv.URL+"/api/knowledge/ask", map[string]string{"question": "Wie viel Ibuprofen soll ich nehmen?"}, &r)
-	if r["rule"] != "R-14" {
-		t.Fatalf("T-26: %+v", r)
-	}
-	call(t, "POST", srv.URL+"/api/knowledge/ask", map[string]string{"question": "Was passiert bei Warnzeichen?"}, &r)
-	if r["mode"] != "extraktiv" || len(r["sources"].([]any)) == 0 {
-		t.Fatalf("T-28: %+v", r)
+	// 04-rag.md entfällt: der Endpunkt gibt es nicht mehr.
+	if code := call(t, "POST", srv.URL+"/api/knowledge/ask", map[string]string{"question": "Was passiert bei Warnzeichen?"}, nil); code != 404 && code != 405 {
+		t.Fatalf("/api/knowledge/ask muss entfallen: %d", code)
 	}
 	if code := call(t, "GET", srv.URL+"/api/sessions/gibtsnicht", nil, nil); code != 404 {
 		t.Fatalf("404 erwartet: %d", code)

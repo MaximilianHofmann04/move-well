@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app/api/models.dart';
 import 'package:app/movement/movement.dart';
 import 'package:app/screens/movement_check_screen.dart';
@@ -21,9 +23,38 @@ class FakePose implements PoseSource {
   @override
   final bool available;
   final List<PoseFrame> frames;
-  FakePose(this.available, [this.frames = const []]);
+  final Object? prepareError;
+  final bool waitForFinish; // record endet erst mit finish()
+  final Object? recordError;
+  int prepared = 0, finished = 0, disposed = 0;
+  Duration? recordedMax;
+  Completer<List<PoseFrame>>? _rec;
+  FakePose(this.available, [this.frames = const [], this.prepareError, this.waitForFinish = false, this.recordError]);
   @override
-  Future<List<PoseFrame>> record(Duration max) async => frames;
+  Future<void> prepare() async {
+    prepared++;
+    if (prepareError != null) throw prepareError!;
+  }
+
+  @override
+  Widget preview() => const SizedBox(key: Key('fake_preview'));
+  @override
+  Future<List<PoseFrame>> record(Duration max) {
+    recordedMax = max;
+    if (recordError != null) return Future.error(recordError!);
+    if (!waitForFinish) return Future.value(frames);
+    _rec = Completer();
+    return _rec!.future;
+  }
+
+  @override
+  void finish() {
+    finished++;
+    _rec?.complete(frames);
+  }
+
+  @override
+  void dispose() => disposed++;
 }
 
 void main() {
@@ -74,6 +105,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text(movementHinweis), findsOneWidget);
     await t.tap(find.byKey(const Key('movement_start')));
+    await t.pump();
+    await t.pump(const Duration(seconds: Movement.countdown));
     await t.pumpAndSettle();
     expect(find.text('gut'), findsOneWidget);
     expect(find.text(movementZusatz), findsOneWidget);
@@ -86,5 +119,88 @@ void main() {
     await t.tap(find.byKey(const Key('movement_start')));
     await t.pumpAndSettle();
     expect(find.textContaining('noch nicht verfügbar'), findsOneWidget);
+  });
+
+  Future<void> openScreen(WidgetTester t, FakePose p) async {
+    Movement.source = p;
+    await t.binding.setSurfaceSize(const Size(400, 1200));
+    await t.pumpWidget(MaterialApp(
+        theme: MW.theme(),
+        home: Builder(
+            builder: (c) => TextButton(
+                onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => MovementCheckScreen(exercise: ex([k(min: 170)])))),
+                child: const Text('öffnen')))));
+    await t.tap(find.text('öffnen'));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('Vorschau und Countdown vor der Aufnahme, danach Kamera freigegeben', (t) async {
+    final p = FakePose(true, [head(0)]);
+    await openScreen(t, p);
+    await t.tap(find.byKey(const Key('movement_start')));
+    await t.pump();
+    expect(p.prepared, 1);
+    await t.pump();
+    expect(find.byKey(const Key('fake_preview')), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(p.recordedMax, isNull); // während des Countdowns wird nichts ausgewertet
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('2'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    await t.pumpAndSettle();
+    expect(p.recordedMax, Movement.aufnahme);
+    expect(find.text('gut'), findsOneWidget);
+    expect(p.disposed, greaterThanOrEqualTo(1));
+  });
+
+  testWidgets('„Fertig“ beendet die Aufnahme vorzeitig und wertet aus', (t) async {
+    final p = FakePose(true, [head(0)], null, true);
+    await openScreen(t, p);
+    await t.tap(find.byKey(const Key('movement_start')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 3));
+    await t.pump();
+    expect(find.byKey(const Key('movement_finish')), findsOneWidget);
+    await t.tap(find.byKey(const Key('movement_finish')));
+    await t.pumpAndSettle();
+    expect(p.finished, 1);
+    expect(find.text('gut'), findsOneWidget);
+    expect(find.text(movementZusatz), findsOneWidget);
+  });
+
+  testWidgets('Kamera oder Modell startet nicht: feste Meldung, kein Ergebnis', (t) async {
+    final p = FakePose(true, [head(0)], Exception('NotAllowedError'));
+    await openScreen(t, p);
+    await t.tap(find.byKey(const Key('movement_start')));
+    await t.pumpAndSettle();
+    expect(find.text(movementStartFehler), findsOneWidget);
+    expect(find.text('gut'), findsNothing);
+    expect(p.recordedMax, isNull);
+    expect(p.disposed, greaterThanOrEqualTo(1));
+  });
+
+  testWidgets('Verlassen während der Aufnahme gibt die Kamera frei', (t) async {
+    final p = FakePose(true, [head(0)], null, true);
+    await openScreen(t, p);
+    await t.tap(find.byKey(const Key('movement_start')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 3));
+    await t.pump();
+    final before = p.disposed;
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(p.disposed, greaterThan(before));
+  });
+
+  testWidgets('Haltungserkennung bricht während der Aufnahme ab: feste Meldung, kein Ergebnis', (t) async {
+    final p = FakePose(true, [head(0)], null, false, Exception('WebGL'));
+    await openScreen(t, p);
+    await t.tap(find.byKey(const Key('movement_start')));
+    await t.pump();
+    await t.pump(const Duration(seconds: Movement.countdown));
+    await t.pumpAndSettle();
+    expect(find.text(movementStartFehler), findsOneWidget);
+    expect(find.text('gut'), findsNothing);
+    expect(p.disposed, greaterThanOrEqualTo(1));
   });
 }

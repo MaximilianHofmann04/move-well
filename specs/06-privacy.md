@@ -46,6 +46,7 @@ CHANGED (2026-11-22): Neuer Abschnitt. Details in 08-bewegungsfeedback.md.
 * Bilder werden nur auf dem Gerät ausgewertet. Es werden keine Videos, Einzelbilder oder Haltungsdaten an das Backend, ein Sprachmodell oder Dritte gesendet.
 * Die Aufnahme liegt nur im Arbeitsspeicher und wird nach der Auswertung verworfen. Nichts wird gespeichert, auch nicht mit Einwilligung.
 * Das Ergebnis der Rückmeldung (z. B. „Kriterium erfüllt“) wird nicht gespeichert.
+* CHANGED (2026-11-22): Im Web werden Haltungserkennung (WASM) und Modell von der App selbst ausgeliefert, nicht von einem CDN oder Google-Servern geladen. Beim Nutzen der Kamera entsteht so keine Anfrage an Dritte (08 Abschnitt 3).
 
 - TODO Datenschutz: Prüfen, ob das Ergebnis der Rückmeldung mit Einwilligung in den Verlauf darf.
 

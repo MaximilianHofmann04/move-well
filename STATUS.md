@@ -18,7 +18,9 @@ cd backend && go run ./cmd/server
 # fertig bei: "move well backend auf :8080"
 
 # Terminal 2: App
-cd move-well/app
+cd move-well
+tools/fetch_mediapipe.sh      # nur beim ersten Mal: Haltungserkennung fürs Web (ca. 30 MB, nicht im Repo)
+cd app
 flutter run -d chrome         # Web; Android-Emulator nutzt automatisch http://10.0.2.2:8080
 ```
 
@@ -49,9 +51,9 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | erledigt |
 | 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | erledigt |
 | 8 | Bibliothek auf ca. 100 Übungen: **wartet auf Übungen vom Team** | blockiert |
-| 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | 9a erledigt (Auswertung, Ablauf, Schnittstelle); **9b offen: Kamera/Haltungserkennung**, braucht Android-SDK bzw. Xcode |
+| 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | 9a erledigt (Auswertung, Ablauf, Schnittstelle); 9b Web erledigt (MediaPipe); **9b Android/iOS offen** (ML Kit), braucht Android-SDK bzw. Xcode |
 
-Offen: 9b (Plattform-Plugins) und 8, sobald Übungen da sind.
+Offen: 9b für Android/iOS und 8, sobald Übungen da sind.
 
 ### Hinweise für die nächsten Schritte
 
@@ -61,7 +63,8 @@ Offen: 9b (Plattform-Plugins) und 8, sobald Übungen da sind.
 * **Übungsansicht (erledigt):** widgets/exercise_card.dart zeigt im ersten Schritt `VideoPlaceholder` (widgets/video_placeholder.dart, liest `video.status`/`url`), die Zielmuskeln per `BodyMap` ohne `onToggle` (`targetSelection` markiert beide Seiten) und benötigte Geräte. Der Katalog wird beim Sitzungsstart einmal geladen (`ApiClient.catalog`). Echte Videos: `video.status = "vorhanden"` und `url` in der Übungs-JSON setzen; ein Player fehlt noch (TODO).
 * **Spracheingabe (erledigt):** Alle Textfelder nutzen `MwTextField` (widgets/mw_text_field.dart) mit Mikrofon. `Speech.input`/`Speech.consent` (lib/speech) sind für Tests austauschbar (test/speech_test.dart). Der Hinweis nach 06-privacy §7 kommt vor der ersten Nutzung. Berechtigungen in ios/Runner/Info.plist und AndroidManifest.xml. Neue Textfelder bitte immer mit `MwTextField` bauen.
 * **Bewegungsrückmeldung 9a (erledigt):** app/lib/movement/movement.dart wertet `bewegungskriterien` deterministisch aus (Winkel am mittleren Punkt, `maximum`/`durchgehend`, Sicherheit ≥ 0,5). screens/movement_check_screen.dart zeigt Hinweis, Aufnahme und Ergebnis. Die Übungskarte zeigt den Knopf nur, wenn Kriterien da sind. `Movement.source` ist austauschbar und meldet vorerst überall „noch nicht verfügbar“ (`UnavailablePoseSource`).
-* **9b (offen):** `PoseSource` mit Kamera und Haltungserkennung implementieren: Android/iOS z. B. `camera` + `google_mlkit_pose_detection` (Landmarks auf die Punktnamen aus 08 §4 abbilden), Web über MediaPipe Pose Landmarker (JS-Interop). In dieser Entwicklungsumgebung fehlen Android-SDK und Xcode, deshalb nicht gebaut. Kamera-Berechtigungen (NSCameraUsageDescription, CAMERA) dann ergänzen.
+* **9b Web (erledigt, 2026-11-22):** app/web/mediapipe/pose.js (Kamera, MediaPipe Pose Landmarker 1.1.1, ca. 10 Bilder/s) stellt `window.mwPose` bereit; app/lib/movement/web_pose_source.dart ruft es per `dart:js_interop` auf (nur Web, bedingter Import; sonst pose_source_stub.dart). Abbildung der 33 MediaPipe-Punkte und Skalierung auf Pixel in movement/mediapipe.dart (test/mediapipe_test.dart). `PoseSource` hat jetzt `prepare`, `preview`, `record`, `finish`, `dispose`. Der Screen zeigt Vorschau, 3-s-Countdown, „Fertig“ und gibt die Kamera immer frei. WASM/Modell liefert die App selbst aus (app/web/mediapipe/vendor/, per `tools/fetch_mediapipe.sh`, gitignored). Fehlen die Dateien, kommt die feste Fehlermeldung. Geprüft: Unit-/Widget-Tests und headless Chrome mit simulierter Kamera (lädt nur vom eigenen Server, Kamera wird freigegeben). **Noch nicht geprüft: Erkennung einer echten Person.** Das bitte von Hand in Chrome testen; dafür braucht eine Übung ein Kriterium mit Grenzwerten (TODO Team, nichts erfinden).
+* **9b Android/iOS (offen):** `PoseSource` mit `camera` + `google_mlkit_pose_detection` implementieren (Punkte wie in mediapipe.dart auf 08 §4 abbilden; ML Kit hat dieselben Indizes 0–32). In dieser Entwicklungsumgebung fehlen Android-SDK und Xcode. Kamera-Berechtigungen (NSCameraUsageDescription, CAMERA) dann ergänzen.
 * Die App rendert `mode` und `confirm` wie `choice`, `equipment` (F12) wie `multi`. V1 zeigt `items` als Warnzeichenliste.
 * F12 ist in allen drei Reihenfolgen die letzte Frage. „Nichts davon“ hat den Wert `nichts` (wie bei F11).
 
@@ -76,10 +79,12 @@ Volle Liste: `grep -rn "TODO Team" specs/`. Die wichtigsten für den Umbau:
 * R-11/A-08 und R-13 im Vorsorge-Modus bestätigen (02, 01)
 * Winkelkriterien der Bewegungsrückmeldung pro Übung (08)
 * Datenschutz: Spracherkennung über Google/Apple-Server zulässig? (06 §7)
+* Lizenz von MediaPipe (Apache-2.0) fürs Projekt in Ordnung? ML Kit noch offen (08)
 
 ## Bekannte Zwischenzustände
 
 * Die 6 alten Übungen (N-01 bis N-03, S-01 bis S-03) gelten vorläufig für beide Modi. S-03 ist ein Platzhalter.
 * Der Abdeckungsbericht (`go test ./internal/exercise -v -run Abdeckung`) zeigt 18 von 21 Muskelgruppen mit weniger als 2 Übungen. Das ist bis zu Schritt 8 so erwartet.
 * `docker-compose.yml` nutzt noch das Image mongodb-atlas-local. Vector Search wird nicht mehr gebraucht; ein normales `mongo`-Image würde reichen.
-* Das Paket backend/internal/llm wird zurzeit nirgends genutzt. Es ist für F13 (Schritt 4) vorgesehen.
+* MediaPipe braucht WebGL. Ohne WebGL (z. B. Chrome mit `--disable-gpu`) scheitert die Erkennung, und die App zeigt die feste Fehlermeldung.
+* `docker-compose.yml`: Umstellung auf `mongo:8.0` nur nach Absprache, wegen bestehender Volumes im Team.

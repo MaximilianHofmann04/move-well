@@ -26,6 +26,17 @@ Die Rückmeldung ist **keine Sicherheitsentscheidung**. Sie sagt nichts darüber
 * Die Prüfung ist deterministisch: gleiche Körperpunkte ergeben immer dasselbe Ergebnis. Sie läuft in der App, weil keine Haltungsdaten das Gerät verlassen sollen. Die Kriterien kommen aus data/exercises/ über GET /api/exercises.
 * Ist die Person nicht gut erkennbar (zu wenige Körperpunkte mit ausreichender Sicherheit), lautet das Ergebnis „nicht erkennbar“ mit Tipps zur Kameraposition. Es wird nie geraten.
 
+CHANGED (2026-11-22): Umsetzung im Web (Schritt 9b, Teil Web):
+
+* Paket `@mediapipe/tasks-vision` in Version 1.1.1 (Apache-2.0), Modell `pose_landmarker_lite` (float16, Version 1), Laufmodus `VIDEO`, eine Person (`numPoses: 1`).
+* WASM, JavaScript-Bündel und Modell liefert die App selbst aus (app/web/mediapipe/vendor/). Sie werden **nicht** zur Laufzeit von einem CDN oder von Google-Servern geladen, damit beim Nutzen der Kamera keine Anfrage an Dritte geht. Die Dateien stehen wegen ihrer Größe (ca. 30 MB) nicht im Repo; `tools/fetch_mediapipe.sh` lädt sie mit fester Version und prüft die SHA-256-Prüfsummen.
+* Ablauf in der App: Kamera und Modell vorbereiten (Vorschau sichtbar), Countdown 3 Sekunden, dann Aufnahme bis zur Höchstdauer oder bis „Fertig“. Etwa 10 Bilder pro Sekunde werden ausgewertet. Danach werden Kamera-Stream und Körperpunkte freigegeben bzw. verworfen. Beim Verlassen des Screens wird die Kamera immer beendet.
+* Abbildung der MediaPipe-Punkte (Index) auf die Punktnamen aus Abschnitt 4: 0 `nase`, 2 `linkes_auge`, 5 `rechtes_auge`, 7 `linkes_ohr`, 8 `rechtes_ohr`, 11 `linke_schulter`, 12 `rechte_schulter`, 13 `linker_ellbogen`, 14 `rechter_ellbogen`, 15 `linkes_handgelenk`, 16 `rechtes_handgelenk`, 23 `linke_huefte`, 24 `rechte_huefte`, 25 `linkes_knie`, 26 `rechtes_knie`, 27 `linker_knoechel`, 28 `rechter_knoechel`. Alle anderen Punkte werden nicht verwendet. MediaPipe benennt links/rechts aus Sicht der gefilmten Person, es wird nichts getauscht. Die Vorschau ist gespiegelt, die Auswertung nicht.
+* Sicherheit eines Punktes ist der MediaPipe-Wert `visibility`.
+* MediaPipe liefert Koordinaten relativ zu Bildbreite und -höhe (0 bis 1). Vor der Winkelberechnung werden sie mit Breite bzw. Höhe des Videobilds multipliziert, sonst wären Winkel bei nicht quadratischem Bild verzerrt.
+* Kann die Kamera oder das Modell nicht gestartet werden (keine Freigabe, keine Kamera, Dateien fehlen), zeigt die App eine feste Meldung und es gibt kein Ergebnis.
+* Android und iOS (ML Kit) bleiben vorerst „noch nicht verfügbar“.
+
 ## 4. Format von `bewegungskriterien` (Entwurf)
 
 Vorläufig ein Kriterientyp, die Werte legt das Team pro Übung fest:
@@ -67,5 +78,5 @@ CHANGED (2026-11-22): Präzisierung für die Umsetzung (vorläufig, Entwurf):
 - TODO Team: Weitere Kriterientypen (z. B. Abstand, Symmetrie, Wiederholungen zählen).
 - TODO: Dauer der Aufnahme und Mindest-Erkennungssicherheit festlegen.
 - TODO: Prüfen, ob MediaPipe im Browser auf allen Zielplattformen läuft.
-- TODO (CHANGED (2026-11-22)): Kamera und Haltungserkennung (ML Kit für Android/iOS, MediaPipe im Web) einbauen. Vorerst meldet die App „auf diesem Gerät noch nicht verfügbar“, weil die Plattform-Plugins in der Entwicklungsumgebung nicht gebaut und getestet werden konnten.
-- TODO: Lizenzen von ML Kit und MediaPipe für das Projekt prüfen.
+- TODO (CHANGED (2026-11-22)): Kamera und Haltungserkennung für Android/iOS (ML Kit) einbauen. Im Web ist MediaPipe eingebaut (Abschnitt 3). Auf Android/iOS meldet die App vorerst „auf diesem Gerät noch nicht verfügbar“, weil Android-SDK und Xcode in der Entwicklungsumgebung fehlen.
+- TODO: Lizenzen von ML Kit und MediaPipe für das Projekt prüfen. (CHANGED (2026-11-22): MediaPipe tasks-vision und das Modell stehen laut npm-Paket bzw. Model Card unter Apache-2.0; ob das für das Projekt passt, entscheidet das Team.)

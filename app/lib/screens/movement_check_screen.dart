@@ -12,30 +12,91 @@ class MovementCheckScreen extends StatefulWidget {
   State<MovementCheckScreen> createState() => _MovementCheckScreenState();
 }
 
+enum _Phase { bereit, vorbereiten, countdown, aufnahme, ergebnis }
+
 class _MovementCheckScreenState extends State<MovementCheckScreen> {
-  bool _busy = false;
+  _Phase _phase = _Phase.bereit;
+  int _count = 0;
   String? _message;
   List<KriteriumErgebnis>? _results;
+  final PoseSource _source = Movement.source;
+
+  @override
+  void dispose() {
+    _source.dispose(); // Kamera immer freigeben (08 Abschnitt 3)
+    super.dispose();
+  }
 
   Future<void> _start() async {
-    final source = Movement.source;
-    if (!source.available) {
-      setState(() => _message = 'Die Kamera-Auswertung ist auf diesem Gerät noch nicht verfügbar.');
+    if (!_source.available) {
+      setState(() => _message = movementNichtVerfuegbar);
       return;
     }
     setState(() {
-      _busy = true;
+      _phase = _Phase.vorbereiten;
       _message = null;
     });
-    var frames = await source.record(Movement.aufnahme);
+    List<PoseFrame> frames;
+    try {
+      await _source.prepare();
+      for (var i = Movement.countdown; i > 0; i--) {
+        if (!mounted) return;
+        setState(() {
+          _phase = _Phase.countdown;
+          _count = i;
+        });
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+      if (!mounted) return;
+      setState(() => _phase = _Phase.aufnahme);
+      frames = await _source.record(Movement.aufnahme);
+    } catch (_) {
+      // Kamera, Modell oder Erkennung fehlgeschlagen: feste Meldung, kein Ergebnis (08 Abschnitt 3)
+      _source.dispose();
+      if (mounted) {
+        setState(() {
+          _phase = _Phase.bereit;
+          _message = movementStartFehler;
+        });
+      }
+      return;
+    }
+    _source.dispose();
     final results = evaluate(widget.exercise.kriterien, frames);
     frames = const []; // Körperpunkte verwerfen (06-privacy.md, Abschnitt 6)
     if (!mounted) return;
     setState(() {
-      _busy = false;
+      _phase = _Phase.ergebnis;
       _results = results;
     });
   }
+
+  Widget _camera() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 4 / 3,
+            child: Stack(fit: StackFit.expand, children: [
+              ColoredBox(color: MW.ink, child: _phase == _Phase.vorbereiten ? null : _source.preview()),
+              if (_phase == _Phase.vorbereiten) const Center(child: CircularProgressIndicator()),
+              if (_phase == _Phase.countdown)
+                Center(child: Text('$_count', style: const TextStyle(fontSize: 72, fontWeight: FontWeight.w700, color: Colors.white))),
+            ]),
+          ),
+        ),
+        const SizedBox(height: MW.gap),
+        Text(
+            switch (_phase) {
+              _Phase.vorbereiten => 'Kamera wird gestartet …',
+              _Phase.countdown => 'Geh in Position.',
+              _ => 'Aufnahme läuft. Führe die Übung aus.',
+            },
+            style: MW.body),
+        if (_phase == _Phase.aufnahme) ...[
+          const SizedBox(height: MW.gap),
+          MwButton('Fertig', key: const Key('movement_finish'), onPressed: _source.finish),
+        ],
+      ]);
 
   Widget _result(KriteriumErgebnis r) {
     final (icon, color, text) = switch (r.ergebnis) {
@@ -63,14 +124,16 @@ class _MovementCheckScreenState extends State<MovementCheckScreen> {
         body: ListView(padding: MW.pad, children: [
           Text(widget.exercise.name, style: MW.h2),
           const SizedBox(height: MW.gap),
-          if (_results == null) ...[
+          if (_phase == _Phase.bereit) ...[
             const MwCard.primary(child: Text(movementHinweis, style: TextStyle(fontSize: 14, color: MW.ink))),
             const SizedBox(height: MW.gap),
             if (_message != null) ...[
               MwCard.danger(child: Text(_message!, style: const TextStyle(fontSize: 14, color: MW.danger))),
               const SizedBox(height: MW.gap),
             ],
-            MwButton(_busy ? 'Aufnahme läuft …' : 'Kamera starten', key: const Key('movement_start'), onPressed: _busy ? null : _start),
+            MwButton('Kamera starten', key: const Key('movement_start'), onPressed: _start),
+          ] else if (_phase != _Phase.ergebnis) ...[
+            _camera(),
           ] else ...[
             for (final r in _results!) _result(r),
             const MwCard.danger(

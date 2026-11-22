@@ -81,8 +81,12 @@ class Exercise {
   final String? voraussetzungen;
   final List<String> muskeln;
   final List<String> geraete;
+  /// Video: vorerst Platzhalter (03-exercise-schema.md, Feld video).
+  final String videoStatus;
+  final String? videoUrl;
   Exercise(this.id, this.name, this.bereich, this.quelle, this.dosierung, this.schritte,
-      this.abbruchregeln, this.freigabeStatus, this.voraussetzungen, {this.muskeln = const [], this.geraete = const []});
+      this.abbruchregeln, this.freigabeStatus, this.voraussetzungen,
+      {this.muskeln = const [], this.geraete = const [], this.videoStatus = 'platzhalter', this.videoUrl});
   factory Exercise.fromJson(Map<String, dynamic> j) => Exercise(
         j['id'] as String,
         j['name'] as String,
@@ -97,6 +101,8 @@ class Exercise {
         (j['voraussetzungen'] as Map<String, dynamic>?)?['text'] as String?,
         muskeln: _strings(j['muskeln']),
         geraete: _strings(j['geraete']),
+        videoStatus: (j['video'] as Map<String, dynamic>?)?['status'] as String? ?? 'platzhalter',
+        videoUrl: (j['video'] as Map<String, dynamic>?)?['url'] as String?,
       );
 }
 
@@ -178,4 +184,20 @@ class Reply {
       j['notruf'] as bool? ?? false,
     );
   }
+}
+
+/// Muskel- und Gerätekatalog (GET /api/catalog). Ohne Katalog werden die IDs angezeigt.
+class Catalog {
+  final Map<String, String> muskeln;
+  final Map<String, String> geraete;
+  const Catalog({this.muskeln = const {}, this.geraete = const {}});
+  static const empty = Catalog();
+
+  factory Catalog.fromJson(Map<String, dynamic> j) => Catalog(
+        muskeln: {for (final m in (j['muskeln'] as List? ?? [])) m['id'] as String: m['label'] as String},
+        geraete: {for (final g in (j['geraete'] as List? ?? [])) g['id'] as String: g['label'] as String},
+      );
+
+  String muskel(String id) => muskeln[id] ?? id;
+  String geraet(String id) => geraete[id] ?? id;
 }

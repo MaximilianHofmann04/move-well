@@ -170,9 +170,7 @@ class _QuestionCardState extends State<QuestionCard> {
                     ..clear()
                     ..addAll(v)),
                 )
-              : snap.hasError
-                  ? Text('Körpermodell konnte nicht geladen werden: ${snap.error}', style: MW.small)
-                  : const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+              : BodyMapLoading(error: snap.error),
         ),
       ];
     } else if (_isMulti) {

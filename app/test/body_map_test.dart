@@ -132,4 +132,11 @@ void main() {
     await t.tap(find.byKey(const Key('submit')));
     expect(answer, ['unterer_ruecken']);
   });
+
+  test('Zielmuskeln werden auf beiden Seiten markiert', () {
+    final sel = targetSelection(['nacken', 'bauch']);
+    final front = load('body_front.svg'), back = load('body_back.svg');
+    final marked = {...front.muscleIds, ...back.muscleIds}.where(sel.contains).toSet();
+    expect(marked, {'nacken_links', 'nacken_rechts', 'bauch'});
+  });
 }

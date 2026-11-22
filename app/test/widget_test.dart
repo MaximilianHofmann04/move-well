@@ -51,7 +51,13 @@ class FakeApi implements ApiClient {
   }
 
   static final _n01 = Exercise('N-01', 'Sanftes Kopfnicken im Sitzen', 'nacken', 'TODO Team', 'TODO Team',
-      [ExerciseStep(1, 'TODO Team')], ['Schwindel'], 'entwurf', 'Schmerz ≤ 6/10');
+      [ExerciseStep(1, 'TODO Team')], ['Schwindel'], 'entwurf', 'Schmerz ≤ 6/10', muskeln: ['nacken'], geraete: ['stuhl']);
+
+  @override
+  Future<Catalog> catalog() async {
+    calls.add('catalog');
+    return const Catalog(muskeln: {'nacken': 'Nacken (oberer Trapezmuskel)'}, geraete: {'theraband': 'Theraband / Widerstandsband', 'stuhl': 'Stuhl'});
+  }
 
   @override
   Future<SessionView> choose(String sessionId, List<String> exerciseIds) async {
@@ -148,6 +154,12 @@ void main() {
     expect(find.text('Sanftes Kopfnicken im Sitzen'), findsOneWidget);
     expect(find.text('Uni-Prototyp, nicht fachlich geprüft'), findsOneWidget);
     expect(find.text('Schritt 1 von 1'), findsOneWidget);
+    // Wunsch 6 und 9: Zielmuskeln und Video-Platzhalter
+    expect(find.byKey(const Key('video_placeholder')), findsOneWidget);
+    expect(find.text('Video folgt'), findsOneWidget);
+    expect(find.byKey(const Key('exercise_targets')), findsOneWidget);
+    expect(find.text('Nacken (oberer Trapezmuskel)'), findsOneWidget);
+    expect(find.text('Du brauchst: Stuhl'), findsOneWidget);
     await tapKey(t, 'next_step');
     expect(find.text('Wie hat sich die Übung angefühlt?'), findsOneWidget);
     await tapKey(t, 'fb_schmerz');
@@ -210,7 +222,9 @@ void main() {
     await pump(t, api);
     await startAdult(t);
     expect(find.text('Wähle deine Übungen'), findsOneWidget);
-    expect(find.textContaining('Geräte: theraband'), findsOneWidget);
+    expect(find.textContaining('Geräte: Theraband / Widerstandsband'), findsOneWidget);
+    expect(api.calls.first, 'start:false');
+    expect(api.calls, contains('catalog'));
     expect(t.widget<TextButton>(find.descendant(of: find.byKey(const Key('choice_submit')), matching: find.byType(TextButton))).onPressed, isNull);
     await tapKey(t, 'choice_N-02');
     await tapKey(t, 'choice_N-01');

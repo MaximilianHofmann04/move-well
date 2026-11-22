@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../api/models.dart';
 import '../theme.dart';
+import 'body_map.dart';
 import 'common.dart';
+import 'video_placeholder.dart';
 
 /// Übung Schritt für Schritt (Skizze 05), danach Feedback (Skizze 06, R-11 bis R-13).
 class ExerciseCard extends StatefulWidget {
@@ -11,7 +13,9 @@ class ExerciseCard extends StatefulWidget {
   final int? total;
   final bool busy;
   final void Function(String rating, bool newSymptoms) onFeedback;
-  const ExerciseCard({super.key, required this.exercise, this.current, this.total, this.busy = false, required this.onFeedback});
+  final Catalog catalog;
+  const ExerciseCard(
+      {super.key, required this.exercise, this.current, this.total, this.busy = false, required this.onFeedback, this.catalog = Catalog.empty});
   @override
   State<ExerciseCard> createState() => _ExerciseCardState();
 }
@@ -47,6 +51,16 @@ class _ExerciseCardState extends State<ExerciseCard> {
       const SizedBox(height: MW.gap),
       Text(e.name, style: MW.h2),
       ...[const SizedBox(height: 8), const Align(alignment: Alignment.centerLeft, child: DraftBadge())],
+      if (_step == 0) ...[
+        const SizedBox(height: MW.gap),
+        VideoPlaceholder(status: e.videoStatus, url: e.videoUrl),
+        const SizedBox(height: MW.gap),
+        _targets(e),
+        if (e.geraete.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text('Du brauchst: ${e.geraete.map(widget.catalog.geraet).join(', ')}', key: const Key('exercise_geraete'), style: MW.small),
+        ],
+      ],
       const SizedBox(height: MW.gap),
       Container(
         height: 210,
@@ -79,7 +93,24 @@ class _ExerciseCardState extends State<ExerciseCard> {
       const SizedBox(height: 8),
       MwButton('Übung abbrechen', key: const Key('abort'), kind: MwButtonKind.secondary, onPressed: () => setState(() => _feedback = true)),
       const SizedBox(height: MW.gap),
-      const Align(alignment: Alignment.centerLeft, child: RuleAnnotation('Regel R-07 · nur freigegebene Übungen, max. 3 pro Sitzung')),
+      const Align(alignment: Alignment.centerLeft, child: RuleAnnotation('Regel R-07 · nur zulässige Übungen, eigene Auswahl, max. 3')),
+    ]);
+  }
+
+  /// Zielmuskeln am Körpermodell (nur Anzeige) und als Liste (Wunsch 6).
+  Widget _targets(Exercise e) {
+    if (e.muskeln.isEmpty) return const SizedBox.shrink();
+    return Column(key: const Key('exercise_targets'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('Diese Muskeln werden angesprochen', style: MW.label),
+      const SizedBox(height: 4),
+      Text(e.muskeln.map(widget.catalog.muskel).join(' · '), style: MW.small),
+      const SizedBox(height: 8),
+      FutureBuilder(
+        future: BodyModel.load(),
+        builder: (context, snap) => snap.hasData
+            ? BodyMap(models: snap.data!, selected: targetSelection(e.muskeln))
+            : BodyMapLoading(error: snap.error),
+      ),
     ]);
   }
 

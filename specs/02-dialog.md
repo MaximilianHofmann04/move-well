@@ -110,7 +110,7 @@ CHANGED (2026-11-22): Neue Screens (noch nicht in Figma skizziert):
 | 13 Übungsauswahl | Karten aller zulässigen Übungen mit Zielmuskeln und Geräten; 1 bis 3 wählen | R-07, A-13 |
 | 14 Bewegungsrückmeldung | Kamera, Aufnahme, Ergebnis | 08-bewegungsfeedback.md |
 
-Screen 05 (Übungsansicht) zeigt zusätzlich das Körpermodell mit hervorgehobenen Zielmuskeln (nur Anzeige) und einen Video-Platzhalter.
+Screen 05 (Übungsansicht) zeigt zusätzlich das Körpermodell mit hervorgehobenen Zielmuskeln (nur Anzeige) und einen Video-Platzhalter. CHANGED (2026-11-22): Umgesetzt. Zielmuskeln werden auf beiden Körperseiten markiert, weil Übungen keine Seite haben (A-16). Muskel- und Gerätenamen kommen aus GET /api/catalog.
 
 - TODO: Screens 08 bis 14 in Figma skizzieren.
 - CHANGED (2026-11-22): Der Wissens-Screen entfällt mit der Wissensbasis.

@@ -46,19 +46,20 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 3 | Geräte-Frage F12 und Filter R-07 (c) | erledigt |
 | 5 | Übungsauswahl durch Nutzer:in: Zustand `auswahl`, `POST /sessions/{id}/choose`, A-13, A-17 | erledigt |
 | 4 | Körpermodell F2 (SVG vorne/hinten, Muskel-IDs mit Seite), `GET /api/catalog`, F13 Freitext mit Vorauswahl F2B | erledigt |
-| 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | offen, **als Nächstes** |
-| 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | offen |
+| 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | erledigt |
+| 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | offen, **als Nächstes** |
 | 8 | Bibliothek auf ca. 100 Übungen: **wartet auf Übungen vom Team** | blockiert |
 | 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | offen |
 
-Reihenfolge: 6 → 7 → 9, dann 8 sobald Übungen da sind.
+Reihenfolge: 7 → 9, dann 8 sobald Übungen da sind.
 
 ### Hinweise für die nächsten Schritte
 
 * **Auswahl (erledigt):** `Evaluate` liefert alle zulässigen Übungen als `Decision.Exercises`. Die Sitzung geht in den Zustand `auswahl`, `Manager.Choose` prüft mit `Engine.CheckChoice`. In den Tests wählt `run(...)` automatisch die ersten bis zu 3 Kandidaten; `answerT01(...)` hört vor der Auswahl auf. App: widgets/exercise_choice.dart. Geräte werden dort noch als IDs angezeigt; Labels kommen mit `GET /api/catalog` in Schritt 4.
 * **Körpermodell (erledigt):** SVGs in app/assets/body/ werden von tools/bodygen.py erzeugt (Formen dort ändern, dann `python3 tools/bodygen.py app/assets/body`). Jede Muskelfläche hat ihre Auswahl-ID. Ein Go-Test (internal/exercise) prüft, dass SVG und Katalog zusammenpassen. App: widgets/body_map.dart (Parser, Painter, Treffer per `Path.contains`). F2-Werte: `<muskel>_<seite>`, `<muskel>`, `bereich:<id>`, `ganzkoerper` (05-api.md); aufgelöst mit `exercise.ResolveSelection`.
 * **F13 (erledigt):** optionaler Freitext nach F2 (nur Beschwerden-Modus). R-10 beendet sofort, R-14 gibt Hinweis. Mit Sprachmodell (LLM_* in .env) übersetzt internal/extract den Text in Auswahl-IDs; neue gültige IDs schieben `F2B` (Bestätigung am Körpermodell mit `vorauswahl`) ein. Ohne Sprachmodell kein F2B.
-* **Schritt 6 (als Nächstes):** In widgets/exercise_card.dart `BodyMap(models, selected: Zielmuskeln)` ohne `onToggle` anzeigen. Zielmuskeln sind IDs ohne Seite; für die Anzeige beide Seiten markieren (`<id>_links`, `<id>_rechts`, mittige direkt). Video-Platzhalter aus `video.status`. Geräte-Labels über `GET /api/catalog` (auch auf den Auswahl-Karten).
+* **Übungsansicht (erledigt):** widgets/exercise_card.dart zeigt im ersten Schritt `VideoPlaceholder` (widgets/video_placeholder.dart, liest `video.status`/`url`), die Zielmuskeln per `BodyMap` ohne `onToggle` (`targetSelection` markiert beide Seiten) und benötigte Geräte. Der Katalog wird beim Sitzungsstart einmal geladen (`ApiClient.catalog`). Echte Videos: `video.status = "vorhanden"` und `url` in der Übungs-JSON setzen; ein Player fehlt noch (TODO).
+* **Schritt 7 (als Nächstes):** Gemeinsames Textfeld-Widget mit Mikrofon (Paket speech_to_text) für Chat, F10, F13 und Schmerz-Freitext. Vor der ersten Nutzung Hinweis nach 06-privacy §7, ohne Bestätigung kein Mikrofon. iOS/Android-Berechtigungen (Info.plist, AndroidManifest) ergänzen.
 * Die App rendert `mode` und `confirm` wie `choice`, `equipment` (F12) wie `multi`. V1 zeigt `items` als Warnzeichenliste.
 * F12 ist in allen drei Reihenfolgen die letzte Frage. „Nichts davon“ hat den Wert `nichts` (wie bei F11).
 

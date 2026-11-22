@@ -11,7 +11,9 @@ class ExerciseChoice extends StatefulWidget {
   final int max;
   final bool busy;
   final ValueChanged<List<String>> onChoose;
-  const ExerciseChoice({super.key, required this.candidates, required this.max, required this.onChoose, this.busy = false});
+  final Catalog catalog;
+  const ExerciseChoice(
+      {super.key, required this.candidates, required this.max, required this.onChoose, this.busy = false, this.catalog = Catalog.empty});
   @override
   State<ExerciseChoice> createState() => _ExerciseChoiceState();
 }
@@ -27,7 +29,8 @@ class _ExerciseChoiceState extends State<ExerciseChoice> {
         }
       });
 
-  String _geraete(Exercise e) => e.geraete.isEmpty ? 'ohne Geräte' : 'Geräte: ${e.geraete.join(', ')}';
+  String _geraete(Exercise e) => e.geraete.isEmpty ? 'ohne Geräte' : 'Geräte: ${e.geraete.map(widget.catalog.geraet).join(', ')}';
+  String _muskeln(Exercise e) => e.muskeln.map(widget.catalog.muskel).join(', ');
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +94,7 @@ class _ExerciseChoiceState extends State<ExerciseChoice> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(e.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: full ? MW.muted : MW.ink)),
                 const SizedBox(height: 2),
+                if (e.muskeln.isNotEmpty) Text(_muskeln(e), style: MW.small),
                 Text('${e.id} · ${_geraete(e)}', style: MW.small),
               ]),
             ),

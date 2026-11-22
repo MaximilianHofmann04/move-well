@@ -88,6 +88,7 @@ class _SessionScreenState extends State<SessionScreen> {
   bool _busy = false;
   String? _error;
   final List<(String, Reply)> _chat = [];
+  Catalog _catalog = Catalog.empty;
   final _chatInput = TextEditingController();
 
   Future<void> _run(Future<void> Function() f) async {
@@ -109,6 +110,13 @@ class _SessionScreenState extends State<SessionScreen> {
         final pid = _consent ? await widget.storage.load() : null;
         var v = await widget.api.startSession(consent: _consent, profileId: pid);
         if (v.profileId != null) await widget.storage.save(v.profileId!);
+        if (_catalog.muskeln.isEmpty) {
+          try {
+            _catalog = await widget.api.catalog();
+          } on ApiException {
+            // ohne Katalog werden IDs angezeigt
+          }
+        }
         if (v.question?.id == 'F1') {
           v = await widget.api.answer(v.sessionId, 'F1', _adult ? 'ja' : 'nein');
         }
@@ -233,6 +241,7 @@ class _SessionScreenState extends State<SessionScreen> {
         candidates: v.candidates,
         max: v.choiceMax,
         busy: _busy,
+        catalog: _catalog,
         onChoose: _choose,
       ));
       rules.addAll([...?v.decision?.rules]);
@@ -243,6 +252,7 @@ class _SessionScreenState extends State<SessionScreen> {
         current: v.progressCurrent,
         total: v.progressTotal,
         busy: _busy,
+        catalog: _catalog,
         onFeedback: _feedback,
       ));
     }

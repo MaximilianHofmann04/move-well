@@ -52,6 +52,23 @@ class BodyModel {
   }
 }
 
+/// Markiert die Zielmuskeln einer Übung (IDs ohne Seite) auf beiden Körperseiten.
+Set<String> targetSelection(Iterable<String> muscles) => {for (final m in muscles) ...[m, '${m}_links', '${m}_rechts']};
+
+/// Fester Platzhalter, solange das Körpermodell lädt (kein animierter Indikator).
+class BodyMapLoading extends StatelessWidget {
+  final Object? error;
+  const BodyMapLoading({super.key, this.error});
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 120,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: BodyColors.background, borderRadius: BorderRadius.circular(16)),
+        child: Text(error == null ? 'Körpermodell wird geladen …' : 'Körpermodell konnte nicht geladen werden.',
+            style: const TextStyle(fontSize: 12, color: Colors.white70)),
+      );
+}
+
 /// Farben wie die Vorlage: dunkler Grund, graue Muskeln, weiße Kontur.
 class BodyColors {
   static const background = Color(0xFF111111);

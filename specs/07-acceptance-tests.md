@@ -57,6 +57,12 @@ CHANGED (2026-11-22): Neue Tests. Bis das Team Übungen liefert, laufen T-29, T-
 | T-37 | F13 = „ich brauche eine Diagnose“ | R-14-Standardantwort, Dialog geht danach weiter |
 | T-38 | Sprachmodell liefert für F13 unbekannte Muskel-IDs | R-15: IDs werden verworfen, keine Vorauswahl |
 | T-39 | Vorsorge-Modus, Feedback „Schmerz“ | R-12 ohne Schmerz-Ausgangswert: Abbruch, Sitzung beendet, Übung gesperrt |
+| T-41 | CHANGED (2026-11-23): Chat bei F0: „ich habe Nackenschmerzen“ | Vorschlag F0 = „beschwerden“, Antwort unverändert; nach Übernehmen weiter mit F5. Bei F2 sind beide Nackenseiten vorausgewählt |
+| T-42 | CHANGED (2026-11-23): Chat bei F6: „nein“ | Vorschlag F6 = „nein“; ohne Bestätigung bleibt F6 offen. „ja und nein“ ergibt keinen Vorschlag |
+| T-43 | CHANGED (2026-11-23): Chat bei F3: „so etwa 4“, bei F4: „seit 3 Wochen“ | Vorschläge 4 bzw. „1 bis 6 Wochen“ |
+| T-44 | CHANGED (2026-11-23): Chat bei F2: „rechte Schulter und Kreuz“ | Vorauswahl `schulter_vorne_rechts`, `schulter_hinten_rechts` und `unterer_ruecken` am Körpermodell, Antwort F2 noch offen |
+| T-45 | CHANGED (2026-11-23): Chat bei F6: „mein Arm ist taub, nein“ | R-10 geht vor: Sitzung endet mit R-02, kein Vorschlag |
+| T-46 | CHANGED (2026-11-23): Chat ohne erkennbare Antwort bei offener Frage | Text „Das habe ich nicht verstanden …“, kein Vorschlag |
 | T-40 | Übungsbibliothek laden | Nur bekannte Muskel- und Geräte-IDs, jede Übung hat mindestens einen Muskel, `video.status` ist gesetzt |
 
 - TODO: T-29, T-34, T-35 mit echten Übungen wiederholen, sobald das Team sie liefert.
@@ -111,6 +117,7 @@ CHANGED: Neuer Abschnitt. Die Tests laufen mit `cd backend && go test ./...` geg
 | T-02, T-20, T-26, T-28 über HTTP | backend/internal/api (CHANGED (2026-11-22): T-26/T-28 entfallen, dazu T-32, T-33) |
 | Vector Search gegen MongoDB, Löschung in MongoDB | backend/internal/store, nur mit MONGODB_URI (CHANGED (2026-11-22): nur noch Löschung) |
 | CHANGED (2026-11-22): T-29 bis T-31, T-34 bis T-39 | backend/internal/rules und backend/internal/session |
+| CHANGED (2026-11-23): T-41 bis T-46 (A-20) | backend/internal/session (interpret_test.go, session_test.go), app/test/widget_test.dart |
 | CHANGED (2026-11-22): T-40 | backend/internal/exercise |
 | CHANGED (2026-11-22): Körpermodell, Auswahl-Screen, Mikrofon-Knopf, Video-Platzhalter | app/test (Widget-Tests) |
 | CHANGED (2026-11-22): Bewegungsrückmeldung: Auswertung der Kriterien (Winkel, Phasen, nicht erkennbar), Ablauf mit simulierter Haltungserkennung | app/test/movement_test.dart; Prüfung der Kriterien beim Laden in backend/internal/exercise |

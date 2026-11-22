@@ -36,8 +36,13 @@ class _QuestionCardState extends State<QuestionCard> {
         ..clear()
         ..addAll(widget.question.vorauswahl);
       _selected = null;
+    } else if (!_sameList(old.question.vorauswahl, widget.question.vorauswahl)) {
+      _multi.addAll(widget.question.vorauswahl); // A-20: neue Vorauswahl aus dem Chat ergänzt, eigene Auswahl bleibt
     }
   }
+
+  static bool _sameList(List<String> a, List<String> b) =>
+      a.length == b.length && Iterable<int>.generate(a.length).every((i) => a[i] == b[i]);
 
   bool get _isText => widget.question.type == 'text';
 

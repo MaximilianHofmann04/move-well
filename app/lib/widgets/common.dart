@@ -17,10 +17,14 @@ class DraftBadge extends StatelessWidget {
 class ReplyBubble extends StatelessWidget {
   final String question;
   final Reply reply;
-  const ReplyBubble({super.key, required this.question, required this.reply});
+
+  /// Übernimmt den Vorschlag (A-20). Nur gesetzt, solange die vorgeschlagene Frage noch offen ist.
+  final VoidCallback? onAccept;
+  const ReplyBubble({super.key, required this.question, required this.reply, this.onAccept});
 
   String get _modeLabel => switch (reply.mode) {
         'regel' => 'Regelwerk ${reply.rule ?? ''}',
+        'vorschlag' => 'Vorschlag',
         _ => 'Hinweis',
       };
 
@@ -47,6 +51,10 @@ class ReplyBubble extends StatelessWidget {
               Text(_modeLabel, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: warn ? MW.danger : MW.muted)),
               const SizedBox(height: 6),
               Text(reply.text, style: const TextStyle(fontSize: 14, color: MW.ink)),
+              if (onAccept != null && reply.vorschlag?.art == 'antwort') ...[
+                const SizedBox(height: 10),
+                MwButton('Übernehmen', key: const Key('vorschlag_uebernehmen'), onPressed: onAccept),
+              ],
             ]),
           ),
         ),

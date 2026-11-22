@@ -65,6 +65,7 @@ type Session struct {
 	plan     []string
 	chosen   []string // eigene Auswahl nach R-07
 	suggest  []string // Vorauswahl für F2B aus F13
+	hint     []string // Vorauswahl für F2 aus dem Chat (A-20), zählt erst mit Bestätigung
 	pos      int
 	done     map[string]bool
 	blocked  map[string]bool
@@ -196,6 +197,7 @@ func (m *Manager) currentQuestion(s *Session) *Question {
 		}
 		if q.ID == "F2" {
 			q.Options = bodymapOptions(s.answers.Vorsorge())
+			q.Vorauswahl = s.hint
 			if s.answers.Vorsorge() {
 				q.Text = F2Vorsorge
 				q.Hinweis = "Tippe die Muskeln an, die du trainieren möchtest, oder wähle Ganzkörper."
@@ -645,7 +647,7 @@ func (m *Manager) alternativeAfterR11(ctx context.Context, s *Session) {
 	m.end(ctx, s, "R-11")
 }
 
-// Message verarbeitet Freitext: Regelwerk (R-10, R-14), sonst fester Text (04-rag.md entfällt).
+// Message verarbeitet Freitext: Regelwerk (R-10, R-14), dann Antwortvorschlag für die aktuelle Frage (A-20), sonst fester Text.
 func (m *Manager) Message(ctx context.Context, id, text string) (assistant.Reply, View, error) {
 	s, err := m.get(id)
 	if err != nil {
@@ -666,6 +668,8 @@ func (m *Manager) Message(ctx context.Context, id, text string) (assistant.Reply
 	if reply.Warning != nil && s.state != StateEnde {
 		s.answers.FreeTexts = append(s.answers.FreeTexts, text)
 		m.finish(ctx, s, reply.Warning)
+	} else if reply.Mode == "fest" {
+		m.suggestAnswer(ctx, s, text, &reply) // A-20: erst nach R-10/R-14
 	}
 	return reply, m.view(ctx, s), nil
 }

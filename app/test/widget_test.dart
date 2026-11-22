@@ -74,9 +74,16 @@ class FakeApi implements ApiClient {
         notices: [Notice('R-12', 'Brich die Übung sofort ab.')]);
   }
 
+  /// Gesetzt: message liefert diese Antwort und [messageView] (A-20), ohne etwas zu beantworten.
+  Reply? nextReply;
+  SessionView? messageView;
+
   @override
-  Future<(Reply, SessionView)> message(String sessionId, String text) async =>
-      (Reply('Antwort', null, 'fest', false), await answer(sessionId, 'x', text));
+  Future<(Reply, SessionView)> message(String sessionId, String text) async {
+    calls.add('message:$text');
+    if (nextReply != null) return (nextReply!, messageView!);
+    return (Reply('Antwort', null, 'fest', false), await answer(sessionId, 'x', text));
+  }
 
   Map<String, dynamic>? stored = {
     'id': 'p1',
@@ -264,6 +271,65 @@ void main() {
     await startAdult(t);
     expect(find.byKey(const Key('chat_input_mic')), findsOneWidget);
     expect(find.byKey(const Key('number_input_mic')), findsOneWidget); // F3 in eigenen Worten
+  });
+
+  SessionView f3View() => SessionView(sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'frage', questionNr: 7, questionTotal: 11,
+      question: Question('F3', 'Wie stark sind deine Schmerzen jetzt?', 'number', [], false, null));
+
+  Future<void> sendChat(WidgetTester t, String text) async {
+    await t.enterText(find.byKey(const Key('chat_input')), text);
+    await tapKey(t, 'chat_send');
+  }
+
+  testWidgets('Chat-Vorschlag: erst Übernehmen beantwortet die aktuelle Frage (A-20, T-43)', (t) async {
+    final api = FakeApi()..askQuestion = true;
+    await pump(t, api);
+    await startAdult(t);
+    api
+      ..nextReply = Reply('Meinst du: „4“?', null, 'vorschlag', false, vorschlag: Vorschlag('F3', 4, '4', 'antwort'))
+      ..messageView = f3View();
+    await sendChat(t, 'so etwa 4');
+    expect(find.text('Meinst du: „4“?'), findsOneWidget);
+    expect(find.text('Vorschlag'), findsOneWidget);
+    expect(api.calls.where((c) => c.startsWith('answer:F3')), isEmpty); // Vorschlag beantwortet nichts
+    await tapKey(t, 'vorschlag_uebernehmen');
+    expect(api.calls, contains('answer:F3=4'));
+    expect(find.byKey(const Key('vorschlag_uebernehmen')), findsNothing); // Frage ist weiter, Knopf weg
+  });
+
+  testWidgets('Chat-Vorschlag für eine andere Frage zeigt keinen Knopf', (t) async {
+    final api = FakeApi()..askQuestion = true;
+    await pump(t, api);
+    await startAdult(t);
+    api
+      ..nextReply = Reply('Meinst du …?', null, 'vorschlag', false, vorschlag: Vorschlag('F0', 'beschwerden', 'Ich habe Beschwerden', 'antwort'))
+      ..messageView = f3View();
+    await sendChat(t, 'ich habe nackenschmerzen');
+    expect(find.byKey(const Key('vorschlag_uebernehmen')), findsNothing);
+  });
+
+  testWidgets('Markierung am Körpermodell braucht keinen Übernehmen-Knopf', (t) async {
+    final api = FakeApi()..askQuestion = true;
+    await pump(t, api);
+    await startAdult(t);
+    api
+      ..nextReply = Reply('Ich habe markiert: Nacken.', null, 'vorschlag', false,
+          vorschlag: Vorschlag('F3', ['nacken_links'], 'Nacken (links)', 'markiert'))
+      ..messageView = f3View();
+    await sendChat(t, 'nacken links');
+    expect(find.text('Ich habe markiert: Nacken.'), findsOneWidget);
+    expect(find.byKey(const Key('vorschlag_uebernehmen')), findsNothing);
+  });
+
+  test('Reply liest den Vorschlag aus dem Backend-JSON (05-api.md)', () {
+    final r = Reply.fromJson({
+      'text': 'Meinst du?', 'mode': 'vorschlag', 'notruf': false,
+      'vorschlag': {'frage': 'F12', 'antwort': ['stuhl', 'handtuch'], 'label': 'Stuhl, Handtuch', 'art': 'antwort'},
+    });
+    expect(r.vorschlag!.frage, 'F12');
+    expect(r.vorschlag!.antwort, ['stuhl', 'handtuch']);
+    expect(r.vorschlag!.art, 'antwort');
+    expect(Reply.fromJson({'text': 'x', 'mode': 'fest'}).vorschlag, isNull);
   });
 
   testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {

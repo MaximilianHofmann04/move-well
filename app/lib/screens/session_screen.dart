@@ -155,6 +155,13 @@ class _SessionScreenState extends State<SessionScreen> {
     });
   }
 
+  /// A-20: Nur der letzte Vorschlag und nur, solange seine Frage noch offen ist. Übernehmen = normale Antwort.
+  VoidCallback? _acceptFor(Reply r, bool last) {
+    final s = r.vorschlag;
+    if (!last || s == null || _busy || _view?.state != 'frage' || _view?.question?.id != s.frage) return null;
+    return () => _answer(s.antwort);
+  }
+
   void _reset() => setState(() {
         _view = null;
         _chat.clear();
@@ -173,7 +180,8 @@ class _SessionScreenState extends State<SessionScreen> {
               const SizedBox(height: MW.gap),
             ],
             if (v == null) ..._startScreen() else ..._sessionContent(v),
-            for (final (q, r) in _chat) ReplyBubble(question: q, reply: r),
+            for (final (i, (q, r)) in _chat.indexed)
+              ReplyBubble(question: q, reply: r, onAccept: _acceptFor(r, i == _chat.length - 1)),
           ],
         ),
       ),

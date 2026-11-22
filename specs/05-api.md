@@ -47,7 +47,7 @@ CHANGED: Neuer Abschnitt. Vorläufige REST-API des MVP. Alle Antworten sind JSON
 | POST /api/sessions/{id}/answer | Antwort auf eine Pflichtfrage oder Rückfrage. CHANGED (2026-11-22): auch F0, V1, F12, F13; F2 als Liste von Muskelgruppen-IDs mit Seite |
 | POST /api/sessions/{id}/choose | CHANGED (2026-11-22): Übungsauswahl im Zustand `auswahl`: `{ "exercise_ids": [...] }`, 1 bis 3 IDs aus der zulässigen Liste. Andere IDs ergeben 400. |
 | POST /api/sessions/{id}/feedback | Feedback nach einer Übung (R-11 bis R-13) |
-| POST /api/sessions/{id}/message | Freitext: erst R-10/R-14, dann RAG. CHANGED (2026-11-22): ohne RAG; greift keine Regel, fester Text |
+| POST /api/sessions/{id}/message | Freitext: erst R-10/R-14, dann RAG. CHANGED (2026-11-22): ohne RAG; greift keine Regel, fester Text. CHANGED (2026-11-23): sonst Antwortvorschlag für die aktuelle Frage (A-20), siehe unten |
 | POST /api/knowledge/ask | CHANGED (2026-11-22): entfällt |
 | GET /api/exercises | Übungsbibliothek lesen (nur lesend) |
 | GET /api/catalog | CHANGED (2026-11-22): Muskelgruppen- und Gerätekatalog (03-exercise-schema.md, Abschnitte 5 und 6) für Körpermodell und F12 |
@@ -59,6 +59,13 @@ CHANGED (2026-11-22): Antwortformat von F2 (`bodymap`): Liste mit mindestens ein
 * `bereich:<bereich>` für „Weiß nicht genau“ (A-14), wählt alle Muskelgruppen des Bereichs,
 * `ganzkoerper` nur im Vorsorge-Modus (A-15).
 Die Frage liefert alle erlaubten Werte mit Bezeichnung als `options`. Das Körpermodell liegt in app/assets/body/ (eigene Zeichnung, erzeugt mit tools/bodygen.py); jede Muskelfläche trägt die Auswahl-ID als `id`. In der Vorderansicht ist die linke Bildhälfte die rechte Körperseite.
+
+CHANGED (2026-11-23): Antwort von `POST /message`: `{ "reply": {...}, "session": {...} }`. `reply.mode` ist `regel` (R-10, R-14), `vorschlag` (A-20) oder `fest`. Bei `vorschlag` enthält `reply.vorschlag`:
+* `frage`: ID der Frage, für die der Vorschlag gilt,
+* `antwort`: genau der Wert, den die App bei Bestätigung an `POST /answer` schickt (Text, Zahl oder Liste),
+* `label`: lesbare Antwort für „Meinst du: …?“,
+* `art`: `antwort` (Bestätigung per Knopf) oder `markiert` (Körpermodell: Muskeln sind in `question.vorauswahl` markiert, es zählt „Weiter“).
+Der Vorschlag ändert keine Antwort. Gilt er nicht mehr für die aktuelle Frage, zeigt die App den Knopf nicht mehr an. `question.vorauswahl` gibt es jetzt auch bei F2 (gemerkte Körperbereiche aus dem Chat).
 
 CHANGED (2026-11-22): Bewegungsrückmeldung und Spracheingabe laufen nur in der App. Das Backend erhält keine Kamerabilder, keine Haltungsdaten und keine Audiodaten.
 | GET /api/profiles/{id} | Einsicht in gespeicherte Daten |

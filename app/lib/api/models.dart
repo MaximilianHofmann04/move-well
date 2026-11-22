@@ -177,17 +177,34 @@ class SessionView {
 class Reply {
   final String text;
   final String? rule;
-  final String mode; // regel | fest
+  final String mode; // regel | vorschlag | fest
   final bool notruf;
-  Reply(this.text, this.rule, this.mode, this.notruf);
+  final Vorschlag? vorschlag;
+  Reply(this.text, this.rule, this.mode, this.notruf, {this.vorschlag});
   factory Reply.fromJson(Map<String, dynamic> j) {
     final r = j['rule'] as String?;
+    final v = j['vorschlag'];
     return Reply(
       j['text'] as String,
       (r == null || r.isEmpty) ? null : r,
       j['mode'] as String? ?? 'regel',
       j['notruf'] as bool? ?? false,
+      vorschlag: v is Map<String, dynamic> ? Vorschlag.fromJson(v) : null,
     );
+  }
+}
+
+/// Antwortvorschlag aus dem Chat (A-20, 05-api.md). [antwort] wird bei Bestätigung unverändert an POST /answer geschickt.
+class Vorschlag {
+  final String frage;
+  final Object antwort;
+  final String label;
+  final String art; // antwort | markiert
+  Vorschlag(this.frage, this.antwort, this.label, this.art);
+  factory Vorschlag.fromJson(Map<String, dynamic> j) {
+    final a = j['antwort'];
+    return Vorschlag(j['frage'] as String, a is List ? a.map((e) => e as String).toList() : a as Object,
+        j['label'] as String? ?? '', j['art'] as String? ?? 'antwort');
   }
 }
 

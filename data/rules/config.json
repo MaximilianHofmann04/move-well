@@ -47,7 +47,11 @@
     "R-11-vorbeugend": "Die Übung wurde beendet und für diese Sitzung gesperrt.",
     "A-13": "Zu deinen Angaben passt nur eine Übung aus der Bibliothek.",
     "R-08-vorbeugend": "Für deine Auswahl gibt es noch keine passende Übung. Wähle andere Bereiche aus.",
-    "freitext": "Ich kann freie Fragen nicht beantworten. Bitte nutze die Auswahl."
+    "freitext": "Ich kann freie Fragen nicht beantworten. Bitte nutze die Auswahl.",
+    "freitext_unklar": "Das habe ich nicht verstanden. Antworte auf die Frage oben oder nutze die Auswahl.",
+    "vorschlag": "Meinst du: „{antwort}“? Tippe auf Übernehmen, wenn das stimmt.",
+    "vorschlag_markiert": "Ich habe am Körpermodell markiert: {antwort}. Prüfe die Auswahl und tippe auf Weiter.",
+    "vorschlag_gemerkt": "Ich merke mir für das Körpermodell: {antwort}."
   },
   "r14_begriffe": [
     "diagnose",
@@ -69,5 +73,239 @@
     "tablette",
     "schmerzmittel"
   ],
-  "hinweis_verbotsliste": "Ausgaben werden zusätzlich auf Dosierungsangaben wie '400 mg' geprüft. Vorläufig, TODO Team."
+  "hinweis_verbotsliste": "Ausgaben werden zusätzlich auf Dosierungsangaben wie '400 mg' geprüft. Vorläufig, TODO Team.",
+  "antwort_begriffe": {
+    "hinweis": "A-20, Entwurf (TODO Team). Ein Begriff trifft ein ganzes Wort oder eine Wortfolge. Mit * am Ende auch Wortanfänge (\"nacken*\" trifft \"Nackenschmerzen\"), mit * am Anfang auch Wortteile (\"*schmerz*\" trifft \"Nackenschmerzen\"). Groß-/Kleinschreibung und Umlaute egal. Antworten werden nur vorgeschlagen und müssen bestätigt werden.",
+    "ja": [
+      "ja",
+      "jap",
+      "jep",
+      "jo",
+      "genau",
+      "stimmt",
+      "richtig",
+      "trifft zu",
+      "doch"
+    ],
+    "nein": [
+      "nein",
+      "nee",
+      "nö",
+      "noe",
+      "stimmt nicht",
+      "trifft nicht zu",
+      "gar nicht",
+      "überhaupt nicht"
+    ],
+    "unsicher": [
+      "unsicher",
+      "weiß nicht",
+      "weiss nicht",
+      "keine ahnung",
+      "nicht sicher",
+      "vielleicht"
+    ],
+    "nichts": [
+      "nichts",
+      "nichts davon",
+      "keins",
+      "keines",
+      "gar nichts"
+    ],
+    "modus_beschwerden": [
+      "*schmerz*",
+      "beschwerde*",
+      "tut weh",
+      "weh",
+      "verspann*",
+      "zieht",
+      "steif",
+      "probleme"
+    ],
+    "modus_vorbeugend": [
+      "vorbeug*",
+      "vorsorg*",
+      "prävention",
+      "präventiv",
+      "fit bleiben",
+      "fit werden",
+      "trainieren",
+      "training",
+      "kräftigen",
+      "stärken"
+    ],
+    "links": [
+      "links",
+      "linke",
+      "linken",
+      "linker",
+      "linkes"
+    ],
+    "rechts": [
+      "rechts",
+      "rechte",
+      "rechten",
+      "rechter",
+      "rechtes"
+    ],
+    "koerper": {
+      "hals*": [
+        "hals_vorne"
+      ],
+      "nacken*": [
+        "nacken"
+      ],
+      "genick*": [
+        "nacken"
+      ],
+      "brust*": [
+        "brust"
+      ],
+      "schulterblatt*": [
+        "schulter_hinten"
+      ],
+      "schulter*": [
+        "schulter_vorne",
+        "schulter_hinten"
+      ],
+      "obere* rücken*": [
+        "oberer_ruecken"
+      ],
+      "untere* rücken*": [
+        "unterer_ruecken"
+      ],
+      "kreuz*": [
+        "unterer_ruecken"
+      ],
+      "lendenwirbel*": [
+        "unterer_ruecken"
+      ],
+      "lws": [
+        "unterer_ruecken"
+      ],
+      "rücken*": [
+        "oberer_ruecken",
+        "seitlicher_ruecken",
+        "unterer_ruecken"
+      ],
+      "bizeps*": [
+        "oberarm_vorne"
+      ],
+      "trizeps*": [
+        "oberarm_hinten"
+      ],
+      "oberarm*": [
+        "oberarm_vorne",
+        "oberarm_hinten"
+      ],
+      "unterarm*": [
+        "unterarm"
+      ],
+      "handgelenk*": [
+        "unterarm"
+      ],
+      "arm*": [
+        "oberarm_vorne",
+        "oberarm_hinten",
+        "unterarm"
+      ],
+      "bauch*": [
+        "bauch",
+        "bauch_seitlich"
+      ],
+      "hüfte*": [
+        "hueftbeuger"
+      ],
+      "leiste*": [
+        "hueftbeuger"
+      ],
+      "gesäß*": [
+        "gesaess"
+      ],
+      "po": [
+        "gesaess"
+      ],
+      "hintern": [
+        "gesaess"
+      ],
+      "oberschenkel*": [
+        "oberschenkel_vorne",
+        "oberschenkel_innen",
+        "oberschenkel_hinten"
+      ],
+      "bein*": [
+        "oberschenkel_vorne",
+        "oberschenkel_innen",
+        "oberschenkel_hinten",
+        "wade",
+        "schienbein"
+      ],
+      "wade*": [
+        "wade"
+      ],
+      "schienbein*": [
+        "schienbein"
+      ],
+      "sprunggelenk*": [
+        "fuss"
+      ],
+      "fuß*": [
+        "fuss"
+      ],
+      "füße*": [
+        "fuss"
+      ]
+    },
+    "geraete": {
+      "stuhl": [
+        "stuhl*"
+      ],
+      "wand": [
+        "wand",
+        "wände"
+      ],
+      "tuerrahmen": [
+        "türrahmen*",
+        "tür"
+      ],
+      "handtuch": [
+        "handt*"
+      ],
+      "matte": [
+        "*matte*",
+        "teppich*"
+      ],
+      "theraband": [
+        "theraband*",
+        "*band"
+      ],
+      "kurzhanteln": [
+        "*hantel*",
+        "wasserflasche*"
+      ],
+      "faszienrolle": [
+        "faszienrolle*",
+        "*rolle"
+      ],
+      "ball": [
+        "*ball*"
+      ]
+    },
+    "f11": {
+      "bandscheibenvorfall_hals": [
+        "bandscheibe*"
+      ],
+      "schleudertrauma_3m": [
+        "schleudertrauma*"
+      ],
+      "schulterluxation_3m": [
+        "*luxation*",
+        "ausgekugelt",
+        "ausgerenkt"
+      ],
+      "schwindel_kopfbewegung": [
+        "schwindel*"
+      ]
+    }
+  }
 }

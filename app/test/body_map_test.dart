@@ -133,6 +133,34 @@ void main() {
     expect(answer, ['unterer_ruecken']);
   });
 
+  testWidgets('F2: neue Vorauswahl aus dem Chat ergänzt die Auswahl, eigene Taps bleiben (A-20)', (t) async {
+    Object? answer;
+    final opts = [AnswerOption('brust_rechts', 'Brust (rechts)'), AnswerOption('unterer_ruecken', 'Unterer Rücken')];
+    var q = Question('F2', 'Wo sind die Beschwerden?', 'bodymap', opts, false, null);
+    late StateSetter set;
+    await t.binding.setSurfaceSize(const Size(400, 1400));
+    await t.pumpWidget(MaterialApp(
+        theme: MW.theme(),
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: StatefulBuilder(builder: (c, s) {
+          set = s;
+          return QuestionCard(question: q, onAnswer: (v) => answer = v);
+        })))));
+    await t.runAsync(() => BodyModel.load());
+    await t.pumpAndSettle();
+    final rect = t.getRect(find.byKey(const Key('bodymap_vorne')));
+    await t.tapAt(rect.topLeft + Offset(80 / 200 * rect.width, 95 / 440 * rect.height)); // eigener Tap: Brust rechts
+    await t.pump();
+    set(() => q = Question('F2', 'Wo sind die Beschwerden?', 'bodymap', opts, false, null, vorauswahl: ['unterer_ruecken']));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('chip_unterer_ruecken')), findsOneWidget);
+    expect(find.byKey(const Key('chip_brust_rechts')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('submit')));
+    await t.tap(find.byKey(const Key('submit')));
+    expect(answer, ['brust_rechts', 'unterer_ruecken']);
+  });
+
   test('Zielmuskeln werden auf beiden Seiten markiert', () {
     final sel = targetSelection(['nacken', 'bauch']);
     final front = load('body_front.svg'), back = load('body_back.svg');

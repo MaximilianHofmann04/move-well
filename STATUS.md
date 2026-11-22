@@ -3,7 +3,7 @@
 Übergabe zwischen Arbeitssitzungen. **Zuerst lesen, am Ende jeder Sitzung aktualisieren.**
 Wahrheit bleiben die Specs in specs/. Diese Datei sagt nur, wo wir stehen und was als Nächstes kommt.
 
-Letzte Aktualisierung: 2026-11-22 · Branch: `umbau/alle-muskelgruppen` (noch nicht nach `main` gemergt)
+Letzte Aktualisierung: 2026-11-23 · Branch: `umbau/alle-muskelgruppen` (noch nicht nach `main` gemergt)
 
 ## App starten
 
@@ -53,6 +53,8 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 8 | Bibliothek auf ca. 100 Übungen: **wartet auf Übungen vom Team** | blockiert |
 | 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | 9a erledigt (Auswertung, Ablauf, Schnittstelle); 9b Web erledigt (MediaPipe); **9b Android/iOS offen** (ML Kit), braucht Android-SDK bzw. Xcode |
 
+| 10 | CHANGED (2026-11-23): Chat beantwortet die aktuelle Frage (A-20, T-41 bis T-46) | erledigt, Tests grün |
+
 Offen: 9b für Android/iOS und 8, sobald Übungen da sind.
 
 ### Hinweise für die nächsten Schritte
@@ -64,6 +66,7 @@ Offen: 9b für Android/iOS und 8, sobald Übungen da sind.
 * **Spracheingabe (erledigt):** Alle Textfelder nutzen `MwTextField` (widgets/mw_text_field.dart) mit Mikrofon. `Speech.input`/`Speech.consent` (lib/speech) sind für Tests austauschbar (test/speech_test.dart). Der Hinweis nach 06-privacy §7 kommt vor der ersten Nutzung. Berechtigungen in ios/Runner/Info.plist und AndroidManifest.xml. Neue Textfelder bitte immer mit `MwTextField` bauen.
 * **Bewegungsrückmeldung 9a (erledigt):** app/lib/movement/movement.dart wertet `bewegungskriterien` deterministisch aus (Winkel am mittleren Punkt, `maximum`/`durchgehend`, Sicherheit ≥ 0,5). screens/movement_check_screen.dart zeigt Hinweis, Aufnahme und Ergebnis. Die Übungskarte zeigt den Knopf nur, wenn Kriterien da sind. `Movement.source` ist austauschbar und meldet vorerst überall „noch nicht verfügbar“ (`UnavailablePoseSource`).
 * **9b Web (erledigt, 2026-11-22):** app/web/mediapipe/pose.js (Kamera, MediaPipe Pose Landmarker 1.1.1, ca. 10 Bilder/s) stellt `window.mwPose` bereit; app/lib/movement/web_pose_source.dart ruft es per `dart:js_interop` auf (nur Web, bedingter Import; sonst pose_source_stub.dart). Abbildung der 33 MediaPipe-Punkte und Skalierung auf Pixel in movement/mediapipe.dart (test/mediapipe_test.dart). `PoseSource` hat jetzt `prepare`, `preview`, `record`, `finish`, `dispose`. Der Screen zeigt Vorschau, 3-s-Countdown, „Fertig“ und gibt die Kamera immer frei. WASM/Modell liefert die App selbst aus (app/web/mediapipe/vendor/, per `tools/fetch_mediapipe.sh`, gitignored). Fehlen die Dateien, kommt die feste Fehlermeldung. Geprüft: Unit-/Widget-Tests und headless Chrome mit simulierter Kamera (lädt nur vom eigenen Server, Kamera wird freigegeben). **Noch nicht geprüft: Erkennung einer echten Person.** Das bitte von Hand in Chrome testen; dafür braucht eine Übung ein Kriterium mit Grenzwerten (TODO Team, nichts erfinden).
+* **Chat als Antwort (erledigt, 2026-11-23):** Freitext im Chat wird nach R-10/R-14 deterministisch als Vorschlag für die aktuelle Frage gelesen (backend/internal/session/interpret.go, Begriffslisten `antwort_begriffe` in data/rules/config.json, Syntax dort im `hinweis`). Die Antwort von `POST /message` hat `reply.vorschlag` (`frage`, `antwort`, `label`, `art`). App: `ReplyBubble` zeigt „Übernehmen“ nur beim letzten Vorschlag und nur, solange seine Frage offen ist; das schickt `antwort` an `/answer`. Körperbegriffe vor F2 werden gemerkt (`Session.hint`) und bei F2 als `vorauswahl` gezeigt. Bei F2/F2B ergänzt der Chat die Vorauswahl (`art: markiert`). Sprachmodell (falls an) nur als Ersatz für Körperbegriffe, nie für andere Fragen.
 * **9b Android/iOS (offen):** `PoseSource` mit `camera` + `google_mlkit_pose_detection` implementieren (Punkte wie in mediapipe.dart auf 08 §4 abbilden; ML Kit hat dieselben Indizes 0–32). In dieser Entwicklungsumgebung fehlen Android-SDK und Xcode. Kamera-Berechtigungen (NSCameraUsageDescription, CAMERA) dann ergänzen.
 * Die App rendert `mode` und `confirm` wie `choice`, `equipment` (F12) wie `multi`. V1 zeigt `items` als Warnzeichenliste.
 * F12 ist in allen drei Reihenfolgen die letzte Frage. „Nichts davon“ hat den Wert `nichts` (wie bei F11).
@@ -80,11 +83,13 @@ Volle Liste: `grep -rn "TODO Team" specs/`. Die wichtigsten für den Umbau:
 * Winkelkriterien der Bewegungsrückmeldung pro Übung (08)
 * Datenschutz: Spracherkennung über Google/Apple-Server zulässig? (06 §7)
 * Lizenz von MediaPipe (Apache-2.0) fürs Projekt in Ordnung? ML Kit noch offen (08)
+* Begriffslisten `antwort_begriffe` (A-20) und die Texte `freitext_unklar`, `vorschlag*` bestätigen (01, 02)
 
 ## Bekannte Zwischenzustände
 
 * Die 6 alten Übungen (N-01 bis N-03, S-01 bis S-03) gelten vorläufig für beide Modi. S-03 ist ein Platzhalter.
 * Der Abdeckungsbericht (`go test ./internal/exercise -v -run Abdeckung`) zeigt 18 von 21 Muskelgruppen mit weniger als 2 Übungen. Das ist bis zu Schritt 8 so erwartet.
 * `docker-compose.yml` nutzt noch das Image mongodb-atlas-local. Vector Search wird nicht mehr gebraucht; ein normales `mongo`-Image würde reichen.
+* Begriffslisten für A-20 sind ein Entwurf (TODO Team in 01-rules.md). „Knie“ usw. sind bewusst keiner Muskelgruppe zugeordnet.
 * MediaPipe braucht WebGL. Ohne WebGL (z. B. Chrome mit `--disable-gpu`) scheitert die Erkennung, und die App zeigt die feste Fehlermeldung.
 * `docker-compose.yml`: Umstellung auf `mongo:8.0` nur nach Absprache, wegen bestehender Volumes im Team.

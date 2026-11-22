@@ -25,6 +25,7 @@ type Config struct {
 	R14Begriffe         []string          `json:"r14_begriffe"`
 	VerbotslisteAusgabe []string          `json:"verbotsliste_ausgabe"`
 	Texte               map[string]string `json:"texte"`
+	Antworten           AntwortBegriffe   `json:"antwort_begriffe"`
 }
 
 var requiredTexts = []string{"R-01", "R-02", "R-02-notruf", "R-03", "R-04", "R-05", "R-06", "R-07", "R-08", "R-09", "R-10", "R-11", "R-11-ende", "R-12", "R-13", "R-14", "R-15", "ende", "freitext", "R-16", "R-08-vorbeugend", "R-11-vorbeugend", "A-13"}
@@ -73,6 +74,22 @@ func containsAny(text string, terms []string) bool {
 		}
 	}
 	return false
+}
+
+// AntwortBegriffe sind die Begriffslisten für Antwortvorschläge aus Freitext (A-20, Entwurf).
+// Syntax: ganzes Wort; „x*“ auch Wortanfang; „*x*“ auch Wortteil.
+type AntwortBegriffe struct {
+	Ja               []string            `json:"ja"`
+	Nein             []string            `json:"nein"`
+	Unsicher         []string            `json:"unsicher"`
+	Nichts           []string            `json:"nichts"`
+	ModusBeschwerden []string            `json:"modus_beschwerden"`
+	ModusVorbeugend  []string            `json:"modus_vorbeugend"`
+	Links            []string            `json:"links"`
+	Rechts           []string            `json:"rechts"`
+	Koerper          map[string][]string `json:"koerper"` // Begriff → Muskelgruppen-IDs
+	Geraete          map[string][]string `json:"geraete"` // Geräte-ID → Begriffe
+	F11              map[string][]string `json:"f11"`     // F11-Option → Begriffe
 }
 
 // TextCheck ist das Ergebnis der Freitextprüfung nach R-10 und R-14.

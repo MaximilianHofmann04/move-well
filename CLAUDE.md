@@ -11,6 +11,10 @@ Training aller Muskelgruppen. Uni-Projekt (Software Praktikum). Ersetzt keine
 - Übungen: data/exercises/ (JSON, versioniert), Kataloge in specs/03-exercise-schema.md
 - Keine Wissensbasis/RAG mehr (specs/04-rag.md, entfallen am 2026-11-22)
 
+## Arbeitsstand
+- Zu Beginn jeder Sitzung STATUS.md lesen (Stand, nächste Schritte, Start der App).
+- Am Ende jeder Sitzung STATUS.md aktualisieren.
+
 ## Arbeitsweise (Spec-driven)
 - Specs in specs/ sind die Wahrheit. Erst Spec, dann Tests, dann Code.
 - Vor jeder Regeländerung die zugehörige Spec aktualisieren.

@@ -177,6 +177,23 @@ class _QuestionCardState extends State<QuestionCard> {
         Text(q.hinweis!, style: MW.small),
       ],
       const SizedBox(height: MW.gap),
+      if (q.items.isNotEmpty) ...[
+        MwCard(
+          key: const Key('question_items'),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final it in q.items)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.warning_amber_rounded, size: 16, color: MW.danger)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(it, style: const TextStyle(fontSize: 14, color: MW.ink))),
+                ]),
+              ),
+          ]),
+        ),
+        const SizedBox(height: MW.gap),
+      ],
       ...body,
       if (hasUnsure) ...[
         const Text('Wenn du unsicher bist, gehe ich vorsichtig vor und empfehle eine ärztliche Abklärung.', style: MW.small),

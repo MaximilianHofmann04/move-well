@@ -3,6 +3,7 @@ import 'package:app/api/models.dart';
 import 'package:app/api/profile_storage.dart';
 import 'package:app/main.dart';
 import 'package:app/theme.dart';
+import 'package:app/widgets/question_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -157,6 +158,20 @@ void main() {
     await tapKey(t, 'consent');
     await startAdult(t);
     expect(storage.id, 'p1');
+  });
+
+  testWidgets('V1 zeigt Warnzeichenliste und Bestätigung (R-16)', (t) async {
+    Object? answer;
+    final q = Question('V1', 'Ich bestätige: Ich habe aktuell keine Beschwerden und keines dieser Warnzeichen.', 'confirm',
+        [AnswerOption('bestaetigt', 'Ja, ich bestätige das'), AnswerOption('nicht_bestaetigt', 'Nein, etwas davon trifft zu')], false, null,
+        items: ['Unfall, Sturz oder Verletzung', 'Fieber, Brustschmerz, Atemnot']);
+    await t.pumpWidget(MaterialApp(theme: MW.theme(), home: Scaffold(body: SingleChildScrollView(child: QuestionCard(question: q, onAnswer: (v) => answer = v)))));
+    expect(find.byKey(const Key('question_items')), findsOneWidget);
+    expect(find.text('Fieber, Brustschmerz, Atemnot'), findsOneWidget);
+    await t.tap(find.byKey(const Key('opt_bestaetigt')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('submit')));
+    expect(answer, 'bestaetigt');
   });
 
   testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {

@@ -253,3 +253,67 @@ func TestTextChecks(t *testing.T) {
 		t.Error("Verbotsliste für Ausgaben falsch")
 	}
 }
+
+// modeEngine hat je eine Nackenübung nur für vorbeugend, nur für Beschwerden und für beide Modi.
+func modeEngine(t *testing.T) *Engine {
+	t.Helper()
+	cfg, err := LoadConfig("../../../data/rules/config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mk := func(id string, modus []string, f11 []string) exercise.Exercise {
+		return exercise.Exercise{ID: id, Name: "Test " + id, Bereich: "nacken", Muskeln: []string{"nacken"}, Modus: modus,
+			Video: exercise.Video{Status: exercise.VideoPlatzhalter}, Voraussetzungen: exercise.Voraussetzungen{MaxSchmerz: ip(6)},
+			Ausschluesse: exercise.Ausschluesse{F11: f11}, Freigabe: exercise.Freigabe{Status: exercise.StatusEntwurf}}
+	}
+	lib, err := exercise.NewLibrary([]exercise.Exercise{
+		mk("V-01", []string{exercise.ModusVorbeugend}, nil),
+		mk("B-01", []string{exercise.ModusBeschwerden}, nil),
+		mk("X-01", exercise.Modes, []string{"bandscheibenvorfall_hals"}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(cfg, lib)
+}
+
+// R-16: Im Vorsorge-Modus keine Gesundheitsfragen, nur Übungen mit modus vorbeugend.
+func TestR16_VorsorgeNurVorbeugendeUebungen(t *testing.T) {
+	e := modeEngine(t)
+	d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: "nacken"}, nil)
+	if d.Kind != KindUebungen || !hasRule(d, "R-16") || !hasRule(d, "R-07") || !slices.Equal(d.Exercises, []string{"V-01", "X-01"}) {
+		t.Fatalf("R-16: %+v", d)
+	}
+	d = e.Evaluate(base(), nil) // Modus „bei Beschwerden“ (Standard)
+	if hasRule(d, "R-16") || !slices.Equal(d.Exercises, []string{"B-01", "X-01"}) {
+		t.Fatalf("R-07 (a) Beschwerden: %+v", d)
+	}
+}
+
+func TestR16_R10UndR01GeltenWeiter(t *testing.T) {
+	e := modeEngine(t)
+	if d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: "nacken", FreeTexts: []string{"mein Arm ist taub"}}, nil); d.Kind != KindWarnzeichen {
+		t.Fatalf("R-10 im Vorsorge-Modus: %+v", d)
+	}
+	if d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Nein}, nil); d.Kind != KindEndeAlter {
+		t.Fatalf("R-01 im Vorsorge-Modus: %+v", d)
+	}
+}
+
+func TestR08_Vorsorge(t *testing.T) {
+	d := modeEngine(t).Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: "anderes"}, nil)
+	if d.Kind != KindKeineUebung || !hasRule(d, "R-08") || len(d.Texts) == 0 || d.Texts[len(d.Texts)-1] != realEngine(t).Cfg.Text("R-08-vorbeugend") {
+		t.Fatalf("R-08 im Vorsorge-Modus: %+v", d)
+	}
+}
+
+// A-18: ohne F3 gilt 0 als Ausgangswert.
+func TestA18_AnstiegOhneAusgangswert(t *testing.T) {
+	e := realEngine(t)
+	if o := e.Feedback(FeedbackInput{Rating: FeedbackAngenehm, Pain: ip(2)}, Baseline(Answers{Mode: exercise.ModusVorbeugend}), 0); o.Rule != "R-12" {
+		t.Fatalf("A-18: %+v", o)
+	}
+	if b := Baseline(base()); b != 3 {
+		t.Fatalf("Baseline mit F3: %d", b)
+	}
+}

@@ -51,7 +51,7 @@ func TestHTTPFlowMitEinwilligungUndLoeschung(t *testing.T) {
 	if code := call(t, "POST", srv.URL+"/api/sessions", map[string]any{"consent": true}, &v); code != 201 {
 		t.Fatalf("start: %d", code)
 	}
-	answers := [][2]any{{"F1", "ja"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", "schulter_rechts"}, {"F3", 4}, {"F4", "1to6w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}}
+	answers := [][2]any{{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", "schulter_rechts"}, {"F3", 4}, {"F4", "1to6w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}}
 	for _, a := range answers {
 		if code := call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/answer", map[string]any{"question_id": a[0], "value": a[1]}, &v); code != 200 {
 			t.Fatalf("%v: %d", a[0], code)

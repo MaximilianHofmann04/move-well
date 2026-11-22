@@ -60,6 +60,8 @@ CHANGED: Neuer Abschnitt. Für ein vorzeigbares MVP braucht der Code eindeutiges
 | A-15 | F2 im Vorsorge-Modus (CHANGED (2026-11-22)) | Option „Ganzkörper“ wählt alle Muskelgruppen. |
 | A-16 | Seite links/rechts (CHANGED (2026-11-22)) | Die Seite wird gespeichert und angezeigt, beeinflusst die Auswahl aber nicht, bis Übungen seitenbezogene Angaben haben. |
 | A-17 | Alternative nach R-11 bei eigener Auswahl (CHANGED (2026-11-22)) | A-07 gilt weiter. Die Alternative kommt aus der zulässigen Liste, bevorzugt aus den nicht gewählten Übungen. Das Regelwerk legt sie fest; die Nutzer:in kann sie annehmen oder die Sitzung beenden. |
+| A-18 | Schmerzanstieg im Vorsorge-Modus (CHANGED (2026-11-22)) | Ohne F3 gilt 0 als Ausgangswert für R-12 („Anstieg ≥ 2 Punkte“), weil V1 „keine Beschwerden“ bestätigt. Bei „unangenehm“ entfällt die Rückfrage A-08, es folgt direkt A-07. |
+| A-19 | Reihenfolge bei Moduswechsel (CHANGED (2026-11-22)) | Wird V1 nicht bestätigt, folgt der Dialog „bei Beschwerden“ ab F5. F0 und V1 bleiben als Antworten gespeichert. |
 | A-11 | Begriffe für R-14 und Verbotsliste | Zwei getrennte vorläufige Listen in data/rules/config.json: `r14_begriffe` erkennt Fragen nach Diagnose, Medikamenten oder Dosierung. `verbotsliste_ausgabe` und eine Prüfung auf Dosierungsangaben wie „400 mg“ prüfen Modellausgaben. Die Begriffe stammen aus T-17 und R-14. |
 
 ## Konfiguration
@@ -79,5 +81,6 @@ Laut Kap. 4.1 sind Regeln R-xx, Warnzeichenliste und Schwellenwerte versioniert 
 - TODO: Welche Pflichtfragen bei R-09 mit „Warnzeichen möglich“ statt höherem Schmerzwert behandelt werden.
 - TODO Team (CHANGED (2026-11-22)): Warnzeichen-Begriffe für R-10 für die neuen Körperregionen ergänzen (z. B. Rücken, Bein).
 - TODO Team (CHANGED (2026-11-22)): Prüfen, ob R-04 (F9) und F11 für alle Körperregionen ausreichen oder regionsspezifische Ausschlüsse brauchen.
-- TODO Team (CHANGED (2026-11-22)): Standardtext für R-16 formulieren. Die Warnzeichenliste in V1 ist bestätigt (F5 bis F8).
+- TODO Team (CHANGED (2026-11-22)): Standardtext für R-16 formulieren. Vorläufiger Entwurf steht in data/rules/config.json. Die Warnzeichenliste in V1 ist bestätigt (F5 bis F8).
+- TODO Team (CHANGED (2026-11-22)): Im Vorsorge-Modus werden die Ausschlüsse aus F11 (z. B. Bandscheibenvorfall Hals) nicht geprüft, weil F11 entfällt. Bewusst entscheiden, ob das so bleibt oder F11 auch im Vorsorge-Modus gefragt wird.
 - TODO Team (CHANGED (2026-11-22)): Klären, ob im Vorsorge-Modus R-13 (zweimal „unangenehm“) zusätzlich zum Sitzungsende einen Wechsel in den Modus „bei Beschwerden“ anbieten soll.

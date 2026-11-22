@@ -54,6 +54,7 @@ type Session struct {
 	touched   time.Time
 
 	state      State
+	order      []string // Fragenreihenfolge je Modus (R-16, A-19)
 	idx        int
 	clarifying bool
 	raw        map[string]any
@@ -115,7 +116,7 @@ func (m *Manager) Start(ctx context.Context, consent bool, profileID string) (Vi
 	m.sweep()
 	now := m.Now()
 	s := &Session{ID: store.NewProfileID(), Consent: consent, StartedAt: now, touched: now, state: StateFrage,
-		raw: map[string]any{}, done: map[string]bool{}, blocked: map[string]bool{}}
+		order: orderBeschwerden, raw: map[string]any{}, done: map[string]bool{}, blocked: map[string]bool{}}
 	if consent {
 		var p *store.Profile
 		if profileID != "" {
@@ -176,7 +177,10 @@ func (m *Manager) currentQuestion(s *Session) *Question {
 	var q Question
 	switch s.state {
 	case StateFrage:
-		q = questions[order[s.idx]]
+		q = questions[s.order[s.idx]]
+		if q.ID == "F2" && s.answers.Vorsorge() {
+			q.Text = F2Vorsorge
+		}
 	case StateSchmerzRueckfrage:
 		q = questions[QPainAfterR11]
 	default:
@@ -200,7 +204,7 @@ func (m *Manager) view(ctx context.Context, s *Session) View {
 		v.Notices = []Notice{}
 	}
 	if s.state == StateFrage {
-		v.QuestionProgress = &Progress{Current: s.idx + 1, Total: len(order)}
+		v.QuestionProgress = &Progress{Current: s.idx + 1, Total: len(s.order)}
 	}
 	if s.state == StateUebung && s.pos < len(s.plan) {
 		if ex, ok := m.Engine.Lib.Get(s.plan[s.pos]); ok {
@@ -259,8 +263,8 @@ func (m *Manager) Answer(ctx context.Context, id, qid string, raw json.RawMessag
 	s.notices = nil
 	switch s.state {
 	case StateFrage:
-		if order[s.idx] != qid {
-			return View{}, bad("erwartet antwort auf %s, nicht %s", order[s.idx], qid)
+		if s.order[s.idx] != qid {
+			return View{}, bad("erwartet antwort auf %s, nicht %s", s.order[s.idx], qid)
 		}
 		if err := m.answerQuestion(ctx, s, qid, raw); err != nil {
 			return View{}, err
@@ -312,6 +316,26 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 			a.F8 = v
 		case "F9":
 			a.F9 = v
+		}
+	case "mode": // F0
+		v, err := parseString(raw)
+		if err != nil || !validOption(q, v) {
+			return bad("ungültige antwort für %s", qid)
+		}
+		s.raw[qid] = v
+		a.Mode = v
+		if v == exercise.ModusVorbeugend {
+			s.order = orderVorsorge
+		}
+	case "confirm": // V1, R-16
+		v, err := parseString(raw)
+		if err != nil || !validOption(q, v) {
+			return bad("ungültige antwort für %s", qid)
+		}
+		s.raw[qid] = v
+		if v == V1NichtBestaetigt { // A-19: weiter mit dem Dialog „bei Beschwerden“
+			a.Mode = exercise.ModusBeschwerden
+			s.order = orderModusWechsel
 		}
 	case "choice":
 		v, err := parseString(raw)
@@ -394,7 +418,7 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 		}
 	}
 	s.idx++
-	if s.idx < len(order) {
+	if s.idx < len(s.order) {
 		return nil
 	}
 	d := m.Engine.Evaluate(*a, s.blocked)
@@ -432,7 +456,7 @@ func (m *Manager) Feedback(ctx context.Context, id, exID string, in rules.Feedba
 	if in.Pain != nil && (*in.Pain < 0 || *in.Pain > 10) {
 		return View{}, bad("schmerzwert muss zwischen 0 und 10 liegen")
 	}
-	out := m.Engine.Feedback(in, *s.answers.F3, s.unpleas)
+	out := m.Engine.Feedback(in, rules.Baseline(s.answers), s.unpleas)
 	s.feedback = append(s.feedback, store.FeedbackRecord{ExerciseID: exID, Rating: in.Rating, Pain: in.Pain, NewSymptoms: in.NewSymptoms, Rule: out.Rule, At: m.Now()})
 	s.done[exID] = true
 	if out.Block {
@@ -447,6 +471,11 @@ func (m *Manager) Feedback(ctx context.Context, id, exID string, in rules.Feedba
 		}
 	case rules.ActionSchmerzRueckfrage: // R-11
 		s.unpleas++
+		if s.answers.Vorsorge() { // A-18: keine Rückfrage, direkt A-07
+			s.notices = append(s.notices, Notice{Rule: out.Rule, Text: m.Engine.Cfg.Text("R-11-vorbeugend")})
+			m.alternativeAfterR11(ctx, s)
+			break
+		}
 		s.state = StateSchmerzRueckfrage
 		s.notices = append(s.notices, Notice{Rule: out.Rule, Text: out.Text})
 	case rules.ActionEnde: // R-12, R-13
@@ -467,12 +496,18 @@ func (m *Manager) answerPainAfterR11(ctx context.Context, s *Session, raw json.R
 	}
 	s.clarifying = false
 	aborted := s.plan[s.pos]
-	if m.Engine.PainAfterR11(p, *s.answers.F3) { // A-08
+	if m.Engine.PainAfterR11(p, rules.Baseline(s.answers)) { // A-08
 		m.block(ctx, s, aborted, "R-12")
 		s.notices = append(s.notices, Notice{Rule: "R-12", Text: m.Engine.Cfg.Text("R-12")})
 		m.end(ctx, s, "R-12")
 		return
 	}
+	m.alternativeAfterR11(ctx, s)
+}
+
+// alternativeAfterR11 bietet nach R-11 höchstens eine Alternative an (A-07), sonst endet die Sitzung.
+func (m *Manager) alternativeAfterR11(ctx context.Context, s *Session) {
+	aborted := s.plan[s.pos]
 	if !s.afterR11 {
 		if alt, ok := m.Engine.Alternative(s.answers, aborted, s.done, s.blocked); ok { // A-07
 			s.plan, s.pos, s.afterR11, s.state = []string{alt}, 0, true, StateUebung

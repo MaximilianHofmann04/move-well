@@ -24,10 +24,13 @@ const ruleShort = {
   'R-11': 'unangenehm: Übung gesperrt',
   'R-12': 'Schmerz: Abbruch und Sperre',
   'R-13': 'zweimal unangenehm: Sitzung endet',
+  'R-16': 'vorbeugend: keine Gesundheitsfragen',
 };
 
 const questionRules = {
   'F1': ['R-01'],
+  'F0': ['R-16'],
+  'V1': ['R-16'],
   'F5': ['R-02', 'R-09'],
   'F6': ['R-02', 'R-09'],
   'F7': ['R-02', 'R-09'],
@@ -56,6 +59,7 @@ const ruleTag = {
   'R-11': 'unangenehm',
   'R-12': 'Schmerz',
   'R-13': 'zweimal unangenehm',
+  'R-16': 'vorbeugend',
 };
 
 String annotation(List<String> rules) {

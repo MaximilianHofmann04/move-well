@@ -317,3 +317,37 @@ func TestA18_AnstiegOhneAusgangswert(t *testing.T) {
 		t.Fatalf("Baseline mit F3: %d", b)
 	}
 }
+
+// T-34: Übungen mit Geräten nur, wenn alle Geräte laut F12 vorhanden sind (R-07 c).
+func TestT34_GeraeteFilter(t *testing.T) {
+	cfg, err := LoadConfig("../../../data/rules/config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mk := func(id string, geraete ...string) exercise.Exercise {
+		return exercise.Exercise{ID: id, Name: "Test " + id, Bereich: "nacken", Muskeln: []string{"nacken"}, Modus: exercise.Modes,
+			Geraete: geraete, Video: exercise.Video{Status: exercise.VideoPlatzhalter},
+			Voraussetzungen: exercise.Voraussetzungen{MaxSchmerz: ip(6)}, Freigabe: exercise.Freigabe{Status: exercise.StatusEntwurf}}
+	}
+	lib, err := exercise.NewLibrary([]exercise.Exercise{mk("G-00"), mk("G-01", "theraband"), mk("G-02", "theraband", "stuhl")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := New(cfg, lib)
+	for _, c := range []struct {
+		f12  []string
+		want []string
+	}{
+		{[]string{F11Nichts}, []string{"G-00"}},
+		{[]string{"theraband"}, []string{"G-00", "G-01"}},
+		{[]string{"theraband", "stuhl"}, []string{"G-00", "G-01", "G-02"}},
+		{[]string{"stuhl"}, []string{"G-00"}},
+	} {
+		for _, a := range []Answers{base(), {Mode: exercise.ModusVorbeugend, F1: Ja, F2: "nacken"}} {
+			a.F12 = c.f12
+			if d := e.Evaluate(a, nil); !slices.Equal(d.Exercises, c.want) {
+				t.Errorf("T-34 F12=%v modus=%q: erwartet %v, bekommen %v", c.f12, a.Mode, c.want, d.Exercises)
+			}
+		}
+	}
+}

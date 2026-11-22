@@ -174,6 +174,22 @@ void main() {
     expect(answer, 'bestaetigt');
   });
 
+  testWidgets('F12 Geräte: Mehrfachauswahl, „Nichts davon“ schließt andere aus', (t) async {
+    Object? answer;
+    final q = Question('F12', 'Was hast du zu Hause?', 'equipment',
+        [AnswerOption('theraband', 'Theraband / Widerstandsband'), AnswerOption('stuhl', 'Stuhl'), AnswerOption('nichts', 'Nichts davon')], false, null);
+    await t.pumpWidget(MaterialApp(theme: MW.theme(), home: Scaffold(body: SingleChildScrollView(child: QuestionCard(question: q, onAnswer: (v) => answer = v)))));
+    await t.tap(find.byKey(const Key('multi_theraband')));
+    await t.tap(find.byKey(const Key('multi_stuhl')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('submit')));
+    expect(answer, unorderedEquals(['theraband', 'stuhl']));
+    await t.tap(find.byKey(const Key('multi_nichts')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('submit')));
+    expect(answer, ['nichts']);
+  });
+
   testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {
     await pump(t, FakeApi());
     expect(find.text('Wissen'), findsNothing);

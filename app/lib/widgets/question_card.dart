@@ -29,12 +29,15 @@ class _QuestionCardState extends State<QuestionCard> {
     }
   }
 
+  /// F11 (multi) und F12 (equipment) sind Mehrfachauswahlen.
+  bool get _isMulti => widget.question.type == 'multi' || widget.question.type == 'equipment';
+
   bool get _isPain => widget.question.id == 'F3' || widget.question.id == 'R11_SCHMERZ';
 
   Object? get _value {
     final t = _text.text.trim();
     if (t.isNotEmpty) return int.tryParse(t) ?? t;
-    if (widget.question.type == 'multi') return _multi.isEmpty ? null : _multi.toList();
+    if (_isMulti) return _multi.isEmpty ? null : _multi.toList();
     return _selected;
   }
 
@@ -129,7 +132,7 @@ class _QuestionCardState extends State<QuestionCard> {
     final List<Widget> body;
     if (_isPain) {
       body = [_painScale()];
-    } else if (q.type == 'multi') {
+    } else if (_isMulti) {
       body = [
         for (final o in q.options) ...[
           OptionTile(

@@ -380,6 +380,21 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 			a.F10 = rules.Ja
 			a.FreeTexts = append(a.FreeTexts, v)
 		}
+	case "equipment": // F12
+		var vs []string
+		if err := json.Unmarshal(raw, &vs); err != nil || len(vs) == 0 {
+			return bad("F12 erwartet eine liste mit mindestens einer option")
+		}
+		for _, v := range vs {
+			if !validOption(q, v) {
+				return bad("ungültiges gerät %q", v)
+			}
+		}
+		if slices.Contains(vs, rules.F11Nichts) && len(vs) > 1 {
+			return bad("„nichts davon“ kann nicht mit geräten kombiniert werden")
+		}
+		a.F12 = vs
+		s.raw[qid] = vs
 	case "multi": // F11
 		var vs []string
 		if err := json.Unmarshal(raw, &vs); err != nil || len(vs) == 0 {

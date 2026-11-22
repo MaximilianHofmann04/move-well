@@ -31,6 +31,8 @@ type Answers struct {
 	F7, F8  string
 	F9, F10 string
 	F11     []string
+	// F12 sind die vorhandenen Geräte-IDs (03-exercise-schema.md, Abschnitt 6); "nichts" oder leer = keine.
+	F12 []string
 	// FreeTexts sind alle Freitexte der Sitzung (Prüfung nach R-10).
 	FreeTexts []string
 }
@@ -200,6 +202,13 @@ func (e *Engine) Eligible(x exercise.Exercise, a Answers, blocked map[string]boo
 		return false
 	}
 	if !x.HasMode(a.mode()) || !areas(a.F2)[x.Bereich] { // R-07 (a), (b)
+		return false
+	}
+	available := map[string]bool{}
+	for _, g := range a.F12 {
+		available[g] = true
+	}
+	if !x.NeedsOnly(available) { // R-07 (c)
 		return false
 	}
 	if a.Vorsorge() {

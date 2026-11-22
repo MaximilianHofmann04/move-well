@@ -17,7 +17,7 @@ class AnswerOption {
 class Question {
   final String id;
   final String text;
-  final String type; // yesno | choice | number | multi | yesno_text | mode | confirm
+  final String type; // yesno | choice | number | multi | yesno_text | mode | confirm | equipment
   final List<AnswerOption> options;
   final bool rueckfrage;
   final String? hinweis;

@@ -37,7 +37,7 @@ var t01Answers = []struct {
 	v any
 }{
 	{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"},
-	{"F2", "nacken"}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}},
+	{"F2", "nacken"}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}},
 }
 
 func run(t *testing.T, m *Manager, id string, overrides map[string]any) View {
@@ -66,7 +66,7 @@ func start(t *testing.T, m *Manager, consent bool, profile string) View {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v.KIHinweis == "" || v.Question == nil || v.Question.ID != "F1" || v.QuestionProgress == nil || v.QuestionProgress.Current != 1 || v.QuestionProgress.Total != 12 {
+	if v.KIHinweis == "" || v.Question == nil || v.Question.ID != "F1" || v.QuestionProgress == nil || v.QuestionProgress.Current != 1 || v.QuestionProgress.Total != 13 {
 		t.Fatalf("start: %+v", v)
 	}
 	return v
@@ -339,14 +339,14 @@ func answerAll(t *testing.T, m *Manager, id string, steps [][2]any) View {
 	return v
 }
 
-var vorsorge = [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}, {"F2", "nacken"}}
+var vorsorge = [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}, {"F2", "nacken"}, {"F12", []string{"nichts"}}}
 
-// T-29 (vorläufig ohne F12 und Auswahl, die kommen in Schritt 3 und 5).
+// T-29 (vorläufig ohne Auswahl, die kommt in Schritt 5).
 func TestT29_VorsorgeOhneGesundheitsfragen(t *testing.T) {
 	m, _ := newManager(t)
 	id := start(t, m, false, "").SessionID
 	v := answerAll(t, m, id, vorsorge[:3])
-	if v.Question == nil || v.Question.ID != "F2" || v.QuestionProgress.Total != 4 || !strings.Contains(v.Question.Text, "trainieren") {
+	if v.Question == nil || v.Question.ID != "F2" || v.QuestionProgress.Total != 5 || !strings.Contains(v.Question.Text, "trainieren") {
 		t.Fatalf("T-29 nach V1 direkt F2 (Zielmuskeln): %+v", v)
 	}
 	v = answerAll(t, m, id, vorsorge[3:])
@@ -354,8 +354,8 @@ func TestT29_VorsorgeOhneGesundheitsfragen(t *testing.T) {
 		t.Fatalf("T-29: %+v", v)
 	}
 	for _, x := range v.Decision.Exercises {
-		if e, _ := m.Engine.Lib.Get(x); !e.HasMode("vorbeugend") {
-			t.Errorf("T-29: %s ist nicht für den Vorsorge-Modus", x)
+		if e, _ := m.Engine.Lib.Get(x); !e.HasMode("vorbeugend") || len(e.Geraete) > 0 {
+			t.Errorf("T-29: %s ist nicht für den Vorsorge-Modus ohne Geräte", x)
 		}
 	}
 	if _, err := m.Answer(ctx, id, "F3", js(3)); err == nil {
@@ -379,12 +379,12 @@ func TestT30_V1NichtBestaetigtWechseltModus(t *testing.T) {
 	m, _ := newManager(t)
 	id := start(t, m, false, "").SessionID
 	v := answerAll(t, m, id, [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "nicht_bestaetigt"}})
-	if v.Question == nil || v.Question.ID != "F5" || v.QuestionProgress.Total != 13 {
+	if v.Question == nil || v.Question.ID != "F5" || v.QuestionProgress.Total != 14 {
 		t.Fatalf("T-30: erwartet F5, bekommen %+v", v)
 	}
 	// Danach läuft der volle Dialog wie T-01.
 	v = answerAll(t, m, id, [][2]any{{"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", "nacken"}, {"F3", 3},
-		{"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}})
+		{"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
 	if v.State != StateUebung || slices.Contains(v.Decision.Rules, "R-16") {
 		t.Fatalf("T-30 Beschwerden-Dialog: %+v", v)
 	}
@@ -392,7 +392,7 @@ func TestT30_V1NichtBestaetigtWechseltModus(t *testing.T) {
 
 func TestT31_R10ImVorsorgeModus(t *testing.T) {
 	m, _ := newManager(t)
-	for _, n := range []int{3, 4} { // nach V1 und nach Übungsvorschlag
+	for _, n := range []int{3, 5} { // nach V1 und nach Übungsvorschlag
 		id := start(t, m, false, "").SessionID
 		answerAll(t, m, id, vorsorge[:n])
 		r, v, err := m.Message(ctx, id, "mein Arm ist taub")
@@ -425,5 +425,23 @@ func TestT39_VorsorgeFeedback(t *testing.T) {
 	v, _ = m.Feedback(ctx, id, first, rules.FeedbackInput{Rating: rules.FeedbackUnangenehm})
 	if v.State != StateUebung || v.Exercise == nil || v.Exercise.ID == first || v.Progress.Total != 1 {
 		t.Fatalf("A-18 unangenehm: %+v", v)
+	}
+}
+
+func TestF12Validierung(t *testing.T) {
+	m, _ := newManager(t)
+	id := start(t, m, false, "").SessionID
+	answerAll(t, m, id, vorsorge[:4])
+	v, _ := m.Get(ctx, id)
+	if v.Question.ID != "F12" || v.Question.Type != "equipment" || len(v.Question.Options) != 10 {
+		t.Fatalf("F12: %+v", v.Question)
+	}
+	for _, bad := range []any{[]string{}, []string{"laufband"}, []string{"nichts", "theraband"}, "theraband"} {
+		if _, err := m.Answer(ctx, id, "F12", js(bad)); !errors.Is(err, ErrBadRequest) {
+			t.Errorf("F12 %v muss abgelehnt werden", bad)
+		}
+	}
+	if v, err := m.Answer(ctx, id, "F12", js([]string{"theraband", "stuhl"})); err != nil || v.State != StateUebung {
+		t.Fatalf("F12 gültig: %+v %v", v, err)
 	}
 }

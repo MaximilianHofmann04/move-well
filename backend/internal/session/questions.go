@@ -62,18 +62,29 @@ var questions = map[string]Question{
 	"F10": {ID: "F10", Text: "Gibt es bekannte Einschränkungen, die Bewegung verbieten, zum Beispiel eine ärztliche Vorgabe?", Type: "yesno_text", Options: jaNein, Hinweis: "Du kannst auch frei beschreiben."},
 	"F11": {ID: "F11", Text: "Trifft eines der folgenden auf dich zu?", Type: "multi", Hinweis: "Entwurf, Bestätigung durch Fachperson erforderlich.",
 		Options: []Option{{"bandscheibenvorfall_hals", "Bandscheibenvorfall Hals"}, {"schleudertrauma_3m", "Schleudertrauma in den letzten 3 Monaten"}, {"schulterluxation_3m", "Schulterluxation in den letzten 3 Monaten"}, {"schwindel_kopfbewegung", "Schwindel bei Kopfbewegung"}, {rules.F11Nichts, "Nichts davon"}, {rules.Unsicher, "Unsicher"}}},
+	"F12": {ID: "F12", Text: "Was hast du zu Hause?", Type: "equipment", Hinweis: "Mehrfachauswahl. Übungen mit Geräten zeige ich nur, wenn du sie hast.",
+		Options: equipmentOptions()},
 	QPainAfterR11: {ID: QPainAfterR11, Text: "Wie stark sind deine Schmerzen jetzt, von 0 bis 10?", Type: "number"},
 }
 
 // Reihenfolgen nach 02-dialog.md, Abschnitt 1 (neuer Ablauf) und A-19.
 var (
-	anamnese          = []string{"F5", "F6", "F7", "F8", "F2", "F3", "F4", "F9", "F10", "F11"}
+	anamnese          = []string{"F5", "F6", "F7", "F8", "F2", "F3", "F4", "F9", "F10", "F11", "F12"}
 	orderBeschwerden  = append([]string{"F1", "F0"}, anamnese...)
-	orderVorsorge     = []string{"F1", "F0", "V1", "F2"}
+	orderVorsorge     = []string{"F1", "F0", "V1", "F2", "F12"}
 	orderModusWechsel = append([]string{"F1", "F0", "V1"}, anamnese...)
 )
 
 var warningQuestions = map[string]bool{"F5": true, "F6": true, "F7": true, "F8": true}
+
+// equipmentOptions sind der Gerätekatalog plus „Nichts davon“ (F12).
+func equipmentOptions() []Option {
+	opts := make([]Option, 0, len(exercise.EquipmentList)+1)
+	for _, g := range exercise.EquipmentList {
+		opts = append(opts, Option{g.ID, g.Label})
+	}
+	return append(opts, Option{rules.F11Nichts, "Nichts davon"})
+}
 
 func painOptions() []Option {
 	opts := make([]Option, 0, 12)

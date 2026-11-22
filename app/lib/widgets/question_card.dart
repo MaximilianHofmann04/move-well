@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../theme.dart';
 import 'body_map.dart';
+import 'mw_text_field.dart';
 
 /// Zeigt eine Pflichtfrage im Stil der Skizzen 02 und 03.
 /// Die Auswertung macht ausschließlich das Backend.
@@ -126,11 +127,11 @@ class _QuestionCardState extends State<QuestionCard> {
         ),
         const SizedBox(height: MW.gap),
       ] else if (widget.question.type == 'number') ...[
-        TextField(
-          key: const Key('number_input'),
+        MwTextField(
+          fieldKey: 'number_input',
           controller: _text,
           onChanged: (_) => setState(() => _selected = null),
-          decoration: const InputDecoration(hintText: 'Oder in eigenen Worten beschreiben'),
+          hintText: 'Oder in eigenen Worten beschreiben',
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: MW.gap),
@@ -146,13 +147,13 @@ class _QuestionCardState extends State<QuestionCard> {
       body = [_painScale()];
     } else if (_isText) {
       body = [
-        TextField(
-          key: const Key('text_input'),
+        MwTextField(
+          fieldKey: 'text_input',
           controller: _text,
           minLines: 3,
           maxLines: 6,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'Zum Beispiel: Seit ein paar Tagen zieht es im Nacken, vor allem abends.'),
+          hintText: 'Zum Beispiel: Seit ein paar Tagen zieht es im Nacken, vor allem abends.',
         ),
         const SizedBox(height: MW.gap),
       ];
@@ -198,10 +199,11 @@ class _QuestionCardState extends State<QuestionCard> {
     } else if (q.type == 'yesno_text') {
       body = [
         ..._options(q.options),
-        TextField(
+        MwTextField(
+          fieldKey: 'yesno_text_input',
           controller: _text,
           onChanged: (_) => setState(() => _selected = null),
-          decoration: const InputDecoration(hintText: 'Oder frei beschreiben'),
+          hintText: 'Oder frei beschreiben',
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: MW.gap),

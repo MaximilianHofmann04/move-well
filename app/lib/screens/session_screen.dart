@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/exercise_card.dart';
 import '../widgets/exercise_choice.dart';
+import '../widgets/mw_text_field.dart';
 import '../widgets/question_card.dart';
 
 /// Kurztexte für die Regel-Annotationen (specs/01-rules.md).
@@ -315,10 +316,11 @@ class _SessionScreenState extends State<SessionScreen> {
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
             child: Row(children: [
               Expanded(
-                child: TextField(
-                  key: const Key('chat_input'),
+                child: MwTextField(
+                  fieldKey: 'chat_input',
                   controller: _chatInput,
-                  decoration: const InputDecoration(hintText: 'Frage stellen oder Beschwerden beschreiben', isDense: true),
+                  hintText: 'Beschwerden beschreiben oder Frage stellen',
+                  isDense: true,
                   onSubmitted: (_) => _send(),
                 ),
               ),

@@ -58,6 +58,7 @@ CHANGED (2026-11-22): Neuer Abschnitt.
 * Vor der ersten Nutzung zeigt die App einen Hinweis darauf. Ohne Bestätigung bleibt das Mikrofon aus; Tippen ist immer möglich.
 * Audio wird von Move Well nicht gespeichert und nicht an das Backend gesendet. Nur der erkannte Text wird wie getippter Text behandelt.
 
+* CHANGED (2026-11-22): Umgesetzt in app/lib/speech und app/lib/widgets/mw_text_field.dart. Die Bestätigung des Hinweises wird nur lokal auf dem Gerät gespeichert (kein Gesundheitsdatum). Auf iOS wird `onDevice` gesetzt; auf Android und im Web entscheidet das System bzw. der Browser.
 - TODO Datenschutz: Bewerten, ob Spracherkennung über Server von Google/Apple mit Art. 9 DSGVO vereinbar ist oder nur On-Device-Erkennung erlaubt wird.
 - TODO Datenschutz: Datenschutzerklärung um Kamera und Spracheingabe ergänzen.
 

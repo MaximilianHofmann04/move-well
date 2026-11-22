@@ -258,6 +258,14 @@ void main() {
     expect(answers, ['', 'Nacken zieht abends 3 Tage']);
   });
 
+  testWidgets('Chat und Freitextfelder haben einen Mikrofon-Knopf (Wunsch 8)', (t) async {
+    final api = FakeApi()..askQuestion = true;
+    await pump(t, api);
+    await startAdult(t);
+    expect(find.byKey(const Key('chat_input_mic')), findsOneWidget);
+    expect(find.byKey(const Key('number_input_mic')), findsOneWidget); // F3 in eigenen Worten
+  });
+
   testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {
     await pump(t, FakeApi());
     expect(find.text('Wissen'), findsNothing);

@@ -57,6 +57,15 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 
 Offen: 9b für Android/iOS und 8, sobald Übungen da sind.
 
+### Nächste Schritte (Stand 2026-11-23, mit Max abgestimmt)
+
+1. Branch pushen und Pull Request nach `main` mit Zusammenfassung der Schritte 0–10 (noch nicht gepusht).
+2. Chat in der App durchspielen; nicht erkannte Formulierungen sammeln und in `antwort_begriffe` ergänzen.
+3. Liste der offenen Team-Entscheidungen zum Weiterleiten erstellen (`grep -rn "TODO Team" specs/`), wichtigste zuerst: Übungen (Schritt 8), Bewegungskriterien mit Grenzwerten, R-10-Begriffe für Rücken/Hüfte/Bein.
+4. Sobald Android Studio installiert ist: 9b mit ML Kit.
+
+Hinweis: Am 2026-11-23 lief noch ein altes Backend vom 2026-11-09 auf Port 8080 (PID 26828). Vor dem Start prüfen: `curl localhost:8080/api/health` darf kein `vektorspeicher` mehr melden, sonst den alten Prozess beenden.
+
 ### Hinweise für die nächsten Schritte
 
 * **Auswahl (erledigt):** `Evaluate` liefert alle zulässigen Übungen als `Decision.Exercises`. Die Sitzung geht in den Zustand `auswahl`, `Manager.Choose` prüft mit `Engine.CheckChoice`. In den Tests wählt `run(...)` automatisch die ersten bis zu 3 Kandidaten; `answerT01(...)` hört vor der Auswahl auf. App: widgets/exercise_choice.dart. Geräte werden dort noch als IDs angezeigt; Labels kommen mit `GET /api/catalog` in Schritt 4.

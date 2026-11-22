@@ -55,7 +55,7 @@ var questions = map[string]Question{
 	"F6":  {ID: "F6", Text: "Gibt es Taubheit, Kribbeln, Lähmungserscheinungen oder Kraftverlust in Armen, Händen, Beinen oder Füßen?", Type: "yesno", Options: jaNeinUnsicher},
 	"F7":  {ID: "F7", Text: "Hast du Schwindel, Seh- oder Sprachstörungen oder starken plötzlichen Kopfschmerz?", Type: "yesno", Options: jaNeinUnsicher},
 	"F8":  {ID: "F8", Text: "Hast du Fieber, Brustschmerz, Atemnot oder ungewollten Gewichtsverlust?", Type: "yesno", Options: jaNeinUnsicher},
-	"F2":  {ID: "F2", Text: "Wo sind die Beschwerden?", Type: "choice", Options: []Option{{"nacken", "Nacken"}, {"schulter_links", "Schulter links"}, {"schulter_rechts", "Schulter rechts"}, {"beides", "Beides"}, {"anderes", "Anderes"}}},
+	"F2":  {ID: "F2", Text: "Wo sind die Beschwerden?", Type: "bodymap", Hinweis: "Tippe die betroffenen Muskeln an. Links und rechts sind aus deiner Sicht."},
 	"F3":  {ID: "F3", Text: "Wie stark sind deine Schmerzen jetzt, von 0 (keine) bis 10 (stärkste)?", Type: "number"},
 	"F4":  {ID: "F4", Text: "Seit wann bestehen die Beschwerden?", Type: "choice", Options: []Option{{rules.DauerUnter1W, "Weniger als 1 Woche"}, {rules.Dauer1bis6W, "1 bis 6 Wochen"}, {rules.DauerUeber6W, "Mehr als 6 Wochen"}}},
 	"F9":  {ID: "F9", Text: "Hattest du in den letzten 6 Monaten Operationen oder Verletzungen an der betroffenen Körperstelle, oder hast du Osteoporose oder eine Tumorerkrankung?", Type: "yesno", Options: jaNeinUnsicher},
@@ -76,6 +76,15 @@ var (
 )
 
 var warningQuestions = map[string]bool{"F5": true, "F6": true, "F7": true, "F8": true}
+
+// bodymapOptions sind die erlaubten F2-Werte (specs/05-api.md), im Vorsorge-Modus mit „Ganzkörper“.
+func bodymapOptions(vorsorge bool) []Option {
+	var out []Option
+	for _, o := range exercise.SelectionOptions(vorsorge) {
+		out = append(out, Option{o.ID, o.Label})
+	}
+	return out
+}
 
 // equipmentOptions sind der Gerätekatalog plus „Nichts davon“ (F12).
 func equipmentOptions() []Option {

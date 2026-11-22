@@ -51,7 +51,7 @@ func TestHTTPFlowMitEinwilligungUndLoeschung(t *testing.T) {
 	if code := call(t, "POST", srv.URL+"/api/sessions", map[string]any{"consent": true}, &v); code != 201 {
 		t.Fatalf("start: %d", code)
 	}
-	answers := [][2]any{{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", "schulter_rechts"}, {"F3", 4}, {"F4", "1to6w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}}
+	answers := [][2]any{{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", []string{"schulter_vorne_rechts"}}, {"F3", 4}, {"F4", "1to6w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}}
 	for _, a := range answers {
 		if code := call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/answer", map[string]any{"question_id": a[0], "value": a[1]}, &v); code != 200 {
 			t.Fatalf("%v: %d", a[0], code)
@@ -101,5 +101,17 @@ func TestHTTPFehlerUndKeinRAG(t *testing.T) {
 	call(t, "POST", srv.URL+"/api/sessions", map[string]any{"consent": false}, &v)
 	if code := call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/answer", map[string]any{"question_id": "F1", "value": "vielleicht"}, nil); code != 400 {
 		t.Fatalf("400 erwartet: %d", code)
+	}
+}
+
+func TestHTTPKatalog(t *testing.T) {
+	srv := newServer(t)
+	var c struct {
+		Muskeln  []exercise.Muscle    `json:"muskeln"`
+		Bereiche []exercise.Area      `json:"bereiche"`
+		Geraete  []exercise.Equipment `json:"geraete"`
+	}
+	if code := call(t, "GET", srv.URL+"/api/catalog", nil, &c); code != 200 || len(c.Muskeln) != 21 || len(c.Bereiche) != 10 || len(c.Geraete) != 9 {
+		t.Fatalf("katalog: %d %+v", code, c)
 	}
 }

@@ -1,6 +1,9 @@
 package exercise
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 // Kataloge aus specs/03-exercise-schema.md, Abschnitte 5 und 6. Feste IDs, vom Team bestätigt (2026-11-22).
 
@@ -135,4 +138,80 @@ func SplitSide(sel string) (muscle, side string, ok bool) {
 		return sel, "", true
 	}
 	return "", "", false
+}
+
+// Auswahlwerte des Körpermodells (F2, specs/05-api.md).
+const (
+	SelGanzkoerper   = "ganzkoerper" // A-15, nur Vorsorge-Modus
+	SelBereichPrefix = "bereich:"    // A-14 „Weiß nicht genau“
+)
+
+type SelectionOption struct {
+	ID    string `json:"value"`
+	Label string `json:"label"`
+}
+
+// SelectionOptions liefert alle erlaubten F2-Werte mit Bezeichnung.
+func SelectionOptions(vorsorge bool) []SelectionOption {
+	var out []SelectionOption
+	for _, m := range Muscles {
+		if m.Seitenpaarig {
+			out = append(out, SelectionOption{m.ID + "_" + SeiteRechts, m.Label + " (rechts)"},
+				SelectionOption{m.ID + "_" + SeiteLinks, m.Label + " (links)"})
+		} else {
+			out = append(out, SelectionOption{m.ID, m.Label})
+		}
+	}
+	for _, a := range Areas {
+		out = append(out, SelectionOption{SelBereichPrefix + a.ID, a.Label + " (weiß nicht genau)"})
+	}
+	if vorsorge {
+		out = append(out, SelectionOption{SelGanzkoerper, "Ganzkörper"})
+	}
+	return out
+}
+
+// ResolveSelection prüft eine F2-Auswahl und liefert die gewählten Muskelgruppen-IDs ohne Seite,
+// in Katalogreihenfolge. Die Seite wird nicht ausgewertet (A-16).
+func ResolveSelection(sel []string, vorsorge bool) ([]string, error) {
+	if len(sel) == 0 {
+		return nil, fmt.Errorf("mindestens eine auswahl nötig")
+	}
+	chosen, seen := map[string]bool{}, map[string]bool{}
+	for _, s := range sel {
+		if seen[s] {
+			return nil, fmt.Errorf("auswahl %q doppelt", s)
+		}
+		seen[s] = true
+		switch {
+		case s == SelGanzkoerper:
+			if !vorsorge {
+				return nil, fmt.Errorf("ganzkörper nur im vorsorge-modus")
+			}
+			for _, m := range Muscles {
+				chosen[m.ID] = true
+			}
+		case strings.HasPrefix(s, SelBereichPrefix):
+			area := strings.TrimPrefix(s, SelBereichPrefix)
+			if !IsArea(area) {
+				return nil, fmt.Errorf("unbekannter bereich %q", area)
+			}
+			for _, id := range MusclesInArea(area) {
+				chosen[id] = true
+			}
+		default:
+			m, _, ok := SplitSide(s)
+			if !ok {
+				return nil, fmt.Errorf("unbekannte auswahl %q", s)
+			}
+			chosen[m] = true
+		}
+	}
+	var out []string
+	for _, m := range Muscles {
+		if chosen[m.ID] {
+			out = append(out, m.ID)
+		}
+	}
+	return out, nil
 }

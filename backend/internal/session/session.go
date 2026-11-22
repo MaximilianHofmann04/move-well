@@ -183,8 +183,12 @@ func (m *Manager) currentQuestion(s *Session) *Question {
 	switch s.state {
 	case StateFrage:
 		q = questions[s.order[s.idx]]
-		if q.ID == "F2" && s.answers.Vorsorge() {
-			q.Text = F2Vorsorge
+		if q.ID == "F2" {
+			q.Options = bodymapOptions(s.answers.Vorsorge())
+			if s.answers.Vorsorge() {
+				q.Text = F2Vorsorge
+				q.Hinweis = "Tippe die Muskeln an, die du trainieren möchtest, oder wähle Ganzkörper."
+			}
 		}
 	case StateSchmerzRueckfrage:
 		q = questions[QPainAfterR11]
@@ -350,17 +354,24 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 			a.Mode = exercise.ModusBeschwerden
 			s.order = orderModusWechsel
 		}
+	case "bodymap": // F2, A-14 bis A-16
+		var sel []string
+		if err := json.Unmarshal(raw, &sel); err != nil {
+			return bad("F2 erwartet eine liste von muskelgruppen")
+		}
+		muscles, err := exercise.ResolveSelection(sel, a.Vorsorge())
+		if err != nil {
+			return bad("%v", err)
+		}
+		a.F2 = muscles
+		s.raw[qid] = sel // mit Seite (A-16)
 	case "choice":
 		v, err := parseString(raw)
 		if err != nil || !validOption(q, v) {
 			return bad("ungültige antwort für %s", qid)
 		}
 		s.raw[qid] = v
-		if qid == "F2" {
-			a.F2 = v
-		} else {
-			a.F4 = v
-		}
+		a.F4 = v
 	case "number": // F3
 		p, text, ok := parsePain(raw)
 		if text != "" && text != rules.Unsicher {

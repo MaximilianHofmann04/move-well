@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -37,7 +38,7 @@ var t01Answers = []struct {
 	v any
 }{
 	{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"},
-	{"F2", "nacken"}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}},
+	{"F2", []string{"nacken_links", "nacken_rechts"}}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}},
 }
 
 // run beantwortet T-01 (mit overrides) und wählt im Zustand „auswahl“ die ersten Kandidaten (wie bisher max. 3).
@@ -364,7 +365,7 @@ func answerAll(t *testing.T, m *Manager, id string, steps [][2]any) View {
 	return v
 }
 
-var vorsorge = [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}, {"F2", "nacken"}, {"F12", []string{"nichts"}}}
+var vorsorge = [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}, {"F2", []string{"nacken_rechts"}}, {"F12", []string{"nichts"}}}
 
 // T-29 (vorläufig ohne Auswahl, die kommt in Schritt 5).
 func TestT29_VorsorgeOhneGesundheitsfragen(t *testing.T) {
@@ -408,7 +409,7 @@ func TestT30_V1NichtBestaetigtWechseltModus(t *testing.T) {
 		t.Fatalf("T-30: erwartet F5, bekommen %+v", v)
 	}
 	// Danach läuft der volle Dialog wie T-01.
-	v = answerAll(t, m, id, [][2]any{{"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", "nacken"}, {"F3", 3},
+	v = answerAll(t, m, id, [][2]any{{"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", []string{"nacken_links", "nacken_rechts"}}, {"F3", 3},
 		{"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
 	if v.State != StateAuswahl || slices.Contains(v.Decision.Rules, "R-16") {
 		t.Fatalf("T-30 Beschwerden-Dialog: %+v", v)
@@ -539,5 +540,53 @@ func TestT35_NurEineUebung(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("T-35: Hinweis A-13 fehlt: %+v", v.Notices)
+	}
+}
+
+// F2 als Körpermodell: Muskelgruppen mit Seite, „Weiß nicht genau“ (A-14), Ganzkörper nur vorbeugend (A-15).
+func TestF2Koerpermodell(t *testing.T) {
+	m, profiles := newManager(t)
+	id := start(t, m, true, "").SessionID
+	answerAll(t, m, id, [][2]any{{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}})
+	v, _ := m.Get(ctx, id)
+	if v.Question.ID != "F2" || v.Question.Type != "bodymap" || len(v.Question.Options) == 0 {
+		t.Fatalf("F2: %+v", v.Question)
+	}
+	for _, o := range v.Question.Options {
+		if o.Value == "ganzkoerper" {
+			t.Fatal("Ganzkörper nur im Vorsorge-Modus anbieten")
+		}
+	}
+	for _, bad := range []any{[]string{}, []string{"ganzkoerper"}, []string{"nacken"}, []string{"knie_links"}, "nacken_links"} {
+		if _, err := m.Answer(ctx, id, "F2", js(bad)); !errors.Is(err, ErrBadRequest) {
+			t.Errorf("F2 %v muss abgelehnt werden", bad)
+		}
+	}
+	v = answerAll(t, m, id, [][2]any{{"F2", []string{"bereich:schulter", "nacken_links"}}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"},
+		{"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
+	var ids []string
+	for _, c := range v.Candidates {
+		ids = append(ids, c.ID)
+	}
+	if !slices.Equal(ids, []string{"N-01", "N-02", "N-03", "S-01", "S-02"}) {
+		t.Fatalf("A-14 Bereich Schulter plus Nacken: %v", ids)
+	}
+	// A-16: die Seite wird mit Einwilligung gespeichert
+	v = chooseFirst(t, m, v)
+	for v.State == StateUebung {
+		v, _ = m.Feedback(ctx, id, v.Exercise.ID, rules.FeedbackInput{Rating: rules.FeedbackAngenehm})
+	}
+	p, _ := profiles.Get(ctx, v.ProfileID)
+	if p == nil || len(p.Sessions) != 1 || fmt.Sprint(p.Sessions[0].Answers["F2"]) != "[bereich:schulter nacken_links]" {
+		t.Fatalf("A-16: Auswahl mit Seite im Verlauf erwartet: %+v", p)
+	}
+}
+
+func TestA15_GanzkoerperVorsorge(t *testing.T) {
+	m, _ := newManager(t)
+	id := start(t, m, false, "").SessionID
+	v := answerAll(t, m, id, [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}, {"F2", []string{"ganzkoerper"}}, {"F12", []string{"nichts"}}})
+	if v.State != StateAuswahl || len(v.Candidates) != 5 {
+		t.Fatalf("A-15: alle 5 nutzbaren Übungen erwartet: %+v", v)
 	}
 }

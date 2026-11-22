@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/models.dart';
 import '../theme.dart';
+import 'body_map.dart';
 
 /// Zeigt eine Pflichtfrage im Stil der Skizzen 02 und 03.
 /// Die Auswertung macht ausschließlich das Backend.
@@ -30,7 +31,7 @@ class _QuestionCardState extends State<QuestionCard> {
   }
 
   /// F11 (multi) und F12 (equipment) sind Mehrfachauswahlen.
-  bool get _isMulti => widget.question.type == 'multi' || widget.question.type == 'equipment';
+  bool get _isMulti => widget.question.type == 'multi' || widget.question.type == 'equipment' || widget.question.type == 'bodymap';
 
   bool get _isPain => widget.question.id == 'F3' || widget.question.id == 'R11_SCHMERZ';
 
@@ -132,6 +133,25 @@ class _QuestionCardState extends State<QuestionCard> {
     final List<Widget> body;
     if (_isPain) {
       body = [_painScale()];
+    } else if (q.type == 'bodymap') {
+      body = [
+        FutureBuilder(
+          future: BodyModel.load(),
+          builder: (context, snap) => snap.hasData
+              ? BodyMapQuestion(
+                  models: snap.data!,
+                  options: q.options,
+                  value: _multi,
+                  busy: widget.busy,
+                  onChanged: (v) => setState(() => _multi
+                    ..clear()
+                    ..addAll(v)),
+                )
+              : snap.hasError
+                  ? Text('Körpermodell konnte nicht geladen werden: ${snap.error}', style: MW.small)
+                  : const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+        ),
+      ];
     } else if (_isMulti) {
       body = [
         for (final o in q.options) ...[

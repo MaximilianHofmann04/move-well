@@ -26,6 +26,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/sessions/{id}", s.getSession)
 	mux.HandleFunc("POST /api/sessions/{id}/answer", s.answer)
 	mux.HandleFunc("POST /api/sessions/{id}/choose", s.choose)
+	mux.HandleFunc("GET /api/catalog", s.catalog)
 	mux.HandleFunc("POST /api/sessions/{id}/feedback", s.feedback)
 	mux.HandleFunc("POST /api/sessions/{id}/message", s.message)
 	mux.HandleFunc("GET /api/exercises", s.exercises)
@@ -174,6 +175,13 @@ func (s *Server) message(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"reply": reply, "session": v})
+}
+
+// catalog liefert Muskelgruppen, Bereiche und Geräte (03-exercise-schema.md, Abschnitte 5 und 6).
+func (s *Server) catalog(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"muskeln": exercise.Muscles, "bereiche": exercise.Areas, "geraete": exercise.EquipmentList,
+	})
 }
 
 func (s *Server) exercises(w http.ResponseWriter, _ *http.Request) {

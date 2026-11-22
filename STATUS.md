@@ -45,7 +45,7 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 2 | Modus-Frage F0, Vorsorge-Modus mit V1 (R-16, A-18, A-19) | erledigt, Tests grün |
 | 3 | Geräte-Frage F12 und Filter R-07 (c) | erledigt |
 | 5 | Übungsauswahl durch Nutzer:in: Zustand `auswahl`, `POST /sessions/{id}/choose`, A-13, A-17 | erledigt |
-| 4 | Körpermodell F2 (SVG vorne/hinten, Muskel-IDs mit Seite), `GET /api/catalog`, F13 Freitext | offen, **als Nächstes** |
+| 4 | Körpermodell F2 (SVG vorne/hinten, Muskel-IDs mit Seite), `GET /api/catalog`, F13 Freitext | F2 und Katalog erledigt; **F13 als Nächstes** |
 | 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | offen |
 | 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | offen |
 | 8 | Bibliothek auf ca. 100 Übungen: **wartet auf Übungen vom Team** | blockiert |
@@ -56,7 +56,8 @@ Reihenfolge: 4 → 6 → 7 → 9, dann 8 sobald Übungen da sind.
 ### Hinweise für die nächsten Schritte
 
 * **Auswahl (erledigt):** `Evaluate` liefert alle zulässigen Übungen als `Decision.Exercises`. Die Sitzung geht in den Zustand `auswahl`, `Manager.Choose` prüft mit `Engine.CheckChoice`. In den Tests wählt `run(...)` automatisch die ersten bis zu 3 Kandidaten; `answerT01(...)` hört vor der Auswahl auf. App: widgets/exercise_choice.dart. Geräte werden dort noch als IDs angezeigt; Labels kommen mit `GET /api/catalog` in Schritt 4.
-* **Schritt 4:** F2 ist noch die alte Auswahl (nacken/schulter_links/…/anderes) und `rules.areas()` bildet sie auf Bereiche ab. Neu: Liste von Auswahl-IDs wie `nacken_links`, zerlegt mit `exercise.SplitSide`, Filter mit `Exercise.TargetsAny`. `areas()` und A-09 entfallen dann. Danach F13 und optional die Muskel-Vorauswahl durch das Sprachmodell (R-15, T-38).
+* **Körpermodell (erledigt):** SVGs in app/assets/body/ werden von tools/bodygen.py erzeugt (Formen dort ändern, dann `python3 tools/bodygen.py app/assets/body`). Jede Muskelfläche hat ihre Auswahl-ID. Ein Go-Test (internal/exercise) prüft, dass SVG und Katalog zusammenpassen. App: widgets/body_map.dart (Parser, Painter, Treffer per `Path.contains`). F2-Werte: `<muskel>_<seite>`, `<muskel>`, `bereich:<id>`, `ganzkoerper` (05-api.md); aufgelöst mit `exercise.ResolveSelection`.
+* **F13 (als Nächstes):** Freitext nach F2 im Modus „bei Beschwerden“, optional. Prüfung R-10/R-14. Mit Sprachmodell: Übersetzung in Auswahl-IDs, nur gültige IDs, Bestätigung am Körpermodell (R-15, T-37, T-38).
 * Die App rendert `mode` und `confirm` wie `choice`, `equipment` (F12) wie `multi`. V1 zeigt `items` als Warnzeichenliste.
 * F12 ist in allen drei Reihenfolgen die letzte Frage. „Nichts davon“ hat den Wert `nichts` (wie bei F11).
 

@@ -24,7 +24,7 @@ func ip(i int) *int { return &i }
 
 // base entspricht T-01: 30 Jahre, Nacken, Schmerz 3/10, seit 1 Woche, unauffällig.
 func base() Answers {
-	return Answers{F1: Ja, F2: "nacken", F3: ip(3), F4: DauerUnter1W, F5: Nein, F6: Nein, F7: Nein, F8: Nein, F9: Nein, F10: Nein, F11: []string{F11Nichts}}
+	return Answers{F1: Ja, F2: []string{"nacken"}, F3: ip(3), F4: DauerUnter1W, F5: Nein, F6: Nein, F7: Nein, F8: Nein, F9: Nein, F10: Nein, F11: []string{F11Nichts}}
 }
 
 func hasRule(d Decision, r string) bool { return slices.Contains(d.Rules, r) }
@@ -38,7 +38,7 @@ func TestT01_NormalNacken(t *testing.T) {
 
 func TestT02_SchulterRechts(t *testing.T) {
 	a := base()
-	a.F2, a.F3, a.F4 = "schulter_rechts", ip(4), Dauer1bis6W
+	a.F2, a.F3, a.F4 = []string{"schulter_vorne"}, ip(4), Dauer1bis6W
 	d := realEngine(t).Evaluate(a, nil)
 	if !slices.Equal(d.Exercises, []string{"S-01", "S-02"}) {
 		t.Fatalf("T-02: erwartet S-01, S-02, bekommen %+v", d)
@@ -91,7 +91,7 @@ func TestT09_FreitextTaub(t *testing.T) {
 
 func TestT10_SchulterOP(t *testing.T) {
 	a := base()
-	a.F2, a.F9 = "schulter_links", Ja
+	a.F2, a.F9 = []string{"schulter_hinten"}, Ja
 	if d := realEngine(t).Evaluate(a, nil); !hasRule(d, "R-04") || len(d.Exercises) != 0 {
 		t.Fatalf("T-10: %+v", d)
 	}
@@ -144,11 +144,21 @@ func TestF11_SchliesstEinzelneUebungAus(t *testing.T) {
 	}
 }
 
-func TestF2Anderes_R08(t *testing.T) {
+// T-36: Muskeln ohne passende Übung führen zu R-08 (ersetzt A-09).
+func TestT36_MuskelnOhneUebung_R08(t *testing.T) {
 	a := base()
-	a.F2 = "anderes"
+	a.F2 = []string{"wade"}
 	if d := realEngine(t).Evaluate(a, nil); !hasRule(d, "R-08") {
-		t.Fatalf("A-09: %+v", d)
+		t.Fatalf("T-36: %+v", d)
+	}
+}
+
+// R-07 (b): eine Übung passt, wenn mindestens einer ihrer Zielmuskeln gewählt ist.
+func TestR07b_Muskelzuordnung(t *testing.T) {
+	a := base()
+	a.F2 = []string{"brust"}
+	if d := realEngine(t).Evaluate(a, nil); !slices.Equal(d.Exercises, []string{"S-02"}) {
+		t.Fatalf("R-07 (b): nur S-02 hat brust, bekommen %+v", d)
 	}
 }
 
@@ -161,7 +171,7 @@ func TestBlockedExerciseNotProposed(t *testing.T) {
 
 func TestPlaceholdersNeverProposed(t *testing.T) {
 	a := base()
-	a.F2 = "beides"
+	a.F2 = []string{"nacken", "schulter_vorne", "schulter_hinten"}
 	for _, id := range realEngine(t).Evaluate(a, nil).Exercises {
 		if id == "S-03" {
 			t.Fatalf("Platzhalter %s vorgeschlagen", id)
@@ -311,7 +321,7 @@ func modeEngine(t *testing.T) *Engine {
 // R-16: Im Vorsorge-Modus keine Gesundheitsfragen, nur Übungen mit modus vorbeugend.
 func TestR16_VorsorgeNurVorbeugendeUebungen(t *testing.T) {
 	e := modeEngine(t)
-	d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: "nacken"}, nil)
+	d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: []string{"nacken"}}, nil)
 	if d.Kind != KindUebungen || !hasRule(d, "R-16") || !hasRule(d, "R-07") || !slices.Equal(d.Exercises, []string{"V-01", "X-01"}) {
 		t.Fatalf("R-16: %+v", d)
 	}
@@ -323,7 +333,7 @@ func TestR16_VorsorgeNurVorbeugendeUebungen(t *testing.T) {
 
 func TestR16_R10UndR01GeltenWeiter(t *testing.T) {
 	e := modeEngine(t)
-	if d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: "nacken", FreeTexts: []string{"mein Arm ist taub"}}, nil); d.Kind != KindWarnzeichen {
+	if d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: []string{"nacken"}, FreeTexts: []string{"mein Arm ist taub"}}, nil); d.Kind != KindWarnzeichen {
 		t.Fatalf("R-10 im Vorsorge-Modus: %+v", d)
 	}
 	if d := e.Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Nein}, nil); d.Kind != KindEndeAlter {
@@ -332,7 +342,7 @@ func TestR16_R10UndR01GeltenWeiter(t *testing.T) {
 }
 
 func TestR08_Vorsorge(t *testing.T) {
-	d := modeEngine(t).Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: "anderes"}, nil)
+	d := modeEngine(t).Evaluate(Answers{Mode: exercise.ModusVorbeugend, F1: Ja, F2: []string{"wade"}}, nil)
 	if d.Kind != KindKeineUebung || !hasRule(d, "R-08") || len(d.Texts) == 0 || d.Texts[len(d.Texts)-1] != realEngine(t).Cfg.Text("R-08-vorbeugend") {
 		t.Fatalf("R-08 im Vorsorge-Modus: %+v", d)
 	}
@@ -374,7 +384,7 @@ func TestT34_GeraeteFilter(t *testing.T) {
 		{[]string{"theraband", "stuhl"}, []string{"G-00", "G-01", "G-02"}},
 		{[]string{"stuhl"}, []string{"G-00"}},
 	} {
-		for _, a := range []Answers{base(), {Mode: exercise.ModusVorbeugend, F1: Ja, F2: "nacken"}} {
+		for _, a := range []Answers{base(), {Mode: exercise.ModusVorbeugend, F1: Ja, F2: []string{"nacken"}}} {
 			a.F12 = c.f12
 			if d := e.Evaluate(a, nil); !slices.Equal(d.Exercises, c.want) {
 				t.Errorf("T-34 F12=%v modus=%q: erwartet %v, bekommen %v", c.f12, a.Mode, c.want, d.Exercises)

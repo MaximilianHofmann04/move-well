@@ -25,8 +25,10 @@ const (
 // Answers sind die bereits nach R-09 aufgelösten Antworten.
 type Answers struct {
 	// Mode ist F0 nach R-16 bzw. A-19: exercise.ModusVorbeugend oder exercise.ModusBeschwerden (leer = Beschwerden).
-	Mode    string
-	F1, F2  string
+	Mode string
+	F1   string
+	// F2 sind die gewählten Muskelgruppen-IDs ohne Seite (exercise.ResolveSelection).
+	F2      []string
 	F3      *int
 	F4      string
 	F5, F6  string
@@ -183,25 +185,17 @@ func (e *Engine) selection(a Answers, blocked map[string]bool, extra ...string) 
 	return d
 }
 
-func areas(f2 string) map[string]bool {
-	switch f2 {
-	case "nacken":
-		return map[string]bool{"nacken": true}
-	case "schulter_links", "schulter_rechts":
-		return map[string]bool{"schulter": true}
-	case "beides":
-		return map[string]bool{"nacken": true, "schulter": true}
-	}
-	return map[string]bool{} // "anderes" -> A-09
-}
-
 // Eligible prüft R-07 und R-05 für eine einzelne Übung.
 func (e *Engine) Eligible(x exercise.Exercise, a Answers, blocked map[string]bool) bool {
 	// Keine fachliche Freigabe im Uni-Projekt: der Status steuert die Auswahl nicht (03-exercise-schema.md 2a).
 	if x.Platzhalter || blocked[x.ID] {
 		return false
 	}
-	if !x.HasMode(a.mode()) || !areas(a.F2)[x.Bereich] { // R-07 (a), (b)
+	muscles := map[string]bool{}
+	for _, m := range a.F2 {
+		muscles[m] = true
+	}
+	if !x.HasMode(a.mode()) || !x.TargetsAny(muscles) { // R-07 (a), (b)
 		return false
 	}
 	available := map[string]bool{}

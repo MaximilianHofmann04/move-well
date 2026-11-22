@@ -1,6 +1,8 @@
 package exercise
 
 import (
+	"os"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -146,5 +148,68 @@ func TestMuscleSides(t *testing.T) {
 	}
 	if got := MusclesInArea("ruecken_oben"); len(got) != 2 {
 		t.Errorf("MusclesInArea(ruecken_oben) = %v", got)
+	}
+}
+
+func TestResolveSelection(t *testing.T) {
+	cases := []struct {
+		sel      []string
+		vorsorge bool
+		want     []string
+		ok       bool
+	}{
+		{[]string{"nacken_links", "nacken_rechts"}, false, []string{"nacken"}, true},
+		{[]string{"bauch", "schulter_vorne_rechts"}, false, []string{"schulter_vorne", "bauch"}, true}, // Katalogreihenfolge
+		{[]string{"bereich:ruecken_oben"}, false, []string{"oberer_ruecken", "seitlicher_ruecken"}, true},
+		{[]string{SelGanzkoerper}, true, nil, true}, // alle, Länge geprüft unten
+		{[]string{SelGanzkoerper}, false, nil, false},
+		{[]string{}, false, nil, false},
+		{[]string{"nacken"}, false, nil, false},      // seitenpaarig ohne Seite
+		{[]string{"bauch_links"}, false, nil, false}, // mittig mit Seite
+		{[]string{"bereich:mond"}, false, nil, false},
+		{[]string{"nacken_links", "nacken_links"}, false, nil, false},
+	}
+	for _, c := range cases {
+		got, err := ResolveSelection(c.sel, c.vorsorge)
+		if (err == nil) != c.ok {
+			t.Errorf("%v: err=%v, erwartet ok=%v", c.sel, err, c.ok)
+			continue
+		}
+		if c.ok && c.want != nil && strings.Join(got, ",") != strings.Join(c.want, ",") {
+			t.Errorf("%v: %v, erwartet %v", c.sel, got, c.want)
+		}
+	}
+	if all, _ := ResolveSelection([]string{SelGanzkoerper}, true); len(all) != len(Muscles) {
+		t.Errorf("ganzkoerper: %d von %d", len(all), len(Muscles))
+	}
+	opts := SelectionOptions(false)
+	if len(opts) != 39+len(Areas) { // 18 seitenpaarig ×2 + 3 mittig + Bereiche
+		t.Errorf("SelectionOptions: %d", len(opts))
+	}
+	if len(SelectionOptions(true)) != len(opts)+1 {
+		t.Error("Vorsorge: zusätzlich ganzkoerper")
+	}
+}
+
+// Das Körpermodell (app/assets/body) muss genau die Auswahl-IDs des Katalogs enthalten.
+func TestKoerpermodellPasstZumKatalog(t *testing.T) {
+	ids := map[string]bool{}
+	re := regexp.MustCompile(`<path id="([^"]+)"`)
+	for _, f := range []string{"body_front.svg", "body_back.svg"} {
+		b, err := os.ReadFile("../../../app/assets/body/" + f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range re.FindAllStringSubmatch(string(b), -1) {
+			if _, _, ok := SplitSide(m[1]); !ok {
+				t.Errorf("%s: unbekannte Auswahl-ID %q", f, m[1])
+			}
+			ids[m[1]] = true
+		}
+	}
+	for _, o := range SelectionOptions(false) {
+		if !strings.HasPrefix(o.ID, SelBereichPrefix) && !ids[o.ID] {
+			t.Errorf("Auswahl-ID %s fehlt im Körpermodell", o.ID)
+		}
 	}
 }

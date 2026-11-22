@@ -75,8 +75,10 @@ class Exercise {
   final List<String> abbruchregeln;
   final String freigabeStatus;
   final String? voraussetzungen;
+  final List<String> muskeln;
+  final List<String> geraete;
   Exercise(this.id, this.name, this.bereich, this.quelle, this.dosierung, this.schritte,
-      this.abbruchregeln, this.freigabeStatus, this.voraussetzungen);
+      this.abbruchregeln, this.freigabeStatus, this.voraussetzungen, {this.muskeln = const [], this.geraete = const []});
   factory Exercise.fromJson(Map<String, dynamic> j) => Exercise(
         j['id'] as String,
         j['name'] as String,
@@ -89,6 +91,8 @@ class Exercise {
         _strings(j['abbruchregeln']),
         (j['freigabe'] as Map<String, dynamic>?)?['status'] as String? ?? 'entwurf',
         (j['voraussetzungen'] as Map<String, dynamic>?)?['text'] as String?,
+        muskeln: _strings(j['muskeln']),
+        geraete: _strings(j['geraete']),
       );
 }
 
@@ -97,11 +101,14 @@ class SessionView {
   final String? profileId;
   final bool consent;
   final String kiHinweis;
-  final String state; // frage | uebung | schmerz_rueckfrage | ende
+  final String state; // frage | auswahl | uebung | schmerz_rueckfrage | ende
   final Question? question;
   final List<Notice> notices;
   final Decision? decision;
   final Exercise? exercise;
+  /// Zulässige Übungen im Zustand „auswahl“ (R-07) und Höchstzahl der Auswahl.
+  final List<Exercise> candidates;
+  final int choiceMax;
   final int? progressCurrent;
   final int? progressTotal;
   final List<String> endRules;
@@ -118,6 +125,8 @@ class SessionView {
     this.notices = const [],
     this.decision,
     this.exercise,
+    this.candidates = const [],
+    this.choiceMax = 3,
     this.progressCurrent,
     this.progressTotal,
     this.endRules = const [],
@@ -139,6 +148,8 @@ class SessionView {
       notices: _list(j['notices'], Notice.fromJson),
       decision: j['decision'] == null ? null : Decision.fromJson(j['decision']),
       exercise: j['exercise'] == null ? null : Exercise.fromJson(j['exercise']),
+      candidates: _list(j['candidates'], Exercise.fromJson),
+      choiceMax: (j['choice_max'] as num?)?.toInt() ?? 3,
       progressCurrent: (p?['current'] as num?)?.toInt(),
       progressTotal: (p?['total'] as num?)?.toInt(),
       endRules: _strings(j['end_rules']),

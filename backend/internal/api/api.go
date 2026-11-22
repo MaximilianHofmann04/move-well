@@ -25,6 +25,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions", s.startSession)
 	mux.HandleFunc("GET /api/sessions/{id}", s.getSession)
 	mux.HandleFunc("POST /api/sessions/{id}/answer", s.answer)
+	mux.HandleFunc("POST /api/sessions/{id}/choose", s.choose)
 	mux.HandleFunc("POST /api/sessions/{id}/feedback", s.feedback)
 	mux.HandleFunc("POST /api/sessions/{id}/message", s.message)
 	mux.HandleFunc("GET /api/exercises", s.exercises)
@@ -117,6 +118,22 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := s.M.Answer(r.Context(), r.PathValue("id"), req.QuestionID, req.Value)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) choose(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ExerciseIDs []string `json:"exercise_ids"`
+	}
+	if err := decode(r, &req); err != nil {
+		writeErr(w, err)
+		return
+	}
+	v, err := s.M.Choose(r.Context(), r.PathValue("id"), req.ExerciseIDs)
 	if err != nil {
 		writeErr(w, err)
 		return

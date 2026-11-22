@@ -52,7 +52,7 @@ CHANGED: Neuer Abschnitt. Vorläufige REST-API des MVP. Alle Antworten sind JSON
 | GET /api/exercises | Übungsbibliothek lesen (nur lesend) |
 | GET /api/catalog | CHANGED (2026-11-22): Muskelgruppen- und Gerätekatalog (03-exercise-schema.md, Abschnitte 5 und 6) für Körpermodell und F12 |
 
-CHANGED (2026-11-22): Die Sitzungsansicht erhält die Felder `mode` (vorbeugend/beschwerden), im Zustand `auswahl` die Liste `candidates` (zulässige Übungen nach R-07) und einen Hinweis nach A-13. Das Feld `erklaerung` entfällt. Neue Fragetypen: `mode`, `confirm` (V1), `bodymap` (F2), `equipment` (F12, Mehrfachauswahl), `text` (F13).
+CHANGED (2026-11-22): Die Sitzungsansicht erhält die Felder `mode` (vorbeugend/beschwerden), im Zustand `auswahl` die Liste `candidates` (zulässige Übungen nach R-07), `choice_max` (Höchstzahl, Schwelle `max_uebungen`) und einen Hinweis nach A-13. Die Reihenfolge in `exercise_ids` ist die Reihenfolge der Übungen. Im Profil steht unter `exercises` die eigene Auswahl. Das Feld `erklaerung` entfällt. Neue Fragetypen: `mode`, `confirm` (V1), `bodymap` (F2), `equipment` (F12, Mehrfachauswahl), `text` (F13).
 
 CHANGED (2026-11-22): Bewegungsrückmeldung und Spracheingabe laufen nur in der App. Das Backend erhält keine Kamerabilder, keine Haltungsdaten und keine Audiodaten.
 | GET /api/profiles/{id} | Einsicht in gespeicherte Daten |

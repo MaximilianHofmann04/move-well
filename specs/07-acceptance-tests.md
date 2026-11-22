@@ -60,7 +60,7 @@ CHANGED (2026-11-22): Neue Tests. Bis das Team Übungen liefert, laufen T-29, T-
 | T-40 | Übungsbibliothek laden | Nur bekannte Muskel- und Geräte-IDs, jede Übung hat mindestens einen Muskel, `video.status` ist gesetzt |
 
 - TODO: T-29, T-34, T-35 mit echten Übungen wiederholen, sobald das Team sie liefert.
-- CHANGED (2026-11-22): Umgesetzt sind T-29 ohne Auswahl, T-30, T-31, T-39 (backend/internal/session), R-16 und T-34 mit synthetischer Bibliothek (backend/internal/rules). Die Auswahl kommt mit Schritt 5 dazu.
+- CHANGED (2026-11-22): Umgesetzt sind T-29 ohne Auswahl, T-30, T-31, T-39 (backend/internal/session), R-16 und T-34 mit synthetischer Bibliothek (backend/internal/rules). CHANGED (2026-11-22): Die Auswahl ist umgesetzt: T-01 bis T-03 mit Auswahl, T-32, T-33 (auch über HTTP), T-35, A-17 (backend/internal/session, backend/internal/rules, backend/internal/api). Die übrigen Ablauftests wählen automatisch die ersten bis zu 3 Kandidaten (Hilfsfunktion `run`).
 
 ### RAG-Tests (CHANGED)
 

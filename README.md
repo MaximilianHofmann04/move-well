@@ -40,7 +40,7 @@ Ohne Docker läuft das Backend auch ohne MONGODB_URI. Profile liegen dann im Arb
 
 ## Demo-Szenarien
 
-* **Normalfall (T-01):** Nacken, Schmerz 3, unter 1 Woche, sonst alles „Nein“, F11 „Nichts davon“. Die App schlägt N-01, N-02 und N-03 vor.
+* **Normalfall (T-01):** Nacken, Schmerz 3, unter 1 Woche, sonst alles „Nein“, F11 „Nichts davon“. Die App bietet N-01, N-02 und N-03 zur Auswahl an. Du wählst 1 bis 3 davon in deiner Reihenfolge.
 * **Warnzeichen (T-06):** Bei F6 „Ja“ wählen. Es gibt keine Übung, dafür einen Notruf-Hinweis.
 * **Freitext (T-09):** Im Chat „mein Arm ist taub“ eingeben. Das Regelwerk erkennt R-10.
 * **Medikamente (T-17):** Im Chat fragen „Wie viel Ibuprofen?“. Es kommt die Standardantwort nach R-14.

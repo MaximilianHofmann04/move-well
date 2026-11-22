@@ -3,6 +3,7 @@ import 'package:app/api/models.dart';
 import 'package:app/api/profile_storage.dart';
 import 'package:app/main.dart';
 import 'package:app/theme.dart';
+import 'package:app/widgets/exercise_choice.dart';
 import 'package:app/widgets/question_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,9 +45,20 @@ class FakeApi implements ApiClient {
           decision: Decision('warnzeichen', ['R-02'], ['Bitte suche umgehend ärztliche Hilfe.'], true, []));
     }
     return SessionView(
-        sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'uebung', progressCurrent: 1, progressTotal: 2,
-        exercise: Exercise('N-01', 'Sanftes Kopfnicken im Sitzen', 'nacken', 'TODO Team', 'TODO Team',
-            [ExerciseStep(1, 'TODO Team')], ['Schwindel'], 'entwurf', 'Schmerz ≤ 6/10'));
+        sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'auswahl', choiceMax: 3,
+        decision: Decision('uebungen', ['R-07'], ['Diese Übungen passen zu deinen Angaben.'], false, ['N-01', 'N-02']),
+        candidates: [_n01, Exercise('N-02', 'Seitneigung mit Dehnung', 'nacken', '', '', [], [], 'entwurf', null, geraete: ['theraband'])]);
+  }
+
+  static final _n01 = Exercise('N-01', 'Sanftes Kopfnicken im Sitzen', 'nacken', 'TODO Team', 'TODO Team',
+      [ExerciseStep(1, 'TODO Team')], ['Schwindel'], 'entwurf', 'Schmerz ≤ 6/10');
+
+  @override
+  Future<SessionView> choose(String sessionId, List<String> exerciseIds) async {
+    calls.add('choose:${exerciseIds.join(',')}');
+    return SessionView(
+        sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'uebung', progressCurrent: 1, progressTotal: exerciseIds.length,
+        exercise: _n01);
   }
 
   @override
@@ -130,6 +142,9 @@ void main() {
     final api = FakeApi();
     await pump(t, api);
     await startAdult(t);
+    await tapKey(t, 'choice_N-01');
+    await tapKey(t, 'choice_submit');
+    expect(api.calls, contains('choose:N-01'));
     expect(find.text('Sanftes Kopfnicken im Sitzen'), findsOneWidget);
     expect(find.text('Uni-Prototyp, nicht fachlich geprüft'), findsOneWidget);
     expect(find.text('Schritt 1 von 1'), findsOneWidget);
@@ -190,6 +205,32 @@ void main() {
     expect(answer, ['nichts']);
   });
 
+  testWidgets('Übungsauswahl (R-07): Reihenfolge des Antippens, Geräte sichtbar, Knopf erst nach Wahl', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    await startAdult(t);
+    expect(find.text('Wähle deine Übungen'), findsOneWidget);
+    expect(find.textContaining('Geräte: theraband'), findsOneWidget);
+    expect(t.widget<TextButton>(find.descendant(of: find.byKey(const Key('choice_submit')), matching: find.byType(TextButton))).onPressed, isNull);
+    await tapKey(t, 'choice_N-02');
+    await tapKey(t, 'choice_N-01');
+    await tapKey(t, 'choice_submit');
+    expect(api.calls, contains('choose:N-02,N-01'));
+  });
+
+  testWidgets('Übungsauswahl begrenzt auf choice_max', (t) async {
+    Object? chosen;
+    final c = [for (final id in ['A', 'B', 'C']) Exercise(id, 'Übung $id', 'nacken', '', '', [], [], 'entwurf', null)];
+    await t.pumpWidget(MaterialApp(theme: MW.theme(), home: Scaffold(body: SingleChildScrollView(
+        child: ExerciseChoice(candidates: c, max: 2, onChoose: (ids) => chosen = ids)))));
+    for (final id in ['A', 'B', 'C']) {
+      await t.tap(find.byKey(Key('choice_$id')));
+      await t.pump();
+    }
+    await t.tap(find.byKey(const Key('choice_submit')));
+    expect(chosen, ['A', 'B']);
+  });
+
   testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {
     await pump(t, FakeApi());
     expect(find.text('Wissen'), findsNothing);
@@ -218,6 +259,11 @@ void main() {
       final api = FakeApi()..warn = warn;
       await pump(t, api, null, const Size(360, 740));
       await startAdult(t);
+      if (!warn) {
+        expect(t.takeException(), isNull); // Auswahl-Screen auf 360 px
+        await tapKey(t, 'choice_N-01');
+        await tapKey(t, 'choice_submit');
+      }
       expect(find.byKey(Key(warn ? 'restart' : 'next_step'), skipOffstage: false), findsOneWidget);
       if (!warn) {
         await tapKey(t, 'next_step');

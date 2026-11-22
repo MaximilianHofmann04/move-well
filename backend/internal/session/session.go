@@ -24,6 +24,7 @@ type State string
 
 const (
 	StateFrage             State = "frage"
+	StateAuswahl           State = "auswahl" // R-07: Nutzer:in wählt aus den zulässigen Übungen
 	StateUebung            State = "uebung"
 	StateSchmerzRueckfrage State = "schmerz_rueckfrage"
 	StateEnde              State = "ende"
@@ -62,6 +63,7 @@ type Session struct {
 
 	decision *rules.Decision
 	plan     []string
+	chosen   []string // eigene Auswahl nach R-07
 	pos      int
 	done     map[string]bool
 	blocked  map[string]bool
@@ -84,7 +86,10 @@ type View struct {
 	Notices   []Notice           `json:"notices"`
 	Decision  *rules.Decision    `json:"decision,omitempty"`
 	Exercise  *exercise.Exercise `json:"exercise,omitempty"`
-	Progress  *Progress          `json:"progress,omitempty"`
+	// Candidates sind im Zustand „auswahl“ alle zulässigen Übungen (R-07), ChoiceMax die Höchstzahl.
+	Candidates []exercise.Exercise `json:"candidates,omitempty"`
+	ChoiceMax  int                 `json:"choice_max,omitempty"`
+	Progress   *Progress           `json:"progress,omitempty"`
 	// QuestionProgress zeigt „Frage x von y“ im Frontend.
 	QuestionProgress *Progress `json:"question_progress,omitempty"`
 	EndRules         []string  `json:"end_rules,omitempty"`
@@ -205,6 +210,14 @@ func (m *Manager) view(ctx context.Context, s *Session) View {
 	}
 	if s.state == StateFrage {
 		v.QuestionProgress = &Progress{Current: s.idx + 1, Total: len(s.order)}
+	}
+	if s.state == StateAuswahl && s.decision != nil {
+		for _, id := range s.decision.Exercises {
+			if ex, ok := m.Engine.Lib.Get(id); ok {
+				v.Candidates = append(v.Candidates, ex)
+			}
+		}
+		v.ChoiceMax = m.Engine.Cfg.Schwellen.MaxUebungen
 	}
 	if s.state == StateUebung && s.pos < len(s.plan) {
 		if ex, ok := m.Engine.Lib.Get(s.plan[s.pos]); ok {
@@ -442,10 +455,34 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 		return nil
 	}
 	s.decision = &d
-	s.plan = slices.Clone(d.Exercises)
+	s.state = StateAuswahl
+	if len(d.Exercises) == 1 { // A-13
+		s.notices = append(s.notices, Notice{Rule: "R-07", Text: m.Engine.Cfg.Text("A-13")})
+	}
+	return nil
+}
+
+// Choose übernimmt die eigene Auswahl (R-07). Das Regelwerk prüft, dass nur zulässige Übungen gewählt sind.
+func (m *Manager) Choose(ctx context.Context, id string, ids []string) (View, error) {
+	s, err := m.get(id)
+	if err != nil {
+		return View{}, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.touched = m.Now()
+	if s.state != StateAuswahl || s.decision == nil {
+		return View{}, bad("im zustand %s ist keine auswahl möglich", s.state)
+	}
+	if err := m.Engine.CheckChoice(s.decision.Exercises, ids); err != nil {
+		return View{}, bad("%v", err)
+	}
+	s.notices = nil
+	s.chosen = slices.Clone(ids)
+	s.plan = slices.Clone(ids)
 	s.pos = 0
 	s.state = StateUebung
-	return nil
+	return m.view(ctx, s), nil
 }
 
 func (m *Manager) Feedback(ctx context.Context, id, exID string, in rules.FeedbackInput) (View, error) {
@@ -524,7 +561,11 @@ func (m *Manager) answerPainAfterR11(ctx context.Context, s *Session, raw json.R
 func (m *Manager) alternativeAfterR11(ctx context.Context, s *Session) {
 	aborted := s.plan[s.pos]
 	if !s.afterR11 {
-		if alt, ok := m.Engine.Alternative(s.answers, aborted, s.done, s.blocked); ok { // A-07
+		chosen := map[string]bool{}
+		for _, c := range s.chosen {
+			chosen[c] = true
+		}
+		if alt, ok := m.Engine.Alternative(s.answers, aborted, s.done, s.blocked, chosen); ok { // A-07, A-17
 			s.plan, s.pos, s.afterR11, s.state = []string{alt}, 0, true, StateUebung
 			s.notices = append(s.notices, Notice{Rule: "R-11", Text: "Du kannst noch eine Alternative versuchen."})
 			return
@@ -597,7 +638,7 @@ func (m *Manager) end(ctx context.Context, s *Session, rule string) {
 	rec := store.SessionRecord{SessionID: s.ID, StartedAt: s.StartedAt, EndedAt: m.Now(), Answers: s.raw, Feedback: s.feedback}
 	if s.decision != nil {
 		rec.Rules = append(rec.Rules, s.decision.Rules...)
-		rec.Exercises = s.decision.Exercises
+		rec.Exercises = s.chosen // eigene Auswahl; die Kandidaten ergeben sich aus den Regeln
 	}
 	rec.Rules = append(rec.Rules, s.endRules...)
 	p.Sessions = append(p.Sessions, rec)

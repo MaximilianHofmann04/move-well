@@ -57,8 +57,17 @@ func TestHTTPFlowMitEinwilligungUndLoeschung(t *testing.T) {
 			t.Fatalf("%v: %d", a[0], code)
 		}
 	}
-	if v.State != session.StateUebung || v.Exercise.ID != "S-01" {
+	if v.State != session.StateAuswahl || len(v.Candidates) != 2 || v.Candidates[0].ID != "S-01" {
 		t.Fatalf("T-02 über HTTP: %+v", v)
+	}
+	// T-32, T-33 über HTTP
+	for _, ids := range [][]string{{"N-01"}, {}} {
+		if code := call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/choose", map[string]any{"exercise_ids": ids}, nil); code != 400 {
+			t.Fatalf("choose %v: %d, erwartet 400", ids, code)
+		}
+	}
+	if code := call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/choose", map[string]any{"exercise_ids": []string{"S-01", "S-02"}}, &v); code != 200 || v.Exercise.ID != "S-01" {
+		t.Fatalf("choose: %d %+v", code, v)
 	}
 	call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/feedback", map[string]any{"exercise_id": "S-01", "rating": "angenehm"}, &v)
 	call(t, "POST", srv.URL+"/api/sessions/"+v.SessionID+"/feedback", map[string]any{"exercise_id": "S-02", "rating": "angenehm"}, &v)

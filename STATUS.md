@@ -44,18 +44,18 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 1 | Übungsschema (`muskeln`, `geraete`, `modus`, `video`, `bewegungskriterien`), Kataloge, RAG entfernt | erledigt (Commit c8e67f8) |
 | 2 | Modus-Frage F0, Vorsorge-Modus mit V1 (R-16, A-18, A-19) | erledigt, Tests grün |
 | 3 | Geräte-Frage F12 und Filter R-07 (c) | erledigt |
-| 5 | Übungsauswahl durch Nutzer:in: Zustand `auswahl`, `POST /sessions/{id}/choose`, A-13 | offen, **als Nächstes** |
-| 4 | Körpermodell F2 (SVG vorne/hinten, Muskel-IDs mit Seite), `GET /api/catalog`, F13 Freitext | offen |
+| 5 | Übungsauswahl durch Nutzer:in: Zustand `auswahl`, `POST /sessions/{id}/choose`, A-13, A-17 | erledigt |
+| 4 | Körpermodell F2 (SVG vorne/hinten, Muskel-IDs mit Seite), `GET /api/catalog`, F13 Freitext | offen, **als Nächstes** |
 | 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | offen |
 | 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | offen |
 | 8 | Bibliothek auf ca. 100 Übungen: **wartet auf Übungen vom Team** | blockiert |
 | 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | offen |
 
-Reihenfolge: 5 → 4 → 6 → 7 → 9, dann 8 sobald Übungen da sind.
+Reihenfolge: 4 → 6 → 7 → 9, dann 8 sobald Übungen da sind.
 
 ### Hinweise für die nächsten Schritte
 
-* **Schritt 5:** Heute plant `Evaluate` die ersten 3 Übungen automatisch (`s.plan`). Neu: Zustand `auswahl` mit `candidates` (alle zulässigen, nach Priorität), Nutzer:in wählt 1–3, Backend prüft. Tests T-01/T-02/T-03 und alle `run(...)`-Tests in session_test.go müssen dann einen `choose`-Schritt bekommen. T-32, T-33, T-35.
+* **Auswahl (erledigt):** `Evaluate` liefert alle zulässigen Übungen als `Decision.Exercises`. Die Sitzung geht in den Zustand `auswahl`, `Manager.Choose` prüft mit `Engine.CheckChoice`. In den Tests wählt `run(...)` automatisch die ersten bis zu 3 Kandidaten; `answerT01(...)` hört vor der Auswahl auf. App: widgets/exercise_choice.dart. Geräte werden dort noch als IDs angezeigt; Labels kommen mit `GET /api/catalog` in Schritt 4.
 * **Schritt 4:** F2 ist noch die alte Auswahl (nacken/schulter_links/…/anderes) und `rules.areas()` bildet sie auf Bereiche ab. Neu: Liste von Auswahl-IDs wie `nacken_links`, zerlegt mit `exercise.SplitSide`, Filter mit `Exercise.TargetsAny`. `areas()` und A-09 entfallen dann. Danach F13 und optional die Muskel-Vorauswahl durch das Sprachmodell (R-15, T-38).
 * Die App rendert `mode` und `confirm` wie `choice`, `equipment` (F12) wie `multi`. V1 zeigt `items` als Warnzeichenliste.
 * F12 ist in allen drei Reihenfolgen die letzte Frage. „Nichts davon“ hat den Wert `nichts` (wie bei F11).

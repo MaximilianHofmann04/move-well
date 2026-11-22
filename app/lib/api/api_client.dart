@@ -16,6 +16,7 @@ class ApiException implements Exception {
 abstract class ApiClient {
   Future<SessionView> startSession({required bool consent, String? profileId});
   Future<SessionView> answer(String sessionId, String questionId, Object value);
+  Future<SessionView> choose(String sessionId, List<String> exerciseIds);
   Future<SessionView> feedback(String sessionId, String exerciseId, String rating, {bool newSymptoms = false});
   Future<(Reply, SessionView)> message(String sessionId, String text);
   Future<Map<String, dynamic>?> profile(String profileId);
@@ -68,6 +69,10 @@ class HttpApiClient implements ApiClient {
   @override
   Future<SessionView> answer(String sessionId, String questionId, Object value) async => SessionView.fromJson(
       await _send('POST', '/api/sessions/$sessionId/answer', {'question_id': questionId, 'value': value}));
+
+  @override
+  Future<SessionView> choose(String sessionId, List<String> exerciseIds) async =>
+      SessionView.fromJson(await _send('POST', '/api/sessions/$sessionId/choose', {'exercise_ids': exerciseIds}));
 
   @override
   Future<SessionView> feedback(String sessionId, String exerciseId, String rating, {bool newSymptoms = false}) async =>

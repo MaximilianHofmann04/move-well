@@ -45,6 +45,7 @@
     "ende": "Danke fürs Mitmachen. Wenn deine Beschwerden fortbestehen, lass sie bitte ärztlich abklären.",
     "R-16": "Du trainierst vorbeugend, deshalb frage ich keine Gesundheitsangaben ab. Brich jede Übung sofort ab, wenn Beschwerden auftreten. (Entwurf, TODO Team)",
     "R-11-vorbeugend": "Die Übung wurde beendet und für diese Sitzung gesperrt.",
+    "A-13": "Zu deinen Angaben passt nur eine Übung aus der Bibliothek.",
     "R-08-vorbeugend": "Für deine Auswahl gibt es noch keine passende Übung. Wähle andere Bereiche aus.",
     "freitext": "Ich kann freie Fragen nicht beantworten. Bitte nutze die Auswahl."
   },

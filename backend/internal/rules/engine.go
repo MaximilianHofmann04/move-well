@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -172,9 +174,7 @@ func (e *Engine) selection(a Answers, blocked map[string]bool, extra ...string) 
 		}
 		return d
 	}
-	if len(sel) > e.Cfg.Schwellen.MaxUebungen {
-		sel = sel[:e.Cfg.Schwellen.MaxUebungen]
-	}
+	// R-07: alle zulässigen Übungen als Kandidaten; die Nutzer:in wählt höchstens MaxUebungen aus (CheckChoice).
 	rules := append([]string{"R-07"}, extra...)
 	d := e.decision(KindUebungen, false, rules...)
 	for _, x := range sel {
@@ -271,18 +271,44 @@ func notHeavier(cand, aborted exercise.Exercise) bool {
 	return *cand.Prioritaet <= *aborted.Prioritaet
 }
 
+// CheckChoice prüft die eigene Auswahl nach R-07: 1 bis MaxUebungen verschiedene IDs, alle aus candidates.
+func (e *Engine) CheckChoice(candidates, ids []string) error {
+	if len(ids) == 0 || len(ids) > e.Cfg.Schwellen.MaxUebungen {
+		return fmt.Errorf("bitte 1 bis %d übungen wählen", e.Cfg.Schwellen.MaxUebungen)
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			return fmt.Errorf("übung %s doppelt gewählt", id)
+		}
+		seen[id] = true
+		if !slices.Contains(candidates, id) {
+			return fmt.Errorf("übung %s ist nicht zulässig", id)
+		}
+	}
+	return nil
+}
+
 // Alternative liefert nach R-11 höchstens eine Alternative (A-07).
-func (e *Engine) Alternative(a Answers, aborted string, done, blocked map[string]bool) (string, bool) {
+// Nach A-17 kommen nicht gewählte Übungen (chosen) zuerst.
+func (e *Engine) Alternative(a Answers, aborted string, done, blocked, chosen map[string]bool) (string, bool) {
 	ab, ok := e.Lib.Get(aborted)
 	if !ok {
 		return "", false
 	}
+	var fallback string
 	for _, x := range e.Select(a, blocked) {
-		if x.ID != aborted && !done[x.ID] && notHeavier(x, ab) {
+		if x.ID == aborted || done[x.ID] || !notHeavier(x, ab) {
+			continue
+		}
+		if !chosen[x.ID] {
 			return x.ID, true
 		}
+		if fallback == "" {
+			fallback = x.ID
+		}
 	}
-	return "", false
+	return fallback, fallback != ""
 }
 
 // Feedbackwerte (specs/02-dialog.md, Schritt 6).

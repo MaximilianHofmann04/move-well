@@ -7,6 +7,7 @@ import '../api/profile_storage.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/exercise_card.dart';
+import '../widgets/exercise_choice.dart';
 import '../widgets/question_card.dart';
 
 /// Kurztexte für die Regel-Annotationen (specs/01-rules.md).
@@ -17,7 +18,7 @@ const ruleShort = {
   'R-04': 'OP, Verletzung oder Vorerkrankung: keine Übungen',
   'R-05': 'Dauer über 6 Wochen: nur gekennzeichnete Übungen',
   'R-06': 'Ärztliche Vorgabe: keine Übungen',
-  'R-07': 'nur freigegebene Übungen, max. 3 pro Sitzung',
+  'R-07': 'nur zulässige Übungen, eigene Auswahl, max. 3',
   'R-08': 'keine passende Übung: Abklärung',
   'R-09': 'unklare Angabe: sichere Annahme',
   'R-10': 'Warnzeichen im Freitext',
@@ -120,6 +121,11 @@ class _SessionScreenState extends State<SessionScreen> {
         setState(() => _view = v);
       });
 
+  Future<void> _choose(List<String> ids) => _run(() async {
+        final v = await widget.api.choose(_view!.sessionId, ids);
+        setState(() => _view = v);
+      });
+
   Future<void> _feedback(String rating, bool newSymptoms) => _run(() async {
         final v = await widget.api.feedback(_view!.sessionId, _view!.exercise!.id, rating, newSymptoms: newSymptoms);
         setState(() => _view = v);
@@ -218,6 +224,16 @@ class _SessionScreenState extends State<SessionScreen> {
       }
       out.add(QuestionCard(question: q, onAnswer: _answer, busy: _busy));
       rules.addAll(questionRules[q.id] ?? []);
+    }
+    if (v.state == 'auswahl') {
+      out.add(ExerciseChoice(
+        key: ValueKey('choice_${v.sessionId}'),
+        candidates: v.candidates,
+        max: v.choiceMax,
+        busy: _busy,
+        onChoose: _choose,
+      ));
+      rules.addAll([...?v.decision?.rules]);
     }
     if (v.state == 'uebung' && v.exercise != null) {
       out.add(ExerciseCard(

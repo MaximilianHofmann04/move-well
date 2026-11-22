@@ -40,7 +40,32 @@ var t01Answers = []struct {
 	{"F2", "nacken"}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}},
 }
 
+// run beantwortet T-01 (mit overrides) und wählt im Zustand „auswahl“ die ersten Kandidaten (wie bisher max. 3).
 func run(t *testing.T, m *Manager, id string, overrides map[string]any) View {
+	t.Helper()
+	return chooseFirst(t, m, answerT01(t, m, id, overrides))
+}
+
+// chooseFirst wählt die ersten bis zu 3 Kandidaten, falls die Sitzung im Zustand „auswahl“ ist.
+func chooseFirst(t *testing.T, m *Manager, v View) View {
+	t.Helper()
+	if v.State != StateAuswahl {
+		return v
+	}
+	var ids []string
+	for i, c := range v.Candidates {
+		if i < 3 {
+			ids = append(ids, c.ID)
+		}
+	}
+	v, err := m.Choose(ctx, v.SessionID, ids)
+	if err != nil {
+		t.Fatalf("choose %v: %v", ids, err)
+	}
+	return v
+}
+
+func answerT01(t *testing.T, m *Manager, id string, overrides map[string]any) View {
 	t.Helper()
 	var v View
 	var err error
@@ -350,7 +375,7 @@ func TestT29_VorsorgeOhneGesundheitsfragen(t *testing.T) {
 		t.Fatalf("T-29 nach V1 direkt F2 (Zielmuskeln): %+v", v)
 	}
 	v = answerAll(t, m, id, vorsorge[3:])
-	if v.State != StateUebung || v.Decision == nil || !slices.Contains(v.Decision.Rules, "R-16") {
+	if v.State != StateAuswahl || len(v.Candidates) < 2 || v.Decision == nil || !slices.Contains(v.Decision.Rules, "R-16") {
 		t.Fatalf("T-29: %+v", v)
 	}
 	for _, x := range v.Decision.Exercises {
@@ -385,7 +410,7 @@ func TestT30_V1NichtBestaetigtWechseltModus(t *testing.T) {
 	// Danach läuft der volle Dialog wie T-01.
 	v = answerAll(t, m, id, [][2]any{{"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", "nacken"}, {"F3", 3},
 		{"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
-	if v.State != StateUebung || slices.Contains(v.Decision.Rules, "R-16") {
+	if v.State != StateAuswahl || slices.Contains(v.Decision.Rules, "R-16") {
 		t.Fatalf("T-30 Beschwerden-Dialog: %+v", v)
 	}
 }
@@ -406,7 +431,7 @@ func TestT39_VorsorgeFeedback(t *testing.T) {
 	m, _ := newManager(t)
 	// „Schmerz“ → R-12
 	id := start(t, m, false, "").SessionID
-	v := answerAll(t, m, id, vorsorge)
+	v := chooseFirst(t, m, answerAll(t, m, id, vorsorge))
 	first := v.Exercise.ID
 	v, err := m.Feedback(ctx, id, first, rules.FeedbackInput{Rating: rules.FeedbackSchmerz})
 	if err != nil || v.State != StateEnde || !slices.Contains(v.EndRules, "R-12") {
@@ -414,14 +439,14 @@ func TestT39_VorsorgeFeedback(t *testing.T) {
 	}
 	// A-18: Schmerzanstieg von 0 auf 2 → R-12, auch bei „angenehm“
 	id = start(t, m, false, "").SessionID
-	v = answerAll(t, m, id, vorsorge)
+	v = chooseFirst(t, m, answerAll(t, m, id, vorsorge))
 	p := 2
 	if v, _ = m.Feedback(ctx, id, v.Exercise.ID, rules.FeedbackInput{Rating: rules.FeedbackAngenehm, Pain: &p}); !slices.Contains(v.EndRules, "R-12") {
 		t.Fatalf("A-18: %+v", v)
 	}
 	// A-18: „unangenehm“ → keine Rückfrage, direkt Alternative (A-07)
 	id = start(t, m, false, "").SessionID
-	v = answerAll(t, m, id, vorsorge)
+	v = chooseFirst(t, m, answerAll(t, m, id, vorsorge))
 	v, _ = m.Feedback(ctx, id, first, rules.FeedbackInput{Rating: rules.FeedbackUnangenehm})
 	if v.State != StateUebung || v.Exercise == nil || v.Exercise.ID == first || v.Progress.Total != 1 {
 		t.Fatalf("A-18 unangenehm: %+v", v)
@@ -441,7 +466,78 @@ func TestF12Validierung(t *testing.T) {
 			t.Errorf("F12 %v muss abgelehnt werden", bad)
 		}
 	}
-	if v, err := m.Answer(ctx, id, "F12", js([]string{"theraband", "stuhl"})); err != nil || v.State != StateUebung {
+	if v, err := m.Answer(ctx, id, "F12", js([]string{"theraband", "stuhl"})); err != nil || v.State != StateAuswahl {
 		t.Fatalf("F12 gültig: %+v %v", v, err)
+	}
+}
+
+// T-01 (neu): Auswahl aus mindestens 2 zulässigen Übungen, die Nutzer:in bestimmt Auswahl und Reihenfolge.
+func TestT01_AuswahlDurchNutzerin(t *testing.T) {
+	m, _ := newManager(t)
+	v := answerT01(t, m, start(t, m, false, "").SessionID, nil)
+	if v.State != StateAuswahl || v.Exercise != nil || v.ChoiceMax != 3 || len(v.Candidates) < 2 {
+		t.Fatalf("T-01 Auswahl: %+v", v)
+	}
+	var ids []string
+	for _, c := range v.Candidates {
+		ids = append(ids, c.ID)
+	}
+	if !slices.Equal(ids, []string{"N-01", "N-02", "N-03"}) {
+		t.Fatalf("T-01 Kandidaten: %v", ids)
+	}
+	if _, err := m.Feedback(ctx, v.SessionID, "N-01", rules.FeedbackInput{Rating: rules.FeedbackAngenehm}); err == nil {
+		t.Fatal("vor der Auswahl ist keine Übung aktiv")
+	}
+	v, err := m.Choose(ctx, v.SessionID, []string{"N-03", "N-01"})
+	if err != nil || v.State != StateUebung || v.Exercise.ID != "N-03" || v.Progress.Total != 2 {
+		t.Fatalf("T-01 eigene Reihenfolge: %+v %v", v, err)
+	}
+	v, _ = m.Feedback(ctx, v.SessionID, "N-03", rules.FeedbackInput{Rating: rules.FeedbackAngenehm})
+	if v.Exercise == nil || v.Exercise.ID != "N-01" {
+		t.Fatalf("T-03 nächste gewählte Übung: %+v", v)
+	}
+	if _, err := m.Choose(ctx, v.SessionID, []string{"N-02"}); !errors.Is(err, ErrBadRequest) {
+		t.Fatal("Auswahl nur im Zustand auswahl")
+	}
+}
+
+// T-32, T-33: ungültige Auswahl wird abgelehnt, Zustand bleibt „auswahl“.
+func TestT32_T33_UngueltigeAuswahl(t *testing.T) {
+	m, _ := newManager(t)
+	id := answerT01(t, m, start(t, m, false, "").SessionID, nil).SessionID
+	for _, ids := range [][]string{{"S-01"}, {"N-01", "N-01"}, {}, {"N-01", "N-02", "N-03", "S-01"}} {
+		if _, err := m.Choose(ctx, id, ids); !errors.Is(err, ErrBadRequest) {
+			t.Errorf("Auswahl %v muss abgelehnt werden: %v", ids, err)
+		}
+	}
+	if v, _ := m.Get(ctx, id); v.State != StateAuswahl {
+		t.Fatalf("Zustand muss auswahl bleiben: %+v", v)
+	}
+}
+
+// T-35 (A-13): genau eine zulässige Übung wird mit Hinweis angeboten.
+func TestT35_NurEineUebung(t *testing.T) {
+	cfg, err := rules.LoadConfig("../../../data/rules/config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ms := 6
+	lib, err := exercise.NewLibrary([]exercise.Exercise{{ID: "N-01", Name: "Test", Bereich: "nacken", Muskeln: []string{"nacken"},
+		Modus: exercise.Modes, Video: exercise.Video{Status: exercise.VideoPlatzhalter},
+		Voraussetzungen: exercise.Voraussetzungen{MaxSchmerz: &ms}, Freigabe: exercise.Freigabe{Status: exercise.StatusEntwurf}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(rules.New(cfg, lib), store.NewMemoryProfiles())
+	v := answerT01(t, m, start(t, m, false, "").SessionID, nil)
+	if v.State != StateAuswahl || len(v.Candidates) != 1 {
+		t.Fatalf("T-35: %+v", v)
+	}
+	found := false
+	for _, n := range v.Notices {
+		found = found || n.Text == cfg.Text("A-13")
+	}
+	if !found {
+		t.Fatalf("T-35: Hinweis A-13 fehlt: %+v", v.Notices)
 	}
 }

@@ -32,7 +32,7 @@ func hasRule(d Decision, r string) bool { return slices.Contains(d.Rules, r) }
 func TestT01_NormalNacken(t *testing.T) {
 	d := realEngine(t).Evaluate(base(), nil)
 	if d.Kind != KindUebungen || !slices.Equal(d.Exercises, []string{"N-01", "N-02", "N-03"}) {
-		t.Fatalf("T-01: erwartet N-01, N-02, N-03 (max. 3), bekommen %+v", d)
+		t.Fatalf("T-01: erwartet alle zulässigen N-01, N-02, N-03, bekommen %+v", d)
 	}
 }
 
@@ -188,10 +188,31 @@ func synthEngine(t *testing.T) *Engine {
 	return New(cfg, lib)
 }
 
-func TestR07_PrioritaetUndMaximum(t *testing.T) {
+func TestR07_PrioritaetAlleKandidaten(t *testing.T) {
 	d := synthEngine(t).Evaluate(base(), nil)
-	if !slices.Equal(d.Exercises, []string{"N-92", "N-94", "N-91"}) {
-		t.Fatalf("R-07: erwartet Reihenfolge nach prioritaet und max. 3, bekommen %v", d.Exercises)
+	if !slices.Equal(d.Exercises, []string{"N-92", "N-94", "N-91", "N-95", "N-93"}) {
+		t.Fatalf("R-07: erwartet alle zulässigen nach prioritaet, ohne prioritaet zuletzt, bekommen %v", d.Exercises)
+	}
+}
+
+// R-07: Die Nutzer:in wählt 1 bis 3 Übungen, nur aus der zulässigen Liste (T-32, T-33).
+func TestR07_AuswahlPruefung(t *testing.T) {
+	e := synthEngine(t)
+	cand := e.Evaluate(base(), nil).Exercises
+	for _, c := range []struct {
+		ids []string
+		ok  bool
+	}{
+		{[]string{"N-93"}, true},
+		{[]string{"N-95", "N-92", "N-91"}, true},
+		{nil, false},
+		{[]string{"N-91", "N-92", "N-93", "N-94"}, false},
+		{[]string{"N-01"}, false},
+		{[]string{"N-91", "N-91"}, false},
+	} {
+		if err := e.CheckChoice(cand, c.ids); (err == nil) != c.ok {
+			t.Errorf("CheckChoice(%v): %v, erwartet ok=%v", c.ids, err, c.ok)
+		}
 	}
 }
 
@@ -228,13 +249,23 @@ func TestFeedback_R11_R12_R13(t *testing.T) {
 
 func TestAlternative_A07(t *testing.T) {
 	e := realEngine(t)
-	alt, ok := e.Alternative(base(), "N-01", map[string]bool{"N-01": true}, map[string]bool{"N-01": true})
+	alt, ok := e.Alternative(base(), "N-01", map[string]bool{"N-01": true}, map[string]bool{"N-01": true}, nil)
 	if !ok || alt != "N-02" {
 		t.Fatalf("A-07: erwartet N-02, bekommen %q %v", alt, ok)
 	}
 	se := synthEngine(t)
-	if _, ok := se.Alternative(base(), "N-92", map[string]bool{"N-92": true, "N-93": true}, map[string]bool{"N-92": true}); ok {
+	if _, ok := se.Alternative(base(), "N-92", map[string]bool{"N-92": true, "N-93": true}, map[string]bool{"N-92": true}, nil); ok {
 		t.Fatal("A-07: zu N-92 (prioritaet 1) gibt es keine leichtere oder gleich leichte Alternative")
+	}
+	// A-17: bevorzugt eine nicht gewählte Übung
+	alt, ok = e.Alternative(base(), "N-01", map[string]bool{"N-01": true}, map[string]bool{"N-01": true}, map[string]bool{"N-01": true, "N-02": true})
+	if !ok || alt != "N-03" {
+		t.Fatalf("A-17: erwartet N-03 (nicht gewählt), bekommen %q %v", alt, ok)
+	}
+	// A-17: sonst eine gewählte, noch nicht gemachte
+	alt, ok = e.Alternative(base(), "N-01", map[string]bool{"N-01": true}, map[string]bool{"N-01": true}, map[string]bool{"N-01": true, "N-02": true, "N-03": true})
+	if !ok || alt != "N-02" {
+		t.Fatalf("A-17 Rückfall: erwartet N-02, bekommen %q %v", alt, ok)
 	}
 }
 

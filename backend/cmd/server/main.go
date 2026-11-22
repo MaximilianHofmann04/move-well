@@ -13,6 +13,7 @@ import (
 
 	"move-well/backend/internal/api"
 	"move-well/backend/internal/exercise"
+	"move-well/backend/internal/extract"
 	"move-well/backend/internal/llm"
 	"move-well/backend/internal/rules"
 	"move-well/backend/internal/session"
@@ -94,6 +95,9 @@ func main() {
 
 	engine := rules.New(cfg, lib)
 	m := session.NewManager(engine, profiles)
+	if client.Enabled() {
+		m.Extractor = &extract.Extractor{LLM: client} // F13: Vorauswahl am Körpermodell, nur Text geht ans Modell
+	}
 	srv := &api.Server{M: m, Lib: lib, CORSOrigin: os.Getenv("CORS_ORIGIN"), Info: map[string]any{
 		"status": "ok", "regeln_version": cfg.Version, "profilspeicher": profiles.Name(),
 		"sprachmodell": client.Enabled(),

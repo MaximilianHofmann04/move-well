@@ -231,6 +231,19 @@ void main() {
     expect(chosen, ['A', 'B']);
   });
 
+  testWidgets('F13 Freitext: leer überspringen, sonst Text senden', (t) async {
+    final answers = <Object>[];
+    final q = Question('F13', 'Beschreibe deine Beschwerden in eigenen Worten.', 'text', [], false, 'Optional.');
+    await t.pumpWidget(MaterialApp(theme: MW.theme(), home: Scaffold(body: SingleChildScrollView(child: QuestionCard(question: q, onAnswer: answers.add)))));
+    expect(find.text('Überspringen'), findsOneWidget);
+    await t.tap(find.byKey(const Key('submit')));
+    await t.enterText(find.byKey(const Key('text_input')), '  Nacken zieht abends 3 Tage  ');
+    await t.pump();
+    expect(find.text('Weiter'), findsOneWidget);
+    await t.tap(find.byKey(const Key('submit')));
+    expect(answers, ['', 'Nacken zieht abends 3 Tage']);
+  });
+
   testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {
     await pump(t, FakeApi());
     expect(find.text('Wissen'), findsNothing);

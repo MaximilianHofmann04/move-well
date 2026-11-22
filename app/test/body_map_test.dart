@@ -115,4 +115,21 @@ void main() {
     await t.tap(find.byKey(const Key('submit')));
     expect(answer, ['brust_rechts']);
   });
+
+  testWidgets('F2B übernimmt die Vorauswahl, Nutzer:in kann sie ändern', (t) async {
+    Object? answer;
+    final q = Question('F2B', 'Meinst du auch diese Bereiche?', 'bodymap',
+        [AnswerOption('nacken_links', 'Nacken (links)'), AnswerOption('unterer_ruecken', 'Unterer Rücken')], false, null,
+        vorauswahl: ['nacken_links', 'unterer_ruecken']);
+    await t.binding.setSurfaceSize(const Size(400, 1400));
+    await t.pumpWidget(MaterialApp(theme: MW.theme(), home: Scaffold(body: SingleChildScrollView(child: QuestionCard(question: q, onAnswer: (v) => answer = v)))));
+    await t.runAsync(() => BodyModel.load());
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('chip_unterer_ruecken')), findsOneWidget);
+    await t.tap(find.byKey(const Key('chip_del_nacken_links')));
+    await t.pump();
+    await t.ensureVisible(find.byKey(const Key('submit')));
+    await t.tap(find.byKey(const Key('submit')));
+    expect(answer, ['unterer_ruecken']);
+  });
 }

@@ -21,14 +21,24 @@ class _QuestionCardState extends State<QuestionCard> {
   Object? _selected;
 
   @override
+  void initState() {
+    super.initState();
+    _multi.addAll(widget.question.vorauswahl); // F2B: Vorschlag aus F13, muss bestätigt werden
+  }
+
+  @override
   void didUpdateWidget(covariant QuestionCard old) {
     super.didUpdateWidget(old);
     if (old.question.id != widget.question.id || old.question.rueckfrage != widget.question.rueckfrage) {
       _text.clear();
-      _multi.clear();
+      _multi
+        ..clear()
+        ..addAll(widget.question.vorauswahl);
       _selected = null;
     }
   }
+
+  bool get _isText => widget.question.type == 'text';
 
   /// F11 (multi) und F12 (equipment) sind Mehrfachauswahlen.
   bool get _isMulti => widget.question.type == 'multi' || widget.question.type == 'equipment' || widget.question.type == 'bodymap';
@@ -37,6 +47,7 @@ class _QuestionCardState extends State<QuestionCard> {
 
   Object? get _value {
     final t = _text.text.trim();
+    if (_isText) return t; // F13: leer heißt überspringen
     if (t.isNotEmpty) return int.tryParse(t) ?? t;
     if (_isMulti) return _multi.isEmpty ? null : _multi.toList();
     return _selected;
@@ -133,6 +144,18 @@ class _QuestionCardState extends State<QuestionCard> {
     final List<Widget> body;
     if (_isPain) {
       body = [_painScale()];
+    } else if (_isText) {
+      body = [
+        TextField(
+          key: const Key('text_input'),
+          controller: _text,
+          minLines: 3,
+          maxLines: 6,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(hintText: 'Zum Beispiel: Seit ein paar Tagen zieht es im Nacken, vor allem abends.'),
+        ),
+        const SizedBox(height: MW.gap),
+      ];
     } else if (q.type == 'bodymap') {
       body = [
         FutureBuilder(
@@ -222,7 +245,7 @@ class _QuestionCardState extends State<QuestionCard> {
         const Text('Wenn du unsicher bist, gehe ich vorsichtig vor und empfehle eine ärztliche Abklärung.', style: MW.small),
         const SizedBox(height: MW.gap),
       ],
-      MwButton('Weiter', key: const Key('submit'), onPressed: widget.busy || _value == null ? null : _submit),
+      MwButton(_isText && _text.text.trim().isEmpty ? 'Überspringen' : 'Weiter', key: const Key('submit'), onPressed: widget.busy || _value == null ? null : _submit),
     ]);
   }
 }

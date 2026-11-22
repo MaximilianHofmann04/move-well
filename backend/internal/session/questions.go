@@ -20,6 +20,8 @@ type Question struct {
 	Hinweis    string   `json:"hinweis,omitempty"`
 	// Items ist eine Liste zur Anzeige, z. B. die Warnzeichen in V1.
 	Items []string `json:"items,omitempty"`
+	// Vorauswahl ist bei F2B die vorgeschlagene Auswahl am Körpermodell (aus F13, muss bestätigt werden).
+	Vorauswahl []string `json:"vorauswahl,omitempty"`
 }
 
 const QPainAfterR11 = "R11_SCHMERZ"
@@ -62,6 +64,10 @@ var questions = map[string]Question{
 	"F10": {ID: "F10", Text: "Gibt es bekannte Einschränkungen, die Bewegung verbieten, zum Beispiel eine ärztliche Vorgabe?", Type: "yesno_text", Options: jaNein, Hinweis: "Du kannst auch frei beschreiben."},
 	"F11": {ID: "F11", Text: "Trifft eines der folgenden auf dich zu?", Type: "multi", Hinweis: "Entwurf, Bestätigung durch Fachperson erforderlich.",
 		Options: []Option{{"bandscheibenvorfall_hals", "Bandscheibenvorfall Hals"}, {"schleudertrauma_3m", "Schleudertrauma in den letzten 3 Monaten"}, {"schulterluxation_3m", "Schulterluxation in den letzten 3 Monaten"}, {"schwindel_kopfbewegung", "Schwindel bei Kopfbewegung"}, {rules.F11Nichts, "Nichts davon"}, {rules.Unsicher, "Unsicher"}}},
+	"F13": {ID: "F13", Text: "Beschreibe deine Beschwerden in eigenen Worten.", Type: "text",
+		Hinweis: "Optional. Du kannst auch einfach weitergehen."},
+	"F2B": {ID: "F2B", Text: "Meinst du auch diese Bereiche?", Type: "bodymap",
+		Hinweis: "Aus deiner Beschreibung vorgeschlagen. Nur was du bestätigst, zählt. Links und rechts sind aus deiner Sicht."},
 	"F12": {ID: "F12", Text: "Was hast du zu Hause?", Type: "equipment", Hinweis: "Mehrfachauswahl. Übungen mit Geräten zeige ich nur, wenn du sie hast.",
 		Options: equipmentOptions()},
 	QPainAfterR11: {ID: QPainAfterR11, Text: "Wie stark sind deine Schmerzen jetzt, von 0 bis 10?", Type: "number"},
@@ -69,7 +75,7 @@ var questions = map[string]Question{
 
 // Reihenfolgen nach 02-dialog.md, Abschnitt 1 (neuer Ablauf) und A-19.
 var (
-	anamnese          = []string{"F5", "F6", "F7", "F8", "F2", "F3", "F4", "F9", "F10", "F11", "F12"}
+	anamnese          = []string{"F5", "F6", "F7", "F8", "F2", "F13", "F3", "F4", "F9", "F10", "F11", "F12"}
 	orderBeschwerden  = append([]string{"F1", "F0"}, anamnese...)
 	orderVorsorge     = []string{"F1", "F0", "V1", "F2", "F12"}
 	orderModusWechsel = append([]string{"F1", "F0", "V1"}, anamnese...)

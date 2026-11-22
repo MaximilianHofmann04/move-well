@@ -64,6 +64,7 @@ type Session struct {
 	decision *rules.Decision
 	plan     []string
 	chosen   []string // eigene Auswahl nach R-07
+	suggest  []string // Vorauswahl für F2B aus F13
 	pos      int
 	done     map[string]bool
 	blocked  map[string]bool
@@ -100,8 +101,14 @@ type Progress struct {
 	Total   int `json:"total"`
 }
 
+// Extractor übersetzt Freitext in Auswahl-IDs (internal/extract). Nil, wenn kein Sprachmodell konfiguriert ist.
+type Extractor interface {
+	Muscles(ctx context.Context, text string, allowed map[string]string) ([]string, error)
+}
+
 type Manager struct {
 	Engine    *rules.Engine
+	Extractor Extractor
 	Assistant *assistant.Assistant
 	Profiles  store.ProfileStore
 	TTL       time.Duration
@@ -183,6 +190,10 @@ func (m *Manager) currentQuestion(s *Session) *Question {
 	switch s.state {
 	case StateFrage:
 		q = questions[s.order[s.idx]]
+		if q.ID == "F2B" {
+			q.Options = bodymapOptions(false)
+			q.Vorauswahl = s.suggest
+		}
 		if q.ID == "F2" {
 			q.Options = bodymapOptions(s.answers.Vorsorge())
 			if s.answers.Vorsorge() {
@@ -364,7 +375,24 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 			return bad("%v", err)
 		}
 		a.F2 = muscles
-		s.raw[qid] = sel // mit Seite (A-16)
+		s.raw["F2"] = sel // mit Seite (A-16); F2B ersetzt F2
+	case "text": // F13, optional
+		v, err := parseString(raw)
+		if err != nil {
+			return err
+		}
+		s.raw[qid] = v
+		if v != "" {
+			a.FreeTexts = append(a.FreeTexts, v)
+			if d := m.Engine.FreeTextCheck(v); d != nil { // R-10 vor jedem Sprachmodell-Aufruf
+				m.finish(ctx, s, d)
+				return nil
+			}
+			if m.Engine.Cfg.CheckText(v).R14 { // T-37: Standardantwort, Dialog geht weiter
+				s.notices = append(s.notices, Notice{Rule: "R-14", Text: m.Engine.Cfg.Text("R-14")})
+			}
+			m.suggestFromText(ctx, s, v)
+		}
 	case "choice":
 		v, err := parseString(raw)
 		if err != nil || !validOption(q, v) {
@@ -471,6 +499,37 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 		s.notices = append(s.notices, Notice{Rule: "R-07", Text: m.Engine.Cfg.Text("A-13")})
 	}
 	return nil
+}
+
+// suggestFromText fragt das Sprachmodell nach Muskeln im Freitext. Nennt es gültige, noch nicht gewählte
+// Bereiche, folgt F2B zur Bestätigung. Ausfall oder ungültige Ausgabe: keine Vorauswahl (R-15).
+func (m *Manager) suggestFromText(ctx context.Context, s *Session, text string) {
+	if m.Extractor == nil {
+		return
+	}
+	allowed := map[string]string{}
+	for _, o := range exercise.SelectionOptions(false) {
+		if !strings.HasPrefix(o.ID, exercise.SelBereichPrefix) {
+			allowed[o.ID] = o.Label
+		}
+	}
+	ids, err := m.Extractor.Muscles(ctx, text, allowed)
+	if err != nil {
+		s.notices = append(s.notices, Notice{Rule: "R-15", Text: m.Engine.Cfg.Text("R-15")})
+		return
+	}
+	current, _ := s.raw["F2"].([]string)
+	suggest := slices.Clone(current)
+	for _, id := range ids {
+		if _, ok := allowed[id]; ok && !slices.Contains(suggest, id) {
+			suggest = append(suggest, id)
+		}
+	}
+	if len(suggest) == len(current) {
+		return
+	}
+	s.suggest = suggest
+	s.order = slices.Insert(slices.Clone(s.order), s.idx+1, "F2B")
 }
 
 // Choose übernimmt die eigene Auswahl (R-07). Das Regelwerk prüft, dass nur zulässige Übungen gewählt sind.

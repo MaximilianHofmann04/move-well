@@ -38,7 +38,7 @@ var t01Answers = []struct {
 	v any
 }{
 	{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"},
-	{"F2", []string{"nacken_links", "nacken_rechts"}}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}},
+	{"F2", []string{"nacken_links", "nacken_rechts"}}, {"F13", ""}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}},
 }
 
 // run beantwortet T-01 (mit overrides) und wählt im Zustand „auswahl“ die ersten Kandidaten (wie bisher max. 3).
@@ -92,7 +92,7 @@ func start(t *testing.T, m *Manager, consent bool, profile string) View {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v.KIHinweis == "" || v.Question == nil || v.Question.ID != "F1" || v.QuestionProgress == nil || v.QuestionProgress.Current != 1 || v.QuestionProgress.Total != 13 {
+	if v.KIHinweis == "" || v.Question == nil || v.Question.ID != "F1" || v.QuestionProgress == nil || v.QuestionProgress.Current != 1 || v.QuestionProgress.Total != 14 {
 		t.Fatalf("start: %+v", v)
 	}
 	return v
@@ -152,7 +152,7 @@ func TestT09_FreitextImChat(t *testing.T) {
 func TestT13_UnklarerSchmerz(t *testing.T) {
 	m, _ := newManager(t)
 	id := start(t, m, false, "").SessionID
-	for _, a := range t01Answers[:7] {
+	for _, a := range t01Answers[:8] {
 		m.Answer(ctx, id, a.q, js(a.v))
 	}
 	v, _ := m.Answer(ctx, id, "F3", js("ein bisschen Schmerz"))
@@ -163,7 +163,7 @@ func TestT13_UnklarerSchmerz(t *testing.T) {
 	if v.Question == nil || v.Question.ID != "F4" {
 		t.Fatalf("T-13 weiter mit F4 erwartet: %+v", v)
 	}
-	for _, a := range t01Answers[8:] {
+	for _, a := range t01Answers[9:] {
 		v, _ = m.Answer(ctx, id, a.q, js(a.v))
 	}
 	if v.State != StateEnde || !slices.Contains(v.Decision.Rules, "R-03") {
@@ -337,7 +337,7 @@ func TestF10FreitextUndF11Validierung(t *testing.T) {
 		t.Fatalf("A-10: %+v", v)
 	}
 	id := start(t, m, false, "").SessionID
-	for _, a := range t01Answers[:11] {
+	for _, a := range t01Answers[:12] {
 		m.Answer(ctx, id, a.q, js(a.v))
 	}
 	if _, err := m.Answer(ctx, id, "F11", js([]string{"nichts", "bandscheibenvorfall_hals"})); !errors.Is(err, ErrBadRequest) {
@@ -405,11 +405,11 @@ func TestT30_V1NichtBestaetigtWechseltModus(t *testing.T) {
 	m, _ := newManager(t)
 	id := start(t, m, false, "").SessionID
 	v := answerAll(t, m, id, [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "nicht_bestaetigt"}})
-	if v.Question == nil || v.Question.ID != "F5" || v.QuestionProgress.Total != 14 {
+	if v.Question == nil || v.Question.ID != "F5" || v.QuestionProgress.Total != 15 {
 		t.Fatalf("T-30: erwartet F5, bekommen %+v", v)
 	}
 	// Danach läuft der volle Dialog wie T-01.
-	v = answerAll(t, m, id, [][2]any{{"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", []string{"nacken_links", "nacken_rechts"}}, {"F3", 3},
+	v = answerAll(t, m, id, [][2]any{{"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"}, {"F2", []string{"nacken_links", "nacken_rechts"}}, {"F13", ""}, {"F3", 3},
 		{"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
 	if v.State != StateAuswahl || slices.Contains(v.Decision.Rules, "R-16") {
 		t.Fatalf("T-30 Beschwerden-Dialog: %+v", v)
@@ -562,7 +562,7 @@ func TestF2Koerpermodell(t *testing.T) {
 			t.Errorf("F2 %v muss abgelehnt werden", bad)
 		}
 	}
-	v = answerAll(t, m, id, [][2]any{{"F2", []string{"bereich:schulter", "nacken_links"}}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"},
+	v = answerAll(t, m, id, [][2]any{{"F2", []string{"bereich:schulter", "nacken_links"}}, {"F13", ""}, {"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"},
 		{"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
 	var ids []string
 	for _, c := range v.Candidates {
@@ -588,5 +588,104 @@ func TestA15_GanzkoerperVorsorge(t *testing.T) {
 	v := answerAll(t, m, id, [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}, {"F2", []string{"ganzkoerper"}}, {"F12", []string{"nichts"}}})
 	if v.State != StateAuswahl || len(v.Candidates) != 5 {
 		t.Fatalf("A-15: alle 5 nutzbaren Übungen erwartet: %+v", v)
+	}
+}
+
+var bisF13 = [][2]any{{"F1", "ja"}, {"F0", "beschwerden"}, {"F5", "nein"}, {"F6", "nein"}, {"F7", "nein"}, {"F8", "nein"},
+	{"F2", []string{"nacken_links", "nacken_rechts"}}}
+
+type fakeExtractor struct {
+	out   []string
+	err   error
+	calls int
+}
+
+func (f *fakeExtractor) Muscles(_ context.Context, _ string, allowed map[string]string) ([]string, error) {
+	f.calls++
+	if f.err != nil {
+		return nil, f.err
+	}
+	var got []string
+	for _, id := range f.out {
+		if _, ok := allowed[id]; ok { // wie extract.Extractor: nur erlaubte IDs
+			got = append(got, id)
+		}
+	}
+	return got, nil
+}
+
+func TestF13OhneSprachmodell(t *testing.T) {
+	m, _ := newManager(t)
+	// leer = überspringen
+	id := start(t, m, false, "").SessionID
+	answerAll(t, m, id, bisF13)
+	v, _ := m.Get(ctx, id)
+	if v.Question.ID != "F13" || v.Question.Type != "text" {
+		t.Fatalf("F13 nach F2: %+v", v.Question)
+	}
+	if v, _ = m.Answer(ctx, id, "F13", js("")); v.Question.ID != "F3" {
+		t.Fatalf("leerer Freitext überspringt: %+v", v.Question)
+	}
+	// T-37: R-14 gibt Standardantwort, Dialog geht weiter
+	id = start(t, m, false, "").SessionID
+	answerAll(t, m, id, bisF13)
+	v, _ = m.Answer(ctx, id, "F13", js("ich brauche eine Diagnose"))
+	if v.State != StateFrage || v.Question.ID != "F3" || len(v.Notices) == 0 || v.Notices[0].Rule != "R-14" {
+		t.Fatalf("T-37: %+v", v)
+	}
+	// R-10 im Freitext beendet sofort
+	id = start(t, m, false, "").SessionID
+	answerAll(t, m, id, bisF13)
+	if v, _ = m.Answer(ctx, id, "F13", js("seit gestern ist mein Arm taub")); v.State != StateEnde || !slices.Contains(v.Decision.Rules, "R-10") {
+		t.Fatalf("R-10 in F13: %+v", v)
+	}
+}
+
+func TestF13VorauswahlDurchSprachmodell(t *testing.T) {
+	m, _ := newManager(t)
+	fx := &fakeExtractor{out: []string{"unterer_ruecken", "nacken_links"}}
+	m.Extractor = fx
+	id := start(t, m, false, "").SessionID
+	answerAll(t, m, id, bisF13)
+	v, _ := m.Answer(ctx, id, "F13", js("Nacken und unten im Rücken zieht es"))
+	if v.Question == nil || v.Question.ID != "F2B" || v.Question.Type != "bodymap" || v.QuestionProgress.Total != 15 {
+		t.Fatalf("Bestätigung am Körpermodell erwartet: %+v", v)
+	}
+	if !slices.Equal(v.Question.Vorauswahl, []string{"nacken_links", "nacken_rechts", "unterer_ruecken"}) {
+		t.Fatalf("Vorauswahl: %v", v.Question.Vorauswahl)
+	}
+	// Nur was bestätigt wird, gilt als F2
+	v, _ = m.Answer(ctx, id, "F2B", js([]string{"unterer_ruecken"}))
+	if v.Question.ID != "F3" {
+		t.Fatalf("weiter mit F3: %+v", v.Question)
+	}
+	v = answerAll(t, m, id, [][2]any{{"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
+	if v.State != StateEnde || !slices.Contains(v.Decision.Rules, "R-08") {
+		t.Fatalf("nur unterer Rücken bestätigt, dafür gibt es keine Übung: %+v", v)
+	}
+	// Bei R-10 wird der Text nicht ans Sprachmodell geschickt
+	before := fx.calls
+	id = start(t, m, false, "").SessionID
+	answerAll(t, m, id, bisF13)
+	m.Answer(ctx, id, "F13", js("Brustschmerz"))
+	if fx.calls != before {
+		t.Fatal("Text mit Warnzeichen darf nicht ans Sprachmodell gehen")
+	}
+}
+
+// T-38: unbekannte IDs werden verworfen, Ausfall führt zu R-15 ohne Vorauswahl.
+func TestT38_UngueltigeVorauswahl(t *testing.T) {
+	m, _ := newManager(t)
+	for _, fx := range []*fakeExtractor{{out: []string{"knie_links", "nacken_links"}}, {err: errors.New("down")}} {
+		m.Extractor = fx
+		id := start(t, m, false, "").SessionID
+		answerAll(t, m, id, bisF13)
+		v, _ := m.Answer(ctx, id, "F13", js("Nacken"))
+		if v.Question == nil || v.Question.ID != "F3" {
+			t.Fatalf("T-38 %+v: keine Bestätigung erwartet, bekommen %+v", fx, v.Question)
+		}
+		if fx.err != nil && (len(v.Notices) == 0 || v.Notices[0].Rule != "R-15") {
+			t.Fatalf("T-38 Ausfall: Hinweis R-15 erwartet: %+v", v.Notices)
+		}
 	}
 }

@@ -192,6 +192,8 @@ class BodyMapQuestion extends StatelessWidget {
               key: Key('chip_$id'),
               label: Text(labels[id] ?? id),
               onDeleted: busy ? null : () => _toggle(id),
+              deleteIcon: Icon(Icons.close, size: 16, key: Key('chip_del_$id')),
+              deleteButtonTooltipMessage: 'Entfernen',
               backgroundColor: MW.primarySoft,
               side: BorderSide.none,
             ),

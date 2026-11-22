@@ -17,13 +17,16 @@ class AnswerOption {
 class Question {
   final String id;
   final String text;
-  final String type; // yesno | choice | number | multi | yesno_text | mode | confirm | equipment | bodymap
+  final String type; // yesno | choice | number | multi | yesno_text | mode | confirm | equipment | bodymap | text
   final List<AnswerOption> options;
   final bool rueckfrage;
   final String? hinweis;
   /// Liste zur Anzeige, z. B. Warnzeichen in V1 (R-16).
   final List<String> items;
-  Question(this.id, this.text, this.type, this.options, this.rueckfrage, this.hinweis, {this.items = const []});
+  /// F2B: vorgeschlagene Auswahl am Körpermodell (aus F13).
+  final List<String> vorauswahl;
+  Question(this.id, this.text, this.type, this.options, this.rueckfrage, this.hinweis,
+      {this.items = const [], this.vorauswahl = const []});
   factory Question.fromJson(Map<String, dynamic> j) => Question(
         j['id'] as String,
         j['text'] as String,
@@ -32,6 +35,7 @@ class Question {
         j['rueckfrage'] as bool? ?? false,
         j['hinweis'] as String?,
         items: _strings(j['items']),
+        vorauswahl: _strings(j['vorauswahl']),
       );
 }
 

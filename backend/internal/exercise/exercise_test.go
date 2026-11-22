@@ -94,6 +94,11 @@ func valid() Exercise {
 		Video: Video{Status: VideoPlatzhalter}, Voraussetzungen: Voraussetzungen{MaxSchmerz: &ms}, Freigabe: Freigabe{Status: StatusEntwurf}}
 }
 
+func kriterium() Kriterium {
+	lo := 20.0
+	return Kriterium{ID: "kopfneigung", Typ: "winkel", Punkte: []string{"linkes_ohr", "nase", "rechtes_ohr"}, MinGrad: &lo, Phase: "maximum"}
+}
+
 func TestValidate(t *testing.T) {
 	url := "videos/x.mp4"
 	cases := []struct {
@@ -119,6 +124,19 @@ func TestValidate(t *testing.T) {
 			e.Bereich = "ruecken_unten"
 			e.Muskeln = []string{"unterer_ruecken"}
 		}, true},
+		{"kriterium gültig", func(e *Exercise) { e.Bewegungskriterien = []Kriterium{kriterium()} }, true},
+		{"kriterium ohne grenzen", func(e *Exercise) { k := kriterium(); k.MinGrad = nil; e.Bewegungskriterien = []Kriterium{k} }, true},
+		{"kriterium unbekannter typ", func(e *Exercise) { k := kriterium(); k.Typ = "abstand"; e.Bewegungskriterien = []Kriterium{k} }, false},
+		{"kriterium zwei punkte", func(e *Exercise) { k := kriterium(); k.Punkte = k.Punkte[:2]; e.Bewegungskriterien = []Kriterium{k} }, false},
+		{"kriterium unbekannter punkt", func(e *Exercise) { k := kriterium(); k.Punkte[0] = "kinn"; e.Bewegungskriterien = []Kriterium{k} }, false},
+		{"kriterium unbekannte phase", func(e *Exercise) { k := kriterium(); k.Phase = "mittel"; e.Bewegungskriterien = []Kriterium{k} }, false},
+		{"kriterium min > max", func(e *Exercise) {
+			k := kriterium()
+			lo, hi := 50.0, 20.0
+			k.MinGrad, k.MaxGrad = &lo, &hi
+			e.Bewegungskriterien = []Kriterium{k}
+		}, false},
+		{"kriterium ohne id", func(e *Exercise) { k := kriterium(); k.ID = ""; e.Bewegungskriterien = []Kriterium{k} }, false},
 	}
 	for _, c := range cases {
 		e := valid()

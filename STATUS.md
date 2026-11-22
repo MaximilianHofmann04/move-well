@@ -49,9 +49,9 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | erledigt |
 | 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | erledigt |
 | 8 | Bibliothek auf ca. 100 Übungen: **wartet auf Übungen vom Team** | blockiert |
-| 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | offen, **als Nächstes** |
+| 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | 9a erledigt (Auswertung, Ablauf, Schnittstelle); **9b offen: Kamera/Haltungserkennung**, braucht Android-SDK bzw. Xcode |
 
-Reihenfolge: 9, dann 8 sobald Übungen da sind.
+Offen: 9b (Plattform-Plugins) und 8, sobald Übungen da sind.
 
 ### Hinweise für die nächsten Schritte
 
@@ -60,7 +60,8 @@ Reihenfolge: 9, dann 8 sobald Übungen da sind.
 * **F13 (erledigt):** optionaler Freitext nach F2 (nur Beschwerden-Modus). R-10 beendet sofort, R-14 gibt Hinweis. Mit Sprachmodell (LLM_* in .env) übersetzt internal/extract den Text in Auswahl-IDs; neue gültige IDs schieben `F2B` (Bestätigung am Körpermodell mit `vorauswahl`) ein. Ohne Sprachmodell kein F2B.
 * **Übungsansicht (erledigt):** widgets/exercise_card.dart zeigt im ersten Schritt `VideoPlaceholder` (widgets/video_placeholder.dart, liest `video.status`/`url`), die Zielmuskeln per `BodyMap` ohne `onToggle` (`targetSelection` markiert beide Seiten) und benötigte Geräte. Der Katalog wird beim Sitzungsstart einmal geladen (`ApiClient.catalog`). Echte Videos: `video.status = "vorhanden"` und `url` in der Übungs-JSON setzen; ein Player fehlt noch (TODO).
 * **Spracheingabe (erledigt):** Alle Textfelder nutzen `MwTextField` (widgets/mw_text_field.dart) mit Mikrofon. `Speech.input`/`Speech.consent` (lib/speech) sind für Tests austauschbar (test/speech_test.dart). Der Hinweis nach 06-privacy §7 kommt vor der ersten Nutzung. Berechtigungen in ios/Runner/Info.plist und AndroidManifest.xml. Neue Textfelder bitte immer mit `MwTextField` bauen.
-* **Schritt 9 (als Nächstes):** Kamera und Haltungserkennung nur auf dem Gerät (08-bewegungsfeedback.md). Ohne `bewegungskriterien` nur Hinweis „noch keine automatische Rückmeldung“. Pakete prüfen: camera, google_mlkit_pose_detection (Android/iOS); Web braucht MediaPipe über JS-Interop.
+* **Bewegungsrückmeldung 9a (erledigt):** app/lib/movement/movement.dart wertet `bewegungskriterien` deterministisch aus (Winkel am mittleren Punkt, `maximum`/`durchgehend`, Sicherheit ≥ 0,5). screens/movement_check_screen.dart zeigt Hinweis, Aufnahme und Ergebnis. Die Übungskarte zeigt den Knopf nur, wenn Kriterien da sind. `Movement.source` ist austauschbar und meldet vorerst überall „noch nicht verfügbar“ (`UnavailablePoseSource`).
+* **9b (offen):** `PoseSource` mit Kamera und Haltungserkennung implementieren: Android/iOS z. B. `camera` + `google_mlkit_pose_detection` (Landmarks auf die Punktnamen aus 08 §4 abbilden), Web über MediaPipe Pose Landmarker (JS-Interop). In dieser Entwicklungsumgebung fehlen Android-SDK und Xcode, deshalb nicht gebaut. Kamera-Berechtigungen (NSCameraUsageDescription, CAMERA) dann ergänzen.
 * Die App rendert `mode` und `confirm` wie `choice`, `equipment` (F12) wie `multi`. V1 zeigt `items` als Warnzeichenliste.
 * F12 ist in allen drei Reihenfolgen die letzte Frage. „Nichts davon“ hat den Wert `nichts` (wie bei F11).
 

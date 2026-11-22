@@ -1,5 +1,7 @@
 // Datenmodelle der Backend-API (specs/05-api.md, Abschnitt 3a).
 
+import '../movement/movement.dart' show Kriterium;
+
 List<T> _list<T>(dynamic v, T Function(Map<String, dynamic>) f) =>
     (v as List? ?? []).map((e) => f(e as Map<String, dynamic>)).toList();
 
@@ -84,9 +86,11 @@ class Exercise {
   /// Video: vorerst Platzhalter (03-exercise-schema.md, Feld video).
   final String videoStatus;
   final String? videoUrl;
+  /// Kriterien der Bewegungsrückmeldung (08-bewegungsfeedback.md), vorerst meist leer.
+  final List<Kriterium> kriterien;
   Exercise(this.id, this.name, this.bereich, this.quelle, this.dosierung, this.schritte,
       this.abbruchregeln, this.freigabeStatus, this.voraussetzungen,
-      {this.muskeln = const [], this.geraete = const [], this.videoStatus = 'platzhalter', this.videoUrl});
+      {this.muskeln = const [], this.geraete = const [], this.videoStatus = 'platzhalter', this.videoUrl, this.kriterien = const []});
   factory Exercise.fromJson(Map<String, dynamic> j) => Exercise(
         j['id'] as String,
         j['name'] as String,
@@ -103,6 +107,7 @@ class Exercise {
         geraete: _strings(j['geraete']),
         videoStatus: (j['video'] as Map<String, dynamic>?)?['status'] as String? ?? 'platzhalter',
         videoUrl: (j['video'] as Map<String, dynamic>?)?['url'] as String?,
+        kriterien: _list(j['bewegungskriterien'], Kriterium.fromJson),
       );
 }
 

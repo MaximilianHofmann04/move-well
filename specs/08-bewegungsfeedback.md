@@ -46,6 +46,15 @@ Vorläufig ein Kriterientyp, die Werte legt das Team pro Übung fest:
 * `phase`: `maximum` (größter Wert während der Aufnahme) oder `durchgehend` (in jedem erkannten Bild).
 * Kriterien ohne Grenzwerte (`min_grad` und `max_grad` null) werden nicht geprüft.
 
+CHANGED (2026-11-22): Präzisierung für die Umsetzung (vorläufig, Entwurf):
+
+* `typ: "winkel"`: Winkel in Grad am **mittleren** der drei `punkte` (0 bis 180), berechnet in der Bildebene.
+* Erlaubte Punktnamen (entsprechen den Körperpunkten von ML Kit und MediaPipe): `nase`, `linkes_auge`, `rechtes_auge`, `linkes_ohr`, `rechtes_ohr`, `linke_schulter`, `rechte_schulter`, `linker_ellbogen`, `rechter_ellbogen`, `linkes_handgelenk`, `rechtes_handgelenk`, `linke_huefte`, `rechte_huefte`, `linkes_knie`, `rechtes_knie`, `linker_knoechel`, `rechter_knoechel`. „Links“ und „rechts“ sind aus Sicht der gefilmten Person.
+* Ein Bild zählt für ein Kriterium nur, wenn alle drei Punkte mit einer Sicherheit von mindestens 0,5 erkannt sind (vorläufig, siehe TODO Mindest-Erkennungssicherheit).
+* Ergebnis je Kriterium: `erfuellt`, `nicht_erfuellt`, `nicht_erkennbar` (kein zählendes Bild) oder `nicht_geprueft` (keine Grenzwerte).
+* `maximum`: erfüllt, wenn der größte Winkel aller zählenden Bilder innerhalb der Grenzen liegt. `durchgehend`: erfüllt, wenn jeder zählende Winkel innerhalb der Grenzen liegt.
+* Die Auswertung läuft in der App (app/lib/movement). Das Backend prüft beim Laden nur, dass Typ, Punkte und Phase gültig sind.
+
 ## 5. Abgrenzung
 
 * Die Rückmeldetexte stammen nur aus den Kriterien, nicht aus einem Sprachmodell.
@@ -58,4 +67,5 @@ Vorläufig ein Kriterientyp, die Werte legt das Team pro Übung fest:
 - TODO Team: Weitere Kriterientypen (z. B. Abstand, Symmetrie, Wiederholungen zählen).
 - TODO: Dauer der Aufnahme und Mindest-Erkennungssicherheit festlegen.
 - TODO: Prüfen, ob MediaPipe im Browser auf allen Zielplattformen läuft.
+- TODO (CHANGED (2026-11-22)): Kamera und Haltungserkennung (ML Kit für Android/iOS, MediaPipe im Web) einbauen. Vorerst meldet die App „auf diesem Gerät noch nicht verfügbar“, weil die Plattform-Plugins in der Entwicklungsumgebung nicht gebaut und getestet werden konnten.
 - TODO: Lizenzen von ML Kit und MediaPipe für das Projekt prüfen.

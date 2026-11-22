@@ -162,6 +162,11 @@ func validate(e Exercise) error {
 			return fmt.Errorf("übung %s: unbekannter modus %q", e.ID, md)
 		}
 	}
+	for _, k := range e.Bewegungskriterien {
+		if err := validateKriterium(k); err != nil {
+			return fmt.Errorf("übung %s: kriterium %q: %w", e.ID, k.ID, err)
+		}
+	}
 	switch e.Video.Status {
 	case VideoPlatzhalter:
 	case VideoVorhanden:
@@ -181,6 +186,30 @@ func validate(e Exercise) error {
 	}
 	if e.Platzhalter && e.Freigabe.Status == StatusFreigegeben {
 		return fmt.Errorf("übung %s: platzhalter darf nicht freigegeben sein", e.ID)
+	}
+	return nil
+}
+
+func validateKriterium(k Kriterium) error {
+	if k.ID == "" {
+		return fmt.Errorf("id fehlt")
+	}
+	if k.Typ != "winkel" {
+		return fmt.Errorf("unbekannter typ %q", k.Typ)
+	}
+	if len(k.Punkte) != 3 {
+		return fmt.Errorf("winkel braucht genau 3 punkte")
+	}
+	for _, p := range k.Punkte {
+		if !slices.Contains(PosePoints, p) {
+			return fmt.Errorf("unbekannter punkt %q", p)
+		}
+	}
+	if k.Phase != "maximum" && k.Phase != "durchgehend" {
+		return fmt.Errorf("unbekannte phase %q", k.Phase)
+	}
+	if k.MinGrad != nil && k.MaxGrad != nil && *k.MinGrad > *k.MaxGrad {
+		return fmt.Errorf("min_grad größer als max_grad")
 	}
 	return nil
 }

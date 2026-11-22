@@ -86,6 +86,11 @@ var EquipmentList = []Equipment{
 
 var Modes = []string{ModusVorbeugend, ModusBeschwerden}
 
+// PosePoints sind die erlaubten Körperpunkte für bewegungskriterien (08-bewegungsfeedback.md, Abschnitt 4).
+var PosePoints = []string{"nase", "linkes_auge", "rechtes_auge", "linkes_ohr", "rechtes_ohr", "linke_schulter", "rechte_schulter",
+	"linker_ellbogen", "rechter_ellbogen", "linkes_handgelenk", "rechtes_handgelenk", "linke_huefte", "rechte_huefte",
+	"linkes_knie", "rechtes_knie", "linker_knoechel", "rechter_knoechel"}
+
 func MuscleByID(id string) (Muscle, bool) {
 	for _, m := range Muscles {
 		if m.ID == id {

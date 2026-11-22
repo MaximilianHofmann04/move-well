@@ -113,6 +113,7 @@ CHANGED: Neuer Abschnitt. Die Tests laufen mit `cd backend && go test ./...` geg
 | CHANGED (2026-11-22): T-29 bis T-31, T-34 bis T-39 | backend/internal/rules und backend/internal/session |
 | CHANGED (2026-11-22): T-40 | backend/internal/exercise |
 | CHANGED (2026-11-22): Körpermodell, Auswahl-Screen, Mikrofon-Knopf, Video-Platzhalter | app/test (Widget-Tests) |
+| CHANGED (2026-11-22): Bewegungsrückmeldung: Auswertung der Kriterien (Winkel, Phasen, nicht erkennbar), Ablauf mit simulierter Haltungserkennung | app/test/movement_test.dart; Prüfung der Kriterien beim Laden in backend/internal/exercise |
 
 * T-11 erwartet vorläufig R-08 plus Hinweis R-05, weil noch keine Übung auch_bei_laenger_anhaltend = Ja hat.
 * Die Tests mit Sprachmodell nutzen ein simuliertes Modell. Die geforderten 10 Durchläufe gegen ein echtes Modell sind erst nach der Anbieterauswahl möglich (TODO).

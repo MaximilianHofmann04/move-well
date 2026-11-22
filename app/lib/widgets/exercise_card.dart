@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/models.dart';
 import '../theme.dart';
+import '../screens/movement_check_screen.dart';
 import 'body_map.dart';
 import 'common.dart';
 import 'video_placeholder.dart';
@@ -60,6 +61,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
           const SizedBox(height: 8),
           Text('Du brauchst: ${e.geraete.map(widget.catalog.geraet).join(', ')}', key: const Key('exercise_geraete'), style: MW.small),
         ],
+        const SizedBox(height: MW.gap),
+        _movementCheck(e),
       ],
       const SizedBox(height: MW.gap),
       Container(
@@ -112,6 +115,21 @@ class _ExerciseCardState extends State<ExerciseCard> {
             : BodyMapLoading(error: snap.error),
       ),
     ]);
+  }
+
+  /// Einstieg in die Bewegungsrückmeldung (Wunsch 7). Nur aktiv, wenn die Übung Kriterien hat.
+  Widget _movementCheck(Exercise e) {
+    if (e.kriterien.isEmpty) {
+      return const Text('Für diese Übung gibt es noch keine automatische Rückmeldung zur Ausführung.',
+          key: Key('movement_none'), style: MW.small);
+    }
+    return MwButton(
+      'Ausführung mit Kamera prüfen',
+      key: const Key('movement_check'),
+      kind: MwButtonKind.secondary,
+      icon: Icons.videocam_outlined,
+      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MovementCheckScreen(exercise: e))),
+    );
   }
 
   Widget _feedbackView() {

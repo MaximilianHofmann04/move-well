@@ -4,6 +4,7 @@ import 'package:path_drawing/path_drawing.dart';
 import 'package:xml/xml.dart';
 
 import '../api/models.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Körpermodell aus app/assets/body (eigene Zeichnung, tools/bodygen.py).
@@ -58,13 +59,14 @@ Set<String> targetSelection(Iterable<String> muscles) => {for (final m in muscle
 /// Fester Platzhalter, solange das Körpermodell lädt (kein animierter Indikator).
 class BodyMapLoading extends StatelessWidget {
   final Object? error;
-  const BodyMapLoading({super.key, this.error});
+  final double height;
+  const BodyMapLoading({super.key, this.error, this.height = 120});
   @override
   Widget build(BuildContext context) => Container(
-        height: 120,
+        height: height,
         alignment: Alignment.center,
         decoration: BoxDecoration(color: BodyColors.background, borderRadius: BorderRadius.circular(16)),
-        child: Text(error == null ? 'Körpermodell wird geladen …' : 'Körpermodell konnte nicht geladen werden.',
+        child: Text(error == null ? context.l10n.bodyLoading : context.l10n.bodyLoadError,
             style: const TextStyle(fontSize: 12, color: Colors.white70)),
       );
 }
@@ -118,15 +120,18 @@ class BodyMap extends StatelessWidget {
   final (BodyModel, BodyModel) models;
   final Set<String> selected;
   final ValueChanged<String>? onToggle;
-  const BodyMap({super.key, required this.models, required this.selected, this.onToggle});
 
-  Widget _figure(BodyModel m) {
-    final (left, right) = m.view == 'vorne' ? ('rechts', 'links') : ('links', 'rechts');
+  /// Kleine Darstellung, z. B. neben dem Video in der Übungsansicht: weniger Rand, ohne Seitenangaben.
+  final bool compact;
+  const BodyMap({super.key, required this.models, required this.selected, this.onToggle, this.compact = false});
+
+  Widget _figure(AppLocalizations l, BodyModel m) {
+    final (left, right) = m.view == 'vorne' ? (l.sideRight, l.sideLeft) : (l.sideLeft, l.sideRight);
     return Expanded(
       child: Column(children: [
-        Text(m.view == 'vorne' ? 'Vorne' : 'Hinten',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-        const SizedBox(height: 6),
+        Text(m.view == 'vorne' ? l.bodyFront : l.bodyBack,
+            style: TextStyle(fontSize: compact ? 10 : 13, fontWeight: FontWeight.w600, color: Colors.white)),
+        SizedBox(height: compact ? 3 : 6),
         AspectRatio(
           aspectRatio: m.size.width / m.size.height,
           child: LayoutBuilder(
@@ -144,28 +149,32 @@ class BodyMap extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(left, style: const TextStyle(fontSize: 11, color: Colors.white70)),
-          Text(right, style: const TextStyle(fontSize: 11, color: Colors.white70)),
-        ]),
+        if (!compact) ...[
+          const SizedBox(height: 4),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(left, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+            Text(right, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+          ]),
+        ],
       ]),
     );
   }
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+        key: compact ? const Key('bodymap_compact') : null,
+        padding: compact ? const EdgeInsets.all(8) : const EdgeInsets.fromLTRB(12, 12, 12, 10),
         decoration: BoxDecoration(color: BodyColors.background, borderRadius: BorderRadius.circular(16)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _figure(models.$1),
-          const SizedBox(width: 12),
-          _figure(models.$2),
+          _figure(context.l10n, models.$1),
+          SizedBox(width: compact ? 6 : 12),
+          _figure(context.l10n, models.$2),
         ]),
       );
 }
 
-/// F2 als Körpermodell (Screen 10): Muskeln antippen, gewählte als Chips, „Weiß nicht genau“ (A-14), Ganzkörper (A-15).
+/// F2 als Körpermodell (Screen 10): Muskeln antippen, gewählte als Chips, Ganzkörper (A-15).
+/// Keine Bereichsauswahl „Weiß nicht genau“ mehr; dafür gibt es das Textfeld (01-rules.md, A-14).
 class BodyMapQuestion extends StatelessWidget {
   final (BodyModel, BodyModel) models;
   final List<AnswerOption> options;
@@ -196,8 +205,8 @@ class BodyMapQuestion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final labels = {for (final o in options) o.value: o.label};
-    final areas = options.where((o) => o.value.startsWith('bereich:')).toList();
     final hasAll = labels.containsKey(ganzkoerper);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       BodyMap(models: models, selected: value, onToggle: _toggle),
@@ -210,13 +219,13 @@ class BodyMapQuestion extends StatelessWidget {
               label: Text(labels[id] ?? id),
               onDeleted: busy ? null : () => _toggle(id),
               deleteIcon: Icon(Icons.close, size: 16, key: Key('chip_del_$id')),
-              deleteButtonTooltipMessage: 'Entfernen',
+              deleteButtonTooltipMessage: l.remove,
               backgroundColor: MW.primarySoft,
               side: BorderSide.none,
             ),
         ])
       else
-        const Text('Noch nichts ausgewählt.', style: MW.small),
+        Text(l.nothingSelected, style: MW.small),
       const SizedBox(height: MW.gap),
       if (hasAll) ...[
         OptionTile(
@@ -226,22 +235,6 @@ class BodyMapQuestion extends StatelessWidget {
           selected: value.contains(ganzkoerper),
           onTap: busy ? null : () => _toggle(ganzkoerper),
         ),
-        const SizedBox(height: MW.gap),
-      ],
-      if (areas.isNotEmpty) ...[
-        const Text('Weiß nicht genau? Wähle einen Bereich:', style: MW.label),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final a in areas)
-            FilterChip(
-              key: Key('bm_${a.value}'),
-              label: Text(a.label.replaceAll(' (weiß nicht genau)', '')),
-              selected: value.contains(a.value),
-              onSelected: busy ? null : (_) => _toggle(a.value),
-              selectedColor: MW.primarySoft,
-              showCheckmark: false,
-            ),
-        ]),
         const SizedBox(height: MW.gap),
       ],
     ]);

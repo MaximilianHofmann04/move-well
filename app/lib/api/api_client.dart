@@ -8,13 +8,34 @@ import 'models.dart';
 class ApiException implements Exception {
   final int status;
   final String message;
-  ApiException(this.status, this.message);
+
+  /// Bei status 0 (Backend nicht erreichbar) die Adresse, für eine übersetzte Meldung.
+  final String? url;
+  ApiException(this.status, this.message, {this.url});
   @override
   String toString() => message;
 }
 
 abstract class ApiClient {
-  Future<SessionView> startSession({required bool consent, String? profileId});
+  /// Sprache der Texte in den Antworten (`lang`, specs/05-api.md): `de` oder `en`.
+  abstract String language;
+
+  /// Anmelde-Token (specs/05-api.md, Abschnitt 3b), wird als `Authorization: Bearer` gesendet.
+  abstract String? token;
+
+  /// Wird aufgerufen, wenn das Backend das Token ablehnt (401), z. B. weil es abgelaufen ist.
+  abstract void Function()? onUnauthorized;
+
+  Future<(Account, String)> register(String username, String password);
+  Future<(Account, String)> login(String username, String password);
+  Future<void> logout();
+  Future<Account> me();
+  Future<void> deleteAccount();
+
+  Future<SessionView> startSession({required bool consent});
+
+  /// Liest die Sitzung neu, z. B. nach einem Sprachwechsel.
+  Future<SessionView> session(String sessionId);
   Future<SessionView> answer(String sessionId, String questionId, Object value);
   Future<SessionView> choose(String sessionId, List<String> exerciseIds);
   Future<Catalog> catalog();
@@ -34,14 +55,20 @@ String defaultBaseUrl() {
 
 class HttpApiClient implements ApiClient {
   final String baseUrl;
+  @override
+  String language = 'de';
+  @override
+  String? token;
+  @override
+  void Function()? onUnauthorized;
   final http.Client _http;
   HttpApiClient({String? baseUrl, http.Client? client})
       : baseUrl = baseUrl ?? defaultBaseUrl(),
         _http = client ?? http.Client();
 
   Future<dynamic> _send(String method, String path, [Object? body]) async {
-    final uri = Uri.parse('$baseUrl$path');
-    final headers = {'Content-Type': 'application/json'};
+    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: {'lang': language});
+    final headers = {'Content-Type': 'application/json', if (token != null) 'Authorization': 'Bearer $token'};
     late http.Response r;
     try {
       switch (method) {
@@ -53,9 +80,10 @@ class HttpApiClient implements ApiClient {
           r = await _http.post(uri, headers: headers, body: jsonEncode(body ?? {}));
       }
     } catch (e) {
-      throw ApiException(0, 'Backend nicht erreichbar ($baseUrl).');
+      throw ApiException(0, 'Backend nicht erreichbar ($baseUrl).', url: baseUrl);
     }
     final decoded = r.body.isEmpty ? null : jsonDecode(utf8.decode(r.bodyBytes));
+    if (r.statusCode == 401 && token != null && !path.startsWith('/api/auth/login')) onUnauthorized?.call();
     if (r.statusCode >= 400) {
       final msg = decoded is Map ? decoded['error']?.toString() : null;
       throw ApiException(r.statusCode, msg ?? 'Fehler ${r.statusCode}');
@@ -63,9 +91,34 @@ class HttpApiClient implements ApiClient {
     return decoded;
   }
 
+  (Account, String) _loginResult(dynamic j) {
+    final m = j as Map<String, dynamic>;
+    return (Account.fromJson(m['account'] as Map<String, dynamic>), m['token'] as String);
+  }
+
   @override
-  Future<SessionView> startSession({required bool consent, String? profileId}) async =>
-      SessionView.fromJson(await _send('POST', '/api/sessions', {'consent': consent, 'profile_id': profileId ?? ''}));
+  Future<(Account, String)> register(String username, String password) async =>
+      _loginResult(await _send('POST', '/api/auth/register', {'username': username, 'password': password}));
+
+  @override
+  Future<(Account, String)> login(String username, String password) async =>
+      _loginResult(await _send('POST', '/api/auth/login', {'username': username, 'password': password}));
+
+  @override
+  Future<void> logout() async => _send('POST', '/api/auth/logout');
+
+  @override
+  Future<Account> me() async => Account.fromJson(await _send('GET', '/api/auth/me') as Map<String, dynamic>);
+
+  @override
+  Future<void> deleteAccount() async => _send('DELETE', '/api/auth/account');
+
+  @override
+  Future<SessionView> startSession({required bool consent}) async =>
+      SessionView.fromJson(await _send('POST', '/api/sessions', {'consent': consent}));
+
+  @override
+  Future<SessionView> session(String sessionId) async => SessionView.fromJson(await _send('GET', '/api/sessions/$sessionId'));
 
   @override
   Future<SessionView> answer(String sessionId, String questionId, Object value) async => SessionView.fromJson(

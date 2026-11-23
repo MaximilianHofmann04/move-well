@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/models.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'common.dart';
 
@@ -29,20 +30,18 @@ class _ExerciseChoiceState extends State<ExerciseChoice> {
         }
       });
 
-  String _geraete(Exercise e) => e.geraete.isEmpty ? 'ohne Geräte' : 'Geräte: ${e.geraete.map(widget.catalog.geraet).join(', ')}';
+  String _geraete(AppLocalizations l, Exercise e) =>
+      e.geraete.isEmpty ? l.noEquipment : l.equipment(e.geraete.map(widget.catalog.geraet).join(', '));
   String _muskeln(Exercise e) => e.muskeln.map(widget.catalog.muskel).join(', ');
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final n = widget.candidates.length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Wähle deine Übungen', style: MW.question),
+      Text(l.chooseExercisesTitle, style: MW.question),
       const SizedBox(height: 6),
-      Text(
-          n == 1
-              ? 'Zu deinen Angaben passt eine Übung.'
-              : '$n Übungen passen zu deinen Angaben. Wähle 1 bis ${widget.max} aus, in der Reihenfolge, in der du sie machen möchtest.',
-          style: MW.small),
+      Text(n == 1 ? l.choiceOne : l.choiceMany(n, widget.max), style: MW.small),
       const SizedBox(height: MW.gap),
       const Align(alignment: Alignment.centerLeft, child: DraftBadge()),
       const SizedBox(height: MW.gap),
@@ -51,7 +50,7 @@ class _ExerciseChoiceState extends State<ExerciseChoice> {
         const SizedBox(height: MW.gap),
       ],
       MwButton(
-        _picked.isEmpty ? 'Übungen wählen' : 'Los geht\'s (${_picked.length})',
+        _picked.isEmpty ? l.chooseExercises : l.letsGo(_picked.length),
         key: const Key('choice_submit'),
         onPressed: widget.busy || _picked.isEmpty ? null : () => widget.onChoose(List.of(_picked)),
       ),
@@ -95,7 +94,7 @@ class _ExerciseChoiceState extends State<ExerciseChoice> {
                 Text(e.name, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: full ? MW.muted : MW.ink)),
                 const SizedBox(height: 2),
                 if (e.muskeln.isNotEmpty) Text(_muskeln(e), style: MW.small),
-                Text('${e.id} · ${_geraete(e)}', style: MW.small),
+                Text('${e.id} · ${_geraete(context.l10n, e)}', style: MW.small),
               ]),
             ),
           ]),

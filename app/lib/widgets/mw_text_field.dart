@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../speech/speech_input.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Textfeld mit Mikrofon-Knopf (Wunsch 8). Der erkannte Text wird ins Feld geschrieben, nicht automatisch gesendet.
@@ -45,11 +46,11 @@ class _MwTextFieldState extends State<MwTextField> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Spracheingabe'),
-        content: const Text(speechHinweis),
+        title: Text(context.l10n.speechTitle),
+        content: Text(context.l10n.speechHint),
         actions: [
-          TextButton(key: const Key('stt_decline'), onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
-          TextButton(key: const Key('stt_accept'), onPressed: () => Navigator.pop(context, true), child: const Text('Verstanden')),
+          TextButton(key: const Key('stt_decline'), onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.cancel)),
+          TextButton(key: const Key('stt_accept'), onPressed: () => Navigator.pop(context, true), child: Text(context.l10n.understood)),
         ],
       ),
     );
@@ -67,13 +68,15 @@ class _MwTextFieldState extends State<MwTextField> {
     if (!await Speech.input.initialize()) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(const SnackBar(content: Text('Spracheingabe ist auf diesem Gerät nicht verfügbar. Du kannst tippen.')));
+            ?.showSnackBar(SnackBar(content: Text(context.l10n.speechUnavailable)));
       }
       return;
     }
+    if (!mounted) return;
+    final locale = context.l10n.speechLocale;
     final base = widget.controller.text.trim();
     setState(() => _listening = true);
-    await Speech.input.start((words, done) {
+    await Speech.input.start(locale, (words, done) {
       if (!mounted) return;
       final text = base.isEmpty ? words : '$base $words';
       widget.controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
@@ -95,7 +98,7 @@ class _MwTextFieldState extends State<MwTextField> {
           isDense: widget.isDense,
           suffixIcon: IconButton(
             key: Key('${widget.fieldKey}_mic'),
-            tooltip: _listening ? 'Spracheingabe beenden' : 'Spracheingabe',
+            tooltip: _listening ? context.l10n.speechStop : context.l10n.speechTitle,
             onPressed: _toggle,
             icon: Icon(_listening ? Icons.stop_circle_outlined : Icons.mic_none, color: _listening ? MW.danger : MW.primary),
           ),

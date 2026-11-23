@@ -4,14 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
-import '../api/profile_storage.dart';
+import '../auth/auth_controller.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Einsicht, Export und vollständige Löschung (Skizze 07, specs/06-privacy.md).
 class MyDataScreen extends StatefulWidget {
   final ApiClient api;
-  final ProfileStorage storage;
-  const MyDataScreen({super.key, required this.api, required this.storage});
+  final AuthController auth;
+  const MyDataScreen({super.key, required this.api, required this.auth});
   @override
   State<MyDataScreen> createState() => _MyDataScreenState();
 }
@@ -31,14 +32,14 @@ class _MyDataScreenState extends State<MyDataScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      final pid = await widget.storage.load();
+      final pid = widget.auth.account?.profileId;
       final p = pid == null ? null : await widget.api.profile(pid);
       setState(() {
         _pid = pid;
         _profile = p;
       });
     } on ApiException catch (e) {
-      setState(() => _message = e.message);
+      if (mounted) setState(() => _message = apiError(context.l10n, e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -53,6 +54,7 @@ class _MyDataScreenState extends State<MyDataScreen> {
   }
 
   Future<void> _view() async {
+    final l = context.l10n;
     final p = _profile!;
     final blocks = (p['blocks'] as List?) ?? [];
     final sessions = (p['sessions'] as List?) ?? [];
@@ -60,27 +62,28 @@ class _MyDataScreenState extends State<MyDataScreen> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: MW.surface,
-        title: const Text('Gespeicherte Daten', style: MW.question),
+        title: Text(l.storedData, style: MW.question),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Pseudonyme Profil-ID: $_pid', style: MW.small),
+          Text(l.profileId(_pid ?? ''), style: MW.small),
           const SizedBox(height: 12),
-          Text('Gespeicherte Sitzungen: ${sessions.length}', style: MW.body),
+          Text(l.storedSessions(sessions.length), style: MW.body),
           const SizedBox(height: 8),
-          Text('Gesperrte Übungen: ${blocks.isEmpty ? 'keine' : blocks.map((b) => '${b['exercise_id']} (${b['rule']})').join(', ')}',
+          Text(l.blockedExercises(blocks.isEmpty ? l.none : blocks.map((b) => '${b['exercise_id']} (${b['rule']})').join(', ')),
               key: const Key('blocks'), style: MW.body),
         ]),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Schließen'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(l.close))],
       ),
     );
   }
 
   Future<void> _export() async {
+    final l = context.l10n;
     final json = const JsonEncoder.withIndent('  ').convert(_profile);
     await showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: MW.surface,
-        title: const Text('Export (JSON)', style: MW.question),
+        title: Text(l.exportTitle, style: MW.question),
         content: SingleChildScrollView(child: SelectableText(json, style: const TextStyle(fontFamily: 'monospace', fontSize: 12))),
         actions: [
           TextButton(
@@ -88,29 +91,29 @@ class _MyDataScreenState extends State<MyDataScreen> {
               await Clipboard.setData(ClipboardData(text: json));
               if (c.mounted) Navigator.pop(c);
             },
-            child: const Text('Kopieren'),
+            child: Text(l.copy),
           ),
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Schließen')),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.close)),
         ],
       ),
     );
   }
 
   Future<void> _delete() async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: MW.surface,
-        title: const Text('Alle Daten löschen?', style: MW.question),
-        content: const Text('Profil, Verlauf, Feedback und gespeicherte Übungssperren werden vollständig gelöscht. '
-            'Die Einwilligung gilt damit als widerrufen.', style: MW.body),
+        title: Text(l.deleteAllQuestion, style: MW.question),
+        content: Text(l.deleteAllText, style: MW.body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
           FilledButton(
             key: const Key('confirm_delete'),
             style: FilledButton.styleFrom(backgroundColor: MW.danger),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Endgültig löschen'),
+            child: Text(l.deleteFinal),
           ),
         ],
       ),
@@ -118,24 +121,66 @@ class _MyDataScreenState extends State<MyDataScreen> {
     if (ok != true || _pid == null) return;
     try {
       await widget.api.deleteProfile(_pid!);
-      await widget.storage.clear();
       setState(() {
-        _pid = null;
         _profile = null;
-        _message = 'Alle Daten wurden gelöscht.';
+        _message = l.deleted;
       });
     } on ApiException catch (e) {
-      setState(() => _message = e.message);
+      if (mounted) setState(() => _message = apiError(l, e));
     }
   }
 
+  /// Konto löschen (06-privacy.md, Abschnitt 9): Konto, Profil, Verlauf, Feedback und Sperren.
+  Future<void> _deleteAccount() async {
+    final l = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: MW.surface,
+        title: Text(l.deleteAccountQuestion, style: MW.question),
+        content: Text(l.deleteAccountText, style: MW.body),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(l.cancel)),
+          FilledButton(
+            key: const Key('confirm_delete_account'),
+            style: FilledButton.styleFrom(backgroundColor: MW.danger),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.deleteAccount),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.auth.deleteAccount();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _message = apiError(l, e));
+    }
+  }
+
+  Widget _accountCard(AppLocalizations l) => MwCard(
+        key: const Key('account_card'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(l.accountTitle, style: MW.label),
+          const SizedBox(height: 4),
+          Text(l.loggedInAs(widget.auth.account?.username ?? ''), style: MW.small),
+          const SizedBox(height: MW.gap),
+          MwButton(l.logout, key: const Key('logout'), kind: MwButtonKind.secondary, icon: Icons.logout, onPressed: widget.auth.logout),
+          const SizedBox(height: 8),
+          MwButton(l.deleteAccount, key: const Key('delete_account'), kind: MwButtonKind.danger, onPressed: _deleteAccount),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final p = _profile;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: MW.pad, children: [
-        const Text('Meine Daten', style: MW.h1),
+        Text(l.navMyData, style: MW.h1),
+        const SizedBox(height: MW.gap),
+        _accountCard(l),
         const SizedBox(height: MW.gap),
         if (_message != null) ...[
           MwCard.primary(child: Text(_message!, style: const TextStyle(fontSize: 14, color: MW.ink))),
@@ -147,42 +192,36 @@ class _MyDataScreenState extends State<MyDataScreen> {
           MwCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Expanded(child: Text('Verlauf speichern', style: MW.label)),
+                Expanded(child: Text(l.saveHistory, style: MW.label)),
                 Switch(key: const Key('consent_toggle'), value: p != null, onChanged: p == null ? null : (_) => _delete()),
               ]),
               const SizedBox(height: 4),
               Text(
-                p == null
-                    ? 'Keine gespeicherten Daten. Speichern kannst du beim Start einer Sitzung einschalten. Ohne Einwilligung verfällt alles nach der Sitzung.'
-                    : 'Einwilligung erteilt am $_consentDate. Widerruf jederzeit möglich.',
+                p == null ? l.noStoredData : l.consentGiven(_consentDate),
                 style: MW.small,
               ),
             ]),
           ),
           if (p != null) ...[
             const SizedBox(height: MW.gap),
-            MwButton('Gespeicherte Daten ansehen', key: const Key('view'), kind: MwButtonKind.secondary, onPressed: _view),
+            MwButton(l.viewData, key: const Key('view'), kind: MwButtonKind.secondary, onPressed: _view),
             const SizedBox(height: MW.gap),
-            MwButton('Daten exportieren', key: const Key('export'), kind: MwButtonKind.secondary, onPressed: _export),
+            MwButton(l.exportData, key: const Key('export'), kind: MwButtonKind.secondary, onPressed: _export),
             const SizedBox(height: MW.gap),
             MwCard.danger(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Alle Daten löschen', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: MW.danger)),
+                Text(l.deleteAllTitle, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: MW.danger)),
                 const SizedBox(height: 8),
-                const Text(
-                    'Profil, Verlauf, Feedback und Übungssperren werden vollständig entfernt. Backups werden nach spätestens 30 Tagen überschrieben.',
-                    style: TextStyle(fontSize: 12, color: MW.ink)),
+                Text(l.deleteAllNote, style: const TextStyle(fontSize: 12, color: MW.ink)),
                 const SizedBox(height: 8),
-                MwButton('Endgültig löschen', key: const Key('delete'), kind: MwButtonKind.danger, onPressed: _delete),
+                MwButton(l.deleteFinal, key: const Key('delete'), kind: MwButtonKind.danger, onPressed: _delete),
               ]),
             ),
           ],
         ],
-        const SizedBox(height: MW.gap),
-        const Align(alignment: Alignment.centerLeft, child: RuleAnnotation('Kap. 4.5 / 4.6 · Einwilligung, Export, vollständige Löschung')),
         if (p != null && (p['blocks'] as List? ?? []).isNotEmpty) ...[
           const SizedBox(height: MW.gap),
-          Text('Gesperrte Übungen: ${(p['blocks'] as List).map((b) => '${b['exercise_id']} (${b['rule']})').join(', ')}', style: MW.small),
+          Text(l.blockedExercises((p['blocks'] as List).map((b) => '${b['exercise_id']} (${b['rule']})').join(', ')), style: MW.small),
         ],
       ]),
     );

@@ -143,8 +143,4 @@ class Movement {
   static const countdown = 3; // Sekunden (08 Abschnitt 3)
 }
 
-const movementHinweis = 'Die Kamera wird nur auf deinem Gerät ausgewertet. Es wird nichts gespeichert oder gesendet. '
-    'Stelle das Gerät so auf, dass du ganz zu sehen bist. Die Abbruchregeln der Übung gelten weiter.';
-const movementZusatz = 'Bei Schmerzen oder Unwohlsein brich die Übung ab und nutze die Feedback-Buttons.';
-const movementStartFehler = 'Die Kamera-Auswertung hat nicht funktioniert. Erlaube den Zugriff auf die Kamera im Browser und versuche es noch einmal.';
-const movementNichtVerfuegbar = 'Die Kamera-Auswertung ist auf diesem Gerät noch nicht verfügbar.';
+// Texte der Bewegungsrückmeldung: lib/l10n/app_*.arb (movementHint, movementExtra, movementStartError, movementUnavailable).

@@ -67,14 +67,34 @@ CHANGED (2026-11-23): Antwort von `POST /message`: `{ "reply": {...}, "session":
 * `art`: `antwort` (Bestätigung per Knopf) oder `markiert` (Körpermodell: Muskeln sind in `question.vorauswahl` markiert, es zählt „Weiter“).
 Der Vorschlag ändert keine Antwort. Gilt er nicht mehr für die aktuelle Frage, zeigt die App den Knopf nicht mehr an. `question.vorauswahl` gibt es jetzt auch bei F2 (gemerkte Körperbereiche aus dem Chat).
 
+CHANGED (2026-11-23): Sprache (02-dialog.md, Abschnitt 2b). Alle Endpunkte akzeptieren den Abfrageparameter `lang` mit `de` (Standard) oder `en`, andere Werte gelten als `de`. Die Sprache wird nicht in der Sitzung gespeichert, sondern gilt nur für die eine Antwort. Übersetzt werden in der Sitzungsansicht `question` (Text, Hinweis, `items`, Bezeichnungen der `options`), `notices[].text`, `decision.texts` und `ki_hinweis`, in `POST /message` zusätzlich `reply.text` und `reply.vorschlag.label`, in `GET /api/catalog` die Bezeichnungen (`label`). Werte, IDs, Regeln und Zustand sind in beiden Sprachen gleich. Für einen Sprachwechsel mitten in der Sitzung liest die App `GET /api/sessions/{id}?lang=…` neu. CHANGED (2026-11-23): Auch Übungen (`candidates`, `exercise`, `GET /api/exercises`) kommen in der gewählten Sprache (Feld `en`, 03-exercise-schema.md). Nur Fehlermeldungen (`error`) bleiben deutsch.
+
 CHANGED (2026-11-22): Bewegungsrückmeldung und Spracheingabe laufen nur in der App. Das Backend erhält keine Kamerabilder, keine Haltungsdaten und keine Audiodaten.
 | GET /api/profiles/{id} | Einsicht in gespeicherte Daten |
 | GET /api/profiles/{id}/export | Export als JSON |
 | DELETE /api/profiles/{id} | Löschung und Widerruf |
 
-* Identifikation: Vorläufig erhält die App bei Einwilligung eine zufällige, pseudonyme Profil-ID und speichert sie lokal. Das ersetzt keine Authentifizierung (TODO unten bleibt offen).
+* Identifikation: Vorläufig erhält die App bei Einwilligung eine zufällige, pseudonyme Profil-ID und speichert sie lokal. Das ersetzt keine Authentifizierung (TODO unten bleibt offen). CHANGED (2026-11-23): Ersetzt durch Konten, siehe Abschnitt 3b.
 * Sitzungen liegen nur im Arbeitsspeicher des Backends. Profile liegen in MongoDB, ohne MONGODB_URI im Arbeitsspeicher.
 * Sprachmodell: Ein OpenAI-kompatibler Adapter ist über LLM_BASE_URL, LLM_MODEL und LLM_API_KEY in .env konfigurierbar. Ohne Konfiguration ist er aus. Die Anbieterauswahl (M2) bleibt offen.
+
+## 3b. Konten und Anmeldung (CHANGED (2026-11-23))
+
+CHANGED (2026-11-23): Neuer Abschnitt. Entscheidung von Max am 2026-11-23: Die App ist nur mit Konto nutzbar. Anmeldung mit Benutzername und Passwort, ohne E-Mail. Datenschutz siehe 06-privacy.md, Abschnitt 9.
+
+| Methode und Pfad | Zweck |
+| :---- | :---- |
+| POST /api/auth/register | `{ "username", "password" }` → 201 `{ "token", "account": { "username", "profile_id" } }`. 400 bei ungültigen Angaben, 409 wenn der Benutzername vergeben ist |
+| POST /api/auth/login | `{ "username", "password" }` → 200 wie oben. Falsche Angaben: 401 mit derselben Meldung, egal ob Benutzername oder Passwort falsch ist. Nach 5 Fehlversuchen in Folge ist das Konto 1 Minute gesperrt: 429 |
+| POST /api/auth/logout | Token ungültig machen |
+| GET /api/auth/me | angemeldetes Konto |
+| DELETE /api/auth/account | Konto löschen: Profil, Verlauf, Feedback, Sperren, Sitzungen, alle Tokens und das Konto selbst |
+
+* Benutzername: 3 bis 32 Zeichen aus a–z, 0–9, `.`, `_`, `-`; Groß-/Kleinschreibung zählt nicht (gespeichert klein). Passwort: 8 bis 72 Zeichen.
+* Passwörter werden nur als bcrypt-Hash gespeichert. Das Token ist eine Zufallszahl (32 Byte); gespeichert wird nur ihr SHA-256-Hash mit Ablaufzeit (7 Tage). Mit MongoDB liegen Konten und Tokens in den Collections `accounts` und `auth_tokens` und bleiben über Neustarts erhalten; ohne MONGODB_URI im Arbeitsspeicher.
+* Die App schickt das Token als `Authorization: Bearer <token>`. Ohne gültiges Token antworten `/api/sessions…` und `/api/profiles…` mit 401. Öffentlich bleiben `/api/health`, `/api/catalog`, `/api/exercises` und die Endpunkte zum Registrieren und Anmelden.
+* Jedes Konto hat eine feste, zufällige Profil-ID. `POST /api/sessions` nimmt sie aus dem Konto; ein `profile_id` im Body wird ignoriert. Sitzungen und Profile anderer Konten liefern 404.
+* Testkonto: Sind `TEST_ACCOUNT_USER` und `TEST_ACCOUNT_PASSWORD` in .env gesetzt, legt das Backend beim Start dieses Konto an, falls es noch nicht existiert. Nur synthetische Daten. Die Zugangsdaten stehen nur in .env, nicht im Repo.
 
 ## 4. API-Schnittstellen
 
@@ -85,7 +105,7 @@ Die Skizze enthält keine API-Definition. Aus den Komponenten und Screens ergebe
 - TODO: Sitzungsbezogene Übungssperren ohne Einwilligung im Sitzungszustand halten, nicht in MongoDB. Ablage festlegen. (CHANGED)
 - CHANGED: Entfällt, keine Fachperson.
 - TODO: Request- und Response-Formate festlegen.
-- TODO: Authentifizierung und Identifikation von Nutzer:innen festlegen (nötig für „nur eigene Daten“, Kap. 4.4).
+- CHANGED (2026-11-23): Erledigt durch Abschnitt 3b (Konten mit Benutzername und Passwort). Offen bleibt: TODO Team: Passwort vergessen (ohne E-Mail nicht möglich), Passwort ändern.
 - TODO: Exportformat festlegen.
 - TODO: Schema des LLM-Adapters für Extraktion (strukturierte Felder) und Umformulierung festlegen.
 - TODO: Inhalt und Aufbewahrung des Audit-Logs festlegen.

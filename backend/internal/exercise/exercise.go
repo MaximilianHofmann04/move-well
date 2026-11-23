@@ -80,6 +80,8 @@ type Exercise struct {
 	Video                   Video           `json:"video"`
 	Bewegungskriterien      []Kriterium     `json:"bewegungskriterien"`
 	SpecQuelle              string          `json:"spec_quelle,omitempty"`
+	// EN ist die englische Fassung der Texte (03-exercise-schema.md, Abschnitt 2a). In(lang.EN) setzt sie ein.
+	EN *Translation `json:"en,omitempty"`
 }
 
 // Library ist die geladene, nur lesbare Übungsbibliothek.
@@ -187,6 +189,9 @@ func validate(e Exercise) error {
 	if e.Platzhalter && e.Freigabe.Status == StatusFreigegeben {
 		return fmt.Errorf("übung %s: platzhalter darf nicht freigegeben sein", e.ID)
 	}
+	if err := validateTranslation(e); err != nil {
+		return fmt.Errorf("übung %s: en: %w", e.ID, err)
+	}
 	return nil
 }
 
@@ -240,6 +245,15 @@ func (e Exercise) NeedsOnly(available map[string]bool) bool {
 func (l *Library) Get(id string) (Exercise, bool) {
 	e, ok := l.byID[id]
 	return e, ok
+}
+
+// AllIn liefert alle Übungen mit Texten in der Sprache l.
+func (l *Library) AllIn(lg string) []Exercise {
+	out := l.All()
+	for i, e := range out {
+		out[i] = e.In(lg)
+	}
+	return out
 }
 
 // All liefert alle Übungen sortiert nach ID.

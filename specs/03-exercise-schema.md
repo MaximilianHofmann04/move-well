@@ -70,7 +70,9 @@ CHANGED: Neuer Abschnitt. Vorläufig, bis das TODO zum Format oben entschieden i
 * CHANGED: Der Freigabestatus steuert die Auswahl nicht mehr, weil es keine fachliche Freigabe gibt. Alle Übungen außer Platzhaltern sind wählbar. Die Oberfläche zeigt bei jeder Übung „Uni-Prototyp, nicht fachlich geprüft“. ALLOW_DRAFT_EXERCISES entfällt.
 * Fehlt prioritaet, wird nach ID sortiert, nach allen Übungen mit prioritaet.
 * auch_bei_laenger_anhaltend ist überall `false`, bis das Team entscheidet. T-11 führt deshalb vorläufig zu R-08.
-* Fehlende Inhalte wie schritte oder dosierung bleiben „TODO Team“ und werden so angezeigt.
+* Fehlende Inhalte wie schritte oder dosierung bleiben „TODO Team“. CHANGED (2026-11-23): Die App blendet sie aus, statt „TODO Team“ anzuzeigen (02-dialog.md, Abschnitt 3).
+* CHANGED (2026-11-23): Englische Fassung im optionalen Feld `en` (02-dialog.md, Abschnitt 2b): `name`, `voraussetzungen_text`, `ausschluesse_text` (Liste, gleich lang wie `ausschluesse.text`), `schritte` (Liste der Schritttexte, gleich lang wie `schritte`), `dosierung`, `abbruchregeln` (gleich lang wie `abbruchregeln`), `quelle` und `bewegungskriterien` (je Kriterium-ID `text_erfuellt`, `text_nicht_erfuellt`). Werte wie IDs, Muskeln, Geräte, Grenzwerte und Ausschlüsse nach F11 gibt es nur einmal. Fehlt ein englischer Text, erscheint der deutsche. Das Backend liefert bei `lang=en` die Übung mit den englischen Texten in den gewohnten Feldern; das Feld `en` selbst wird nicht ausgeliefert. Bei Übungen nach NHS-Inhalten folgt die englische Fassung dem Original in data/sources/nhs/. Katalogbezeichnungen (Abschnitte 5 und 6) gibt es auf Deutsch und Englisch.
+* TODO Team: Englische Übungstexte prüfen. Neue Übungen in beiden Sprachen liefern.
 
 ## 3. Beispielhafte Einträge (Kap. 2.3)
 

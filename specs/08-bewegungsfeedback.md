@@ -11,13 +11,13 @@ Die Rückmeldung ist **keine Sicherheitsentscheidung**. Sie sagt nichts darüber
 
 ## 2. Ablauf
 
-1. In der Übungsansicht: Knopf „Ausführung prüfen“. Er erscheint nur, wenn die Übung `bewegungskriterien` hat. Sonst steht dort „Für diese Übung gibt es noch keine automatische Rückmeldung.“
+1. In der Übungsansicht: Knopf „Ausführung prüfen“. CHANGED (2026-11-23): Wunsch von Max. Der Knopf erscheint bei jeder Übung, auch ohne `bewegungskriterien`. Vorher: nur mit Kriterien, sonst Hinweis „Für diese Übung gibt es noch keine automatische Rückmeldung.“
 2. Hinweis vor dem Start: Kamera wird nur auf dem Gerät ausgewertet, nichts wird gespeichert oder gesendet; Abbruchregeln der Übung gelten weiter.
 3. Freigabe der Kamera durch Betriebssystem bzw. Browser.
 4. Aufnahme mit Countdown, Dauer begrenzt (vorläufig 30 Sekunden).
 5. Haltungserkennung auf dem Gerät liefert Körperpunkte pro Bild.
 6. Feste Prüfung der `bewegungskriterien` im App-Code.
-7. Anzeige: je Kriterium erfüllt / nicht erfüllt / nicht erkennbar, mit festem Text aus dem Kriterium.
+7. Anzeige: je Kriterium erfüllt / nicht erfüllt / nicht erkennbar, mit festem Text aus dem Kriterium. CHANGED (2026-11-23): Hat die Übung keine Kriterien, läuft der Ablauf (Hinweis, Kamera, Countdown, Aufnahme) trotzdem, und das Ergebnis ist der feste Text „Die automatische Auswertung für diese Übung folgt später.“ Die Analyse wird später ergänzt.
 8. Aufnahme und Körperpunkte werden verworfen.
 
 ## 3. Technik

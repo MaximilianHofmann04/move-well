@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"move-well/backend/internal/api"
+	"move-well/backend/internal/auth"
 	"move-well/backend/internal/exercise"
 	"move-well/backend/internal/extract"
 	"move-well/backend/internal/llm"
@@ -77,6 +78,7 @@ func main() {
 	}
 
 	var profiles store.ProfileStore = store.NewMemoryProfiles()
+	var accounts auth.Store = auth.NewMemoryStore()
 
 	ctx := context.Background()
 	if uri := os.Getenv("MONGODB_URI"); uri != "" {
@@ -88,18 +90,32 @@ func main() {
 		} else {
 			db := mc.Database(env("MONGODB_DB", "movewell"))
 			profiles = store.NewMongoProfiles(db)
+			ms, err := auth.NewMongoStore(ctx, db)
+			if err != nil {
+				log.Fatalf("konten in mongodb: %v", err)
+			}
+			accounts = ms
 		}
 	}
 
-	log.Printf("profile: %s, übungen: %d (Uni-Prototyp, nicht fachlich geprüft)", profiles.Name(), len(lib.All()))
+	log.Printf("profile: %s, konten: %s, übungen: %d (Uni-Prototyp, nicht fachlich geprüft)", profiles.Name(), accounts.Name(), len(lib.All()))
+
+	authSvc := auth.NewService(accounts)
+	// Testkonto nur mit synthetischen Daten; Zugangsdaten nur in .env (05-api.md, Abschnitt 3b; T-61).
+	if u, pw := os.Getenv("TEST_ACCOUNT_USER"), os.Getenv("TEST_ACCOUNT_PASSWORD"); u != "" && pw != "" {
+		if err := authSvc.EnsureAccount(ctx, u, pw); err != nil {
+			log.Fatalf("testkonto: %v", err)
+		}
+		log.Printf("testkonto %q bereit", auth.NormalizeUsername(u))
+	}
 
 	engine := rules.New(cfg, lib)
 	m := session.NewManager(engine, profiles)
 	if client.Enabled() {
 		m.Extractor = &extract.Extractor{LLM: client} // F13: Vorauswahl am Körpermodell, nur Text geht ans Modell
 	}
-	srv := &api.Server{M: m, Lib: lib, CORSOrigin: os.Getenv("CORS_ORIGIN"), Info: map[string]any{
-		"status": "ok", "regeln_version": cfg.Version, "profilspeicher": profiles.Name(),
+	srv := &api.Server{M: m, Auth: authSvc, Lib: lib, CORSOrigin: os.Getenv("CORS_ORIGIN"), Info: map[string]any{
+		"status": "ok", "regeln_version": cfg.Version, "profilspeicher": profiles.Name(), "kontospeicher": accounts.Name(),
 		"sprachmodell": client.Enabled(),
 	}}
 	addr := ":" + env("PORT", "8080")

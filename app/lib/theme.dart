@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n/l10n.dart';
+
 /// Design-Tokens aus den Figma-Skizzen „Move Well – UI-Skizzen MVP“.
 class MW {
   static const bg = Color(0xFFF7F6F1);
@@ -185,18 +187,6 @@ class _CheckMark extends StatelessWidget {
       );
 }
 
-/// Orange umrandete Regel-Annotation („Regel R-02 · …“).
-class RuleAnnotation extends StatelessWidget {
-  final String text;
-  const RuleAnnotation(this.text, {super.key});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(border: Border.all(color: MW.primary), borderRadius: BorderRadius.circular(8)),
-        child: Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MW.primary)),
-      );
-}
-
 /// „Frage x von y“ mit Fortschrittsbalken.
 class StepProgress extends StatelessWidget {
   final String label;
@@ -213,9 +203,10 @@ class StepProgress extends StatelessWidget {
       ]);
 }
 
-/// Kopfzeile mit Logo-Schriftzug und KI-Badge.
+/// Kopfzeile mit Logo-Schriftzug, KI-Badge und rechts oben [trailing] (Sprachauswahl).
 class MwHeader extends StatelessWidget implements PreferredSizeWidget {
-  const MwHeader({super.key});
+  final Widget? trailing;
+  const MwHeader({super.key, this.trailing});
   @override
   Size get preferredSize => const Size.fromHeight(53);
   @override
@@ -224,19 +215,33 @@ class MwHeader extends StatelessWidget implements PreferredSizeWidget {
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(children: [
-              const Text('Move Well', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: MW.primary)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: MW.okSoft, borderRadius: BorderRadius.circular(10)),
-                child: const Text('KI-Assistent', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MW.ok)),
-              ),
-            ]),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: SizedBox(
+              height: 53,
+              // Auf schmalen Geräten werden Schriftzug und Badge kleiner, die Sprachauswahl bleibt vollständig.
+              child: Row(children: [
+                const Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text('Move Well', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: MW.primary)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: MW.okSoft, borderRadius: BorderRadius.circular(10)),
+                      child: Text(context.l10n.aiBadge, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: MW.ok)),
+                    ),
+                  ),
+                ),
+                if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+              ]),
+            ),
           ),
         ),
       );
 }
-
-const footerText = 'KI-Assistent · keine Diagnose · kein Ersatz für ärztliche oder physiotherapeutische Behandlung';

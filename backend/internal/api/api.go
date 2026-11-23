@@ -6,14 +6,19 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
+	"move-well/backend/internal/auth"
 	"move-well/backend/internal/exercise"
+	"move-well/backend/internal/lang"
 	"move-well/backend/internal/rules"
 	"move-well/backend/internal/session"
 )
 
 type Server struct {
-	M          *session.Manager
+	M *session.Manager
+	// Auth ist Pflicht: ohne Anmeldung keine Sitzungen und Profile (05-api.md, Abschnitt 3b).
+	Auth       *auth.Service
 	Lib        *exercise.Library
 	Info       map[string]any
 	CORSOrigin string
@@ -21,18 +26,25 @@ type Server struct {
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	// öffentlich
 	mux.HandleFunc("GET /api/health", s.health)
-	mux.HandleFunc("POST /api/sessions", s.startSession)
-	mux.HandleFunc("GET /api/sessions/{id}", s.getSession)
-	mux.HandleFunc("POST /api/sessions/{id}/answer", s.answer)
-	mux.HandleFunc("POST /api/sessions/{id}/choose", s.choose)
 	mux.HandleFunc("GET /api/catalog", s.catalog)
-	mux.HandleFunc("POST /api/sessions/{id}/feedback", s.feedback)
-	mux.HandleFunc("POST /api/sessions/{id}/message", s.message)
 	mux.HandleFunc("GET /api/exercises", s.exercises)
-	mux.HandleFunc("GET /api/profiles/{id}", s.profile)
-	mux.HandleFunc("GET /api/profiles/{id}/export", s.export)
-	mux.HandleFunc("DELETE /api/profiles/{id}", s.deleteProfile)
+	mux.HandleFunc("POST /api/auth/register", s.register)
+	mux.HandleFunc("POST /api/auth/login", s.login)
+	// nur angemeldet
+	mux.HandleFunc("POST /api/auth/logout", s.authed(s.logout))
+	mux.HandleFunc("GET /api/auth/me", s.authed(s.me))
+	mux.HandleFunc("DELETE /api/auth/account", s.authed(s.deleteAccount))
+	mux.HandleFunc("POST /api/sessions", s.authed(s.startSession))
+	mux.HandleFunc("GET /api/sessions/{id}", s.ownSession(s.getSession))
+	mux.HandleFunc("POST /api/sessions/{id}/answer", s.ownSession(s.answer))
+	mux.HandleFunc("POST /api/sessions/{id}/choose", s.ownSession(s.choose))
+	mux.HandleFunc("POST /api/sessions/{id}/feedback", s.ownSession(s.feedback))
+	mux.HandleFunc("POST /api/sessions/{id}/message", s.ownSession(s.message))
+	mux.HandleFunc("GET /api/profiles/{id}", s.ownProfile(s.profile))
+	mux.HandleFunc("GET /api/profiles/{id}/export", s.ownProfile(s.export))
+	mux.HandleFunc("DELETE /api/profiles/{id}", s.ownProfile(s.deleteProfile))
 	return s.cors(mux)
 }
 
@@ -44,12 +56,13 @@ func (s *Server) cors(next http.Handler) http.Handler {
 		}
 		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		next.ServeHTTP(w, r)
+		// Sprache der Antwort (05-api.md, Abschnitt 3a): ?lang=de|en, gilt nur für diese Anfrage.
+		next.ServeHTTP(w, r.WithContext(lang.With(r.Context(), r.URL.Query().Get("lang"))))
 	})
 }
 
@@ -63,8 +76,14 @@ func writeErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, session.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
-	case errors.Is(err, session.ErrBadRequest):
+	case errors.Is(err, session.ErrBadRequest), errors.Is(err, auth.ErrInvalid):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	case errors.Is(err, auth.ErrUnauthorized):
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+	case errors.Is(err, auth.ErrTaken):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+	case errors.Is(err, auth.ErrLocked):
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": err.Error()})
 	default:
 		log.Printf("api: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "interner fehler"})
@@ -85,14 +104,14 @@ func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Consent   bool   `json:"consent"`
-		ProfileID string `json:"profile_id"`
+		Consent bool `json:"consent"`
 	}
 	if err := decode(r, &req); err != nil {
 		writeErr(w, err)
 		return
 	}
-	v, err := s.M.Start(r.Context(), req.Consent, req.ProfileID)
+	// Die Profil-ID kommt aus dem Konto, nie aus der Anfrage (05-api.md, Abschnitt 3b).
+	v, err := s.M.Start(r.Context(), req.Consent, auth.From(r.Context()).ProfileID)
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -178,14 +197,15 @@ func (s *Server) message(w http.ResponseWriter, r *http.Request) {
 }
 
 // catalog liefert Muskelgruppen, Bereiche und Geräte (03-exercise-schema.md, Abschnitte 5 und 6).
-func (s *Server) catalog(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
+	l := lang.From(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{
-		"muskeln": exercise.Muscles, "bereiche": exercise.Areas, "geraete": exercise.EquipmentList,
+		"muskeln": exercise.MusclesIn(l), "bereiche": exercise.AreasIn(l), "geraete": exercise.EquipmentIn(l),
 	})
 }
 
-func (s *Server) exercises(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, s.Lib.All())
+func (s *Server) exercises(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, s.Lib.AllIn(lang.From(r.Context())))
 }
 
 func (s *Server) profile(w http.ResponseWriter, r *http.Request) {
@@ -222,4 +242,108 @@ func (s *Server) deleteProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"deleted": found})
+}
+
+// authed verlangt ein gültiges Token (Authorization: Bearer …) und legt das Konto in den Kontext.
+func (s *Server) authed(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tok, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		a, err := s.Auth.Authenticate(r.Context(), strings.TrimSpace(tok))
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		next(w, r.WithContext(auth.With(r.Context(), a)))
+	}
+}
+
+// ownSession lässt nur Zugriff auf Sitzungen des angemeldeten Kontos zu; fremde gelten als nicht gefunden (T-59).
+func (s *Server) ownSession(next http.HandlerFunc) http.HandlerFunc {
+	return s.authed(func(w http.ResponseWriter, r *http.Request) {
+		owner, err := s.M.Owner(r.PathValue("id"))
+		if err == nil && owner != auth.From(r.Context()).ID {
+			err = session.ErrNotFound
+		}
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		next(w, r)
+	})
+}
+
+// ownProfile lässt nur das eigene Profil zu (06-privacy.md, Abschnitt 2: nur eigene Daten).
+func (s *Server) ownProfile(next http.HandlerFunc) http.HandlerFunc {
+	return s.authed(func(w http.ResponseWriter, r *http.Request) {
+		if r.PathValue("id") != auth.From(r.Context()).ProfileID {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "kein profil gespeichert"})
+			return
+		}
+		next(w, r)
+	})
+}
+
+type credentials struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+func writeLogin(w http.ResponseWriter, status int, a *auth.Account, tok string) {
+	writeJSON(w, status, map[string]any{"token": tok, "account": a})
+}
+
+func (s *Server) register(w http.ResponseWriter, r *http.Request) {
+	var c credentials
+	if err := decode(r, &c); err != nil {
+		writeErr(w, err)
+		return
+	}
+	a, tok, err := s.Auth.Register(r.Context(), c.Username, c.Password)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeLogin(w, http.StatusCreated, a, tok)
+}
+
+func (s *Server) login(w http.ResponseWriter, r *http.Request) {
+	var c credentials
+	if err := decode(r, &c); err != nil {
+		writeErr(w, err)
+		return
+	}
+	a, tok, err := s.Auth.Login(r.Context(), c.Username, c.Password)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeLogin(w, http.StatusOK, a, tok)
+}
+
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	tok, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if err := s.Auth.Logout(r.Context(), strings.TrimSpace(tok)); err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"logged_out": true})
+}
+
+func (s *Server) me(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, auth.From(r.Context()))
+}
+
+// deleteAccount löscht Profil, Sitzungen, Tokens und Konto (06-privacy.md, Abschnitt 9; T-60).
+func (s *Server) deleteAccount(w http.ResponseWriter, r *http.Request) {
+	a := auth.From(r.Context())
+	if _, err := s.M.DeleteProfile(r.Context(), a.ProfileID); err != nil {
+		writeErr(w, err)
+		return
+	}
+	s.M.DeleteSessionsOf(a.ID)
+	if err := s.Auth.DeleteAccount(r.Context(), a); err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"deleted": true})
 }

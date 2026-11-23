@@ -3,6 +3,8 @@ package exercise
 import (
 	"fmt"
 	"strings"
+
+	"move-well/backend/internal/lang"
 )
 
 // Kataloge aus specs/03-exercise-schema.md, Abschnitte 5 und 6. Feste IDs, vom Team bestätigt (2026-11-22).
@@ -156,22 +158,29 @@ type SelectionOption struct {
 	Label string `json:"label"`
 }
 
-// SelectionOptions liefert alle erlaubten F2-Werte mit Bezeichnung.
-func SelectionOptions(vorsorge bool) []SelectionOption {
+// SelectionOptions liefert alle erlaubten F2-Werte mit deutscher Bezeichnung.
+func SelectionOptions(vorsorge bool) []SelectionOption { return SelectionOptionsIn(vorsorge, lang.DE) }
+
+// SelectionOptionsIn liefert alle erlaubten F2-Werte mit Bezeichnung in der Sprache l. Die Werte sind gleich.
+func SelectionOptionsIn(vorsorge bool, l string) []SelectionOption {
+	unsure, whole := " (weiß nicht genau)", "Ganzkörper"
+	if l == lang.EN {
+		unsure, whole = " (not sure exactly)", "Whole body"
+	}
 	var out []SelectionOption
-	for _, m := range Muscles {
+	for _, m := range MusclesIn(l) {
 		if m.Seitenpaarig {
-			out = append(out, SelectionOption{m.ID + "_" + SeiteRechts, m.Label + " (rechts)"},
-				SelectionOption{m.ID + "_" + SeiteLinks, m.Label + " (links)"})
+			out = append(out, SelectionOption{m.ID + "_" + SeiteRechts, m.Label + " (" + SideLabel(SeiteRechts, l) + ")"},
+				SelectionOption{m.ID + "_" + SeiteLinks, m.Label + " (" + SideLabel(SeiteLinks, l) + ")"})
 		} else {
 			out = append(out, SelectionOption{m.ID, m.Label})
 		}
 	}
-	for _, a := range Areas {
-		out = append(out, SelectionOption{SelBereichPrefix + a.ID, a.Label + " (weiß nicht genau)"})
+	for _, a := range AreasIn(l) {
+		out = append(out, SelectionOption{SelBereichPrefix + a.ID, a.Label + unsure})
 	}
 	if vorsorge {
-		out = append(out, SelectionOption{SelGanzkoerper, "Ganzkörper"})
+		out = append(out, SelectionOption{SelGanzkoerper, whole})
 	}
 	return out
 }

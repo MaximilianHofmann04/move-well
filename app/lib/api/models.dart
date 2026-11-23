@@ -223,3 +223,11 @@ class Catalog {
   String muskel(String id) => muskeln[id] ?? id;
   String geraet(String id) => geraete[id] ?? id;
 }
+
+/// Konto (specs/05-api.md, Abschnitt 3b). Enthält keine Gesundheitsdaten.
+class Account {
+  final String username;
+  final String profileId;
+  const Account(this.username, this.profileId);
+  factory Account.fromJson(Map<String, dynamic> j) => Account(j['username'] as String, j['profile_id'] as String);
+}

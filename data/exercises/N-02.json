@@ -63,6 +63,24 @@
     "pruefer": null,
     "datum": null
   },
+  "en": {
+    "name": "Neck stretch (side bend)",
+    "voraussetzungen_text": "Pain ≤ 6/10, symptoms < 6 weeks or checked by a doctor (checked by a doctor is not recorded, so for now only < 6 weeks)",
+    "ausschluesse_text": [
+      "History of whiplash (< 3 months)"
+    ],
+    "schritte": [
+      "Sit upright and look straight ahead. Hold your left shoulder down with your right hand.",
+      "Slowly tilt your head to the right while holding your shoulder down.",
+      "Repeat on the opposite side."
+    ],
+    "dosierung": "Hold each stretch for 5 seconds and repeat 3 times on each side. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Pain radiating into the arm",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Contains public sector information licensed under the Open Government Licence v3.0. Adapted (AI-assisted, not professionally reviewed)."
+  },
   "spec_quelle": "specs/03-exercise-schema.md, Kap. 2.3",
   "herkunft": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/ (Neck stretch), abgerufen 2026-11-08"
 }

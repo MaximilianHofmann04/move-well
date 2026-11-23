@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/models.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 import 'body_map.dart';
 import 'mw_text_field.dart';
@@ -64,13 +65,16 @@ class _QuestionCardState extends State<QuestionCard> {
     if (v != null) widget.onAnswer(v);
   }
 
-  static const _labels = {'ja': 'Ja', 'nein': 'Nein', 'unsicher': 'Ich bin unsicher'};
+  String? _yesNoLabel(String value) {
+    final l = context.l10n;
+    return switch (value) { 'ja' => l.yes, 'nein' => l.no, 'unsicher' => l.unsureLong, _ => null };
+  }
 
   List<Widget> _options(List<AnswerOption> opts) => [
         for (final o in opts) ...[
           OptionTile(
             key: Key('opt_${o.value}'),
-            label: widget.question.type == 'yesno' ? (_labels[o.value] ?? o.label) : o.label,
+            label: widget.question.type == 'yesno' ? (_yesNoLabel(o.value) ?? o.label) : o.label,
             selected: _selected == o.value,
             onTap: widget.busy
                 ? null
@@ -84,6 +88,7 @@ class _QuestionCardState extends State<QuestionCard> {
       ];
 
   Widget _painScale() {
+    final l = context.l10n;
     final unsure = widget.question.options.any((o) => o.value == 'unsicher');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LayoutBuilder(builder: (context, c) {
@@ -117,16 +122,16 @@ class _QuestionCardState extends State<QuestionCard> {
         );
       }),
       const SizedBox(height: MW.gap),
-      const Row(children: [
-        Expanded(child: Text('kein Schmerz', style: MW.tiny)),
-        SizedBox(width: 8),
-        Expanded(child: Text('stärkster Schmerz', style: MW.tiny, textAlign: TextAlign.right)),
+      Row(children: [
+        Expanded(child: Text(l.painNone, style: MW.tiny)),
+        const SizedBox(width: 8),
+        Expanded(child: Text(l.painWorst, style: MW.tiny, textAlign: TextAlign.right)),
       ]),
       const SizedBox(height: MW.gap),
       if (unsure) ...[
         OptionTile(
           key: const Key('opt_unsicher'),
-          label: 'Weiß nicht',
+          label: l.dontKnow,
           selected: _selected == 'unsicher',
           onTap: () => setState(() => _selected = 'unsicher'),
         ),
@@ -136,7 +141,7 @@ class _QuestionCardState extends State<QuestionCard> {
           fieldKey: 'number_input',
           controller: _text,
           onChanged: (_) => setState(() => _selected = null),
-          hintText: 'Oder in eigenen Worten beschreiben',
+          hintText: l.numberHint,
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: MW.gap),
@@ -146,6 +151,7 @@ class _QuestionCardState extends State<QuestionCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final q = widget.question;
     final List<Widget> body;
     if (_isPain) {
@@ -158,7 +164,7 @@ class _QuestionCardState extends State<QuestionCard> {
           minLines: 3,
           maxLines: 6,
           onChanged: (_) => setState(() {}),
-          hintText: 'Zum Beispiel: Seit ein paar Tagen zieht es im Nacken, vor allem abends.',
+          hintText: l.textHint,
         ),
         const SizedBox(height: MW.gap),
       ];
@@ -208,7 +214,7 @@ class _QuestionCardState extends State<QuestionCard> {
           fieldKey: 'yesno_text_input',
           controller: _text,
           onChanged: (_) => setState(() => _selected = null),
-          hintText: 'Oder frei beschreiben',
+          hintText: l.yesNoTextHint,
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: MW.gap),
@@ -219,7 +225,7 @@ class _QuestionCardState extends State<QuestionCard> {
     final hasUnsure = q.options.any((o) => o.value == 'unsicher') && q.type == 'yesno';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (q.rueckfrage) ...[
-        MwCard.primary(child: Text(q.hinweis ?? 'Bitte wähle eine der Antworten.', style: const TextStyle(fontSize: 13, color: MW.ink))),
+        MwCard.primary(child: Text(q.hinweis ?? l.chooseAnswer, style: const TextStyle(fontSize: 13, color: MW.ink))),
         const SizedBox(height: MW.gap),
       ],
       Text(q.text, style: MW.question),
@@ -247,10 +253,10 @@ class _QuestionCardState extends State<QuestionCard> {
       ],
       ...body,
       if (hasUnsure) ...[
-        const Text('Wenn du unsicher bist, gehe ich vorsichtig vor und empfehle eine ärztliche Abklärung.', style: MW.small),
+        Text(l.unsureNote, style: MW.small),
         const SizedBox(height: MW.gap),
       ],
-      MwButton(_isText && _text.text.trim().isEmpty ? 'Überspringen' : 'Weiter', key: const Key('submit'), onPressed: widget.busy || _value == null ? null : _submit),
+      MwButton(_isText && _text.text.trim().isEmpty ? l.skip : l.next, key: const Key('submit'), onPressed: widget.busy || _value == null ? null : _submit),
     ]);
   }
 }

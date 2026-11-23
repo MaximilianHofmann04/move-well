@@ -7,6 +7,7 @@ import 'package:app/theme.dart';
 import 'package:app/widgets/exercise_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:app/l10n/l10n.dart';
 
 /// Bild mit Kopfpunkten: Ohren auf gleicher Höhe, Nase [drop] tiefer → Winkel an der Nase.
 PoseFrame head(double drop, {double conf = 0.9}) => PoseFrame({
@@ -57,6 +58,8 @@ class FakePose implements PoseSource {
   void dispose() => disposed++;
 }
 
+final de = lookupAppLocalizations(const Locale('de'));
+
 void main() {
   test('Winkel am mittleren Punkt', () {
     expect(angleAt(head(0), 'linkes_ohr', 'nase', 'rechtes_ohr', 0.5), closeTo(180, 0.01));
@@ -91,10 +94,22 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('Ohne Kriterien: Hinweis statt Knopf', (t) async {
+  testWidgets('Ohne Kriterien: Knopf trotzdem da, Aufnahme läuft, Auswertung folgt später', (t) async {
+    final pose = FakePose(true, [head(0)]);
+    Movement.source = pose;
     await pumpCard(t, ex([]));
-    expect(find.byKey(const Key('movement_none')), findsOneWidget);
-    expect(find.byKey(const Key('movement_check')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('movement_check')));
+    await t.tap(find.byKey(const Key('movement_check')));
+    await t.pumpAndSettle();
+    expect(find.text(de.movementHint), findsOneWidget);
+    await t.tap(find.byKey(const Key('movement_start')));
+    await t.pump();
+    await t.pump(const Duration(seconds: Movement.countdown));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('movement_pending')), findsOneWidget);
+    expect(find.text(de.movementPending), findsOneWidget);
+    expect(find.text(de.movementExtra), findsOneWidget);
+    expect(find.byKey(const Key('movement_back')), findsOneWidget);
   });
 
   testWidgets('Mit Kriterien: Hinweis, Aufnahme, Ergebnis mit Zusatzzeile', (t) async {
@@ -103,13 +118,13 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('movement_check')));
     await t.tap(find.byKey(const Key('movement_check')));
     await t.pumpAndSettle();
-    expect(find.text(movementHinweis), findsOneWidget);
+    expect(find.text(de.movementHint), findsOneWidget);
     await t.tap(find.byKey(const Key('movement_start')));
     await t.pump();
     await t.pump(const Duration(seconds: Movement.countdown));
     await t.pumpAndSettle();
     expect(find.text('gut'), findsOneWidget);
-    expect(find.text(movementZusatz), findsOneWidget);
+    expect(find.text(de.movementExtra), findsOneWidget);
     expect(find.text('Automatische Prüfung, nicht fachlich geprüft.'), findsOneWidget);
   });
 
@@ -165,7 +180,7 @@ void main() {
     await t.pumpAndSettle();
     expect(p.finished, 1);
     expect(find.text('gut'), findsOneWidget);
-    expect(find.text(movementZusatz), findsOneWidget);
+    expect(find.text(de.movementExtra), findsOneWidget);
   });
 
   testWidgets('Kamera oder Modell startet nicht: feste Meldung, kein Ergebnis', (t) async {
@@ -173,7 +188,7 @@ void main() {
     await openScreen(t, p);
     await t.tap(find.byKey(const Key('movement_start')));
     await t.pumpAndSettle();
-    expect(find.text(movementStartFehler), findsOneWidget);
+    expect(find.text(de.movementStartError), findsOneWidget);
     expect(find.text('gut'), findsNothing);
     expect(p.recordedMax, isNull);
     expect(p.disposed, greaterThanOrEqualTo(1));
@@ -199,7 +214,7 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: Movement.countdown));
     await t.pumpAndSettle();
-    expect(find.text(movementStartFehler), findsOneWidget);
+    expect(find.text(de.movementStartError), findsOneWidget);
     expect(find.text('gut'), findsNothing);
     expect(p.disposed, greaterThanOrEqualTo(1));
   });

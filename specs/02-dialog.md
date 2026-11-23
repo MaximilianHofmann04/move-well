@@ -83,6 +83,23 @@ CHANGED: Neuer Abschnitt. Vorläufig, nicht fachlich freigegeben. Die TODOs oben
 * CHANGED (2026-11-22): Reihenfolge neu: F1, F0, dann je nach Modus wie in Abschnitt 1 (neuer Ablauf). Die Reihenfolge oben gilt für den Modus „bei Beschwerden“ mit F2 und F13 nach F8 und F12 am Ende.
 * CHANGED (2026-11-22): Jedes Textfeld hat einen Mikrofon-Knopf für Spracheingabe. Der erkannte Text erscheint im Feld und wird erst nach Absenden wie getippter Text behandelt (also R-10/R-14 geprüft). Datenschutz siehe 06-privacy.md.
 
+## 2c. Anmeldung (CHANGED (2026-11-23))
+
+CHANGED (2026-11-23): Neuer Abschnitt (Entscheidung von Max am 2026-11-23). Ohne Anmeldung zeigt die App nur den Screen „Anmelden / Registrieren“ (mit Sprachauswahl rechts oben). Registrieren: Benutzername, Passwort, Passwort wiederholen. Nach der Anmeldung geht es wie bisher mit dem Start-Screen weiter (Alter, „Verlauf speichern“). Rechts oben steht neben der Sprache ein Konto-Menü mit Benutzername und „Abmelden“. „Meine Daten“ zeigt zusätzlich den Benutzernamen und „Konto löschen“. Läuft das Token ab, zeigt die App wieder den Anmelde-Screen. API siehe 05-api.md, Abschnitt 3b.
+
+## 2b. Sprache (CHANGED (2026-11-23))
+
+CHANGED (2026-11-23): Neuer Abschnitt (Wunsch vom 2026-11-23). Die App bietet Deutsch und Englisch an. CHANGED (2026-11-23): Entscheidung von Max am selben Tag: In Englisch ist **alles** englisch, auch Übungen und Freitext.
+
+* Auswahl rechts oben in der Kopfzeile: Flagge und Name der Sprache („Deutsch“, „English“). CHANGED (2026-11-23): Beim ersten Start gilt immer Deutsch, unabhängig von der Gerätesprache. Die Wahl wird nur lokal auf dem Gerät gespeichert (06-privacy.md).
+* Ein Wechsel ist jederzeit möglich, auch mitten in einer Sitzung. Antworten, Zustand und Regelentscheidungen bleiben gleich. Nur die Anzeige wechselt. Bereits angezeigte Chat-Antworten bleiben in der Sprache, in der sie kamen.
+* Die Sprache ändert nur Texte. Antwortwerte (`ja`, `nein`, `lt1w`, Muskel-IDs usw.), Regeln und Schwellen sind unabhängig von der Sprache. Das Regelwerk entscheidet in beiden Sprachen gleich.
+* Englisch sind: alle Texte der App, Fragen, Antwortoptionen und Hinweise (F0 bis F13, V1), die Standardtexte der Regeln (`texte_en` in data/rules/config.json), die Bezeichnungen im Muskel- und Gerätekatalog und die Übungen (Feld `en`, 03-exercise-schema.md, Abschnitt 2a). Fehlt ein englischer Text, erscheint der deutsche.
+* Freitext (F3 in eigenen Worten, F10, F13, Chat) funktioniert in beiden Sprachen. Das Regelwerk prüft jeden Freitext **immer mit den deutschen und den englischen Begriffslisten**, egal welche Sprache eingestellt ist (R-10, R-14, A-20; 01-rules.md, A-21). Gemischte Eingaben werden so ebenfalls erkannt.
+* Die Spracheingabe erkennt die eingestellte Sprache (Deutsch: de-DE, Englisch: en-GB).
+* Fehlermeldungen des Backends (`error`) bleiben deutsch. Die App zeigt sie nur bei technischen Fehlern.
+* TODO Team: Englische Fragetexte, Warnzeichen, Regeltexte, Begriffslisten und Übungstexte sind Entwürfe (übersetzt am 2026-11-23) und müssen fachlich geprüft werden.
+
 ## 3. UI-Skizzen (Kap. 9)
 
 Die Skizzen der wichtigsten MVP-Screens liegen in Figma: [Move Well – UI-Skizzen MVP](https://www.figma.com/design/87cdWJJiNd7EuI3hueIM68). Jeder Screen trägt eine Annotation mit der zugehörigen Regel aus Kapitel 3.
@@ -98,6 +115,8 @@ Die Skizzen der wichtigsten MVP-Screens liegen in Figma: [Move Well – UI-Skizz
 | 07 Meine Daten | Einwilligung, Einsicht, Export, vollständige Löschung | Kap. 4.5, 4.6 |
 
 - TODO: Screens für Sitzungsende/Zusammenfassung, R-14-Standardantwort und R-15-Fallback sind nicht skizziert.
+- CHANGED (2026-11-23): Wunsch von Max. Die App zeigt keine Regel-Annotationen mehr (z. B. „Regel R-07 · …“, „Regelwerk R-10“). Die Annotationen bleiben nur in den Figma-Skizzen. Die Regeln selbst gelten unverändert.
+- CHANGED (2026-11-23): Übungsansicht (Screen 05) ohne Schrittbilder. Oben steht nur das Video; das Körpermodell mit den Zielmuskeln steht klein rechts neben dem Video. Inhalte, die noch „TODO Team“ sind (Schritte, Dosierung, Quelle, einzelne Abbruchregeln), werden ausgeblendet.
 - TODO: Screen für F11 ist nicht skizziert. (CHANGED)
 - CHANGED: Die Screens werden im Flutter-Frontend umgesetzt, für Web, Android und iOS.
 

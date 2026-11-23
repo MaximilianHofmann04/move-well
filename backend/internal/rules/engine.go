@@ -53,9 +53,11 @@ const (
 
 // Decision ist eine Entscheidung des Regelwerks mit Text-Bausteinen.
 type Decision struct {
-	Kind      Kind     `json:"kind"`
-	Rules     []string `json:"rules"`
-	Texts     []string `json:"texts"`
+	Kind  Kind     `json:"kind"`
+	Rules []string `json:"rules"`
+	Texts []string `json:"texts"`
+	// Keys sind die Textschlüssel zu Texts, für die Übersetzung (Config.Localize).
+	Keys      []string `json:"-"`
 	Notruf    bool     `json:"notruf"`
 	Exercises []string `json:"exercises,omitempty"`
 }
@@ -72,12 +74,17 @@ func New(cfg Config, lib *exercise.Library) *Engine {
 func (e *Engine) decision(kind Kind, notruf bool, rules ...string) Decision {
 	d := Decision{Kind: kind, Rules: rules, Notruf: notruf}
 	for _, r := range rules {
-		d.Texts = append(d.Texts, e.Cfg.Text(r))
+		d.addText(e.Cfg, r)
 	}
 	if notruf {
-		d.Texts = append(d.Texts, e.Cfg.Text("R-02-notruf"))
+		d.addText(e.Cfg, "R-02-notruf")
 	}
 	return d
+}
+
+func (d *Decision) addText(c Config, key string) {
+	d.Texts = append(d.Texts, c.Text(key))
+	d.Keys = append(d.Keys, key)
 }
 
 // AgeCheck wertet R-01 sofort nach F1 aus.
@@ -164,14 +171,15 @@ func (e *Engine) selection(a Answers, blocked map[string]bool, extra ...string) 
 	if len(sel) == 0 {
 		var d Decision
 		if a.Vorsorge() {
-			d = Decision{Kind: KindKeineUebung, Rules: []string{"R-08"}, Texts: []string{e.Cfg.Text("R-08-vorbeugend")}}
+			d = Decision{Kind: KindKeineUebung, Rules: []string{"R-08"}}
+			d.addText(e.Cfg, "R-08-vorbeugend")
 		} else {
 			d = e.decision(KindKeineUebung, false, "R-08")
 		}
 		for _, r := range extra {
 			if r == "R-05" {
 				d.Rules = append(d.Rules, r)
-				d.Texts = append(d.Texts, e.Cfg.Text(r))
+				d.addText(e.Cfg, r)
 			}
 		}
 		return d

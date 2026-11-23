@@ -63,6 +63,21 @@ CHANGED (2026-11-22): Neuer Abschnitt.
 - TODO Datenschutz: Bewerten, ob Spracherkennung über Server von Google/Apple mit Art. 9 DSGVO vereinbar ist oder nur On-Device-Erkennung erlaubt wird.
 - TODO Datenschutz: Datenschutzerklärung um Kamera und Spracheingabe ergänzen.
 
+## 9. Konto (CHANGED (2026-11-23))
+
+CHANGED (2026-11-23): Neuer Abschnitt. Entscheidung von Max am 2026-11-23: Die App ist nur mit Konto nutzbar. Das weicht von Abschnitt 3 ab („Nutzung ohne Speicherung ist möglich“): Ohne Konto ist keine Nutzung mehr möglich. Die Speicherung von **Gesundheitsdaten** bleibt aber freiwillig.
+
+* Das Konto enthält nur Benutzername, bcrypt-Hash des Passworts, eine zufällige Profil-ID, Zeitpunkt der Erstellung und den Zähler für Fehlversuche. Keine E-Mail, kein Klarname.
+* Das Konto ist kein Gesundheitsdatum. Gesundheitsdaten (Verlauf, Feedback, Übungssperren) werden weiterhin nur gespeichert, wenn „Verlauf speichern“ eingeschaltet ist (Abschnitt 3). Ohne diese Einwilligung verfallen die Sitzungsdaten wie bisher.
+* „Alle Daten löschen“ löscht Profil, Verlauf, Feedback und Sperren (Abschnitt 4); das Konto bleibt. „Konto löschen“ löscht zusätzlich das Konto und alle Tokens.
+* Die App speichert nur das Anmelde-Token lokal auf dem Gerät. Abmelden löscht es dort und im Backend.
+* Das Testkonto enthält nur synthetische Daten (CLAUDE.md).
+* TODO Datenschutz: Rechtsgrundlage für das Pflichtkonto prüfen (Art. 6 Abs. 1 lit. b DSGVO) und in die Datenschutzerklärung aufnehmen.
+
+## 8. Sprachauswahl (CHANGED (2026-11-23))
+
+CHANGED (2026-11-23): Neuer Abschnitt. Die gewählte Sprache (02-dialog.md, Abschnitt 2b) wird nur lokal auf dem Gerät gespeichert (kein Gesundheitsdatum). Ans Backend geht sie nur als Parameter `lang` einer Anfrage. Sie wird weder in der Sitzung noch im Profil gespeichert.
+
 ## Offene Punkte
 
 - TODO: Text der Datenschutzerklärung.

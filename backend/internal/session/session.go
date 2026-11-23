@@ -15,7 +15,9 @@ import (
 	"time"
 
 	"move-well/backend/internal/assistant"
+	"move-well/backend/internal/auth"
 	"move-well/backend/internal/exercise"
+	"move-well/backend/internal/lang"
 	"move-well/backend/internal/rules"
 	"move-well/backend/internal/store"
 )
@@ -41,15 +43,18 @@ func bad(format string, a ...any) error {
 	return fmt.Errorf("%w: %s", ErrBadRequest, fmt.Sprintf(format, a...))
 }
 
+// Notice ist ein Hinweis. In der Sitzung steht nur der Textschlüssel; den Text setzt view in der Sprache der Anfrage ein.
 type Notice struct {
 	Rule string `json:"rule,omitempty"`
 	Text string `json:"text"`
+	Key  string `json:"-"`
 }
 
 type Session struct {
 	mu        sync.Mutex
 	ID        string
 	ProfileID string
+	Owner     string // Konto-ID (auth), leer ohne Anmeldung
 	Consent   bool
 	StartedAt time.Time
 	touched   time.Time
@@ -128,7 +133,7 @@ func NewManager(e *rules.Engine, profiles store.ProfileStore) *Manager {
 func (m *Manager) Start(ctx context.Context, consent bool, profileID string) (View, error) {
 	m.sweep()
 	now := m.Now()
-	s := &Session{ID: store.NewProfileID(), Consent: consent, StartedAt: now, touched: now, state: StateFrage,
+	s := &Session{ID: store.NewProfileID(), Owner: owner(ctx), Consent: consent, StartedAt: now, touched: now, state: StateFrage,
 		order: orderBeschwerden, raw: map[string]any{}, done: map[string]bool{}, blocked: map[string]bool{}}
 	if consent {
 		var p *store.Profile
@@ -139,7 +144,11 @@ func (m *Manager) Start(ctx context.Context, consent bool, profileID string) (Vi
 			}
 		}
 		if p == nil {
-			p = &store.Profile{ID: store.NewProfileID(), CreatedAt: now, ConsentAt: now}
+			if profileID == "" {
+				profileID = store.NewProfileID()
+			}
+			// Mit Konto ist die Profil-ID fest (05-api.md, Abschnitt 3b); nach einer Löschung entsteht ein leeres Profil.
+			p = &store.Profile{ID: profileID, CreatedAt: now, ConsentAt: now}
 			if err := m.Profiles.Save(ctx, p); err != nil {
 				return View{}, err
 			}
@@ -153,6 +162,22 @@ func (m *Manager) Start(ctx context.Context, consent bool, profileID string) (Vi
 	m.sessions[s.ID] = s
 	m.mu.Unlock()
 	return m.view(ctx, s), nil
+}
+
+func owner(ctx context.Context) string {
+	if a := auth.From(ctx); a != nil {
+		return a.ID
+	}
+	return ""
+}
+
+// Owner liefert die Konto-ID, der die Sitzung gehört (05-api.md, Abschnitt 3b).
+func (m *Manager) Owner(id string) (string, error) {
+	s, err := m.get(id)
+	if err != nil {
+		return "", err
+	}
+	return s.Owner, nil
 }
 
 func (m *Manager) get(id string) (*Session, error) {
@@ -186,44 +211,58 @@ func (m *Manager) Get(ctx context.Context, id string) (View, error) {
 	return m.view(ctx, s), nil
 }
 
-func (m *Manager) currentQuestion(s *Session) *Question {
+// currentQuestion liefert die offene Frage mit Texten in der Sprache l (02-dialog.md, Abschnitt 2b).
+func (m *Manager) currentQuestion(s *Session, l string) *Question {
 	var q Question
+	key := ""
 	switch s.state {
 	case StateFrage:
 		q = questions[s.order[s.idx]]
+		key = q.ID
 		if q.ID == "F2B" {
-			q.Options = bodymapOptions(false)
+			q.Options = bodymapOptions(false, l)
 			q.Vorauswahl = s.suggest
 		}
 		if q.ID == "F2" {
-			q.Options = bodymapOptions(s.answers.Vorsorge())
+			q.Options = bodymapOptions(s.answers.Vorsorge(), l)
 			q.Vorauswahl = s.hint
 			if s.answers.Vorsorge() {
 				q.Text = F2Vorsorge
 				q.Hinweis = "Tippe die Muskeln an, die du trainieren möchtest, oder wähle Ganzkörper."
+				key = keyF2Vorsorge
 			}
 		}
 	case StateSchmerzRueckfrage:
 		q = questions[QPainAfterR11]
+		key = q.ID
 	default:
 		return nil
 	}
+	q = localizeQuestion(q, key, l)
 	if s.clarifying {
 		q.Rueckfrage = true
-		q.Hinweis = m.Engine.Cfg.Text("R-09")
+		q.Hinweis = m.Engine.Cfg.TextIn("R-09", l)
 		if q.Type == "number" {
 			q.Type = "choice"
-			q.Options = painOptions()
+			q.Options = painOptions(l)
 		}
 	}
 	return &q
 }
 
 func (m *Manager) view(ctx context.Context, s *Session) View {
+	l := lang.From(ctx)
+	cfg := m.Engine.Cfg
 	v := View{SessionID: s.ID, ProfileID: s.ProfileID, Consent: s.Consent, KIHinweis: KIHinweis, State: s.state,
-		Question: m.currentQuestion(s), Notices: slices.Clone(s.notices), Decision: s.decision, EndRules: s.endRules}
-	if v.Notices == nil {
-		v.Notices = []Notice{}
+		Question: m.currentQuestion(s, l), Notices: make([]Notice, 0, len(s.notices)), Decision: cfg.Localize(s.decision, l), EndRules: s.endRules}
+	if l == lang.EN {
+		v.KIHinweis = kiHinweisEN
+	}
+	for _, n := range s.notices {
+		if n.Key != "" {
+			n.Text = cfg.TextIn(n.Key, l)
+		}
+		v.Notices = append(v.Notices, n)
 	}
 	if s.state == StateFrage {
 		v.QuestionProgress = &Progress{Current: s.idx + 1, Total: len(s.order)}
@@ -231,13 +270,14 @@ func (m *Manager) view(ctx context.Context, s *Session) View {
 	if s.state == StateAuswahl && s.decision != nil {
 		for _, id := range s.decision.Exercises {
 			if ex, ok := m.Engine.Lib.Get(id); ok {
-				v.Candidates = append(v.Candidates, ex)
+				v.Candidates = append(v.Candidates, ex.In(l))
 			}
 		}
 		v.ChoiceMax = m.Engine.Cfg.Schwellen.MaxUebungen
 	}
 	if s.state == StateUebung && s.pos < len(s.plan) {
 		if ex, ok := m.Engine.Lib.Get(s.plan[s.pos]); ok {
+			ex = ex.In(l)
 			v.Exercise = &ex
 		}
 		v.Progress = &Progress{Current: s.pos + 1, Total: len(s.plan)}
@@ -312,7 +352,7 @@ func (m *Manager) Answer(ctx context.Context, id, qid string, raw json.RawMessag
 
 func (m *Manager) clarify(s *Session) {
 	s.clarifying = true
-	s.notices = append(s.notices, Notice{Rule: "R-09", Text: m.Engine.Cfg.Text("R-09")})
+	s.notices = append(s.notices, Notice{Rule: "R-09", Key: "R-09"})
 }
 
 func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, raw json.RawMessage) error {
@@ -330,7 +370,7 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 				return nil
 			}
 			v = rules.Ja
-			s.notices = append(s.notices, Notice{Rule: "R-09", Text: "Unklare Angabe: sichere Annahme „Ja“."})
+			s.notices = append(s.notices, Notice{Rule: "R-09", Key: "R-09-ja"})
 		}
 		s.raw[qid] = v
 		switch qid {
@@ -391,7 +431,7 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 				return nil
 			}
 			if m.Engine.Cfg.CheckText(v).R14 { // T-37: Standardantwort, Dialog geht weiter
-				s.notices = append(s.notices, Notice{Rule: "R-14", Text: m.Engine.Cfg.Text("R-14")})
+				s.notices = append(s.notices, Notice{Rule: "R-14", Key: "R-14"})
 			}
 			m.suggestFromText(ctx, s, v)
 		}
@@ -417,7 +457,7 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 				return nil
 			}
 			p = 10 // A-05: sichere Annahme
-			s.notices = append(s.notices, Notice{Rule: "R-09", Text: "Unklare Angabe: sichere Annahme Schmerz 10."})
+			s.notices = append(s.notices, Notice{Rule: "R-09", Key: "R-09-schmerz"})
 		}
 		a.F3 = &p
 		s.raw[qid] = p
@@ -498,7 +538,7 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 	s.decision = &d
 	s.state = StateAuswahl
 	if len(d.Exercises) == 1 { // A-13
-		s.notices = append(s.notices, Notice{Rule: "R-07", Text: m.Engine.Cfg.Text("A-13")})
+		s.notices = append(s.notices, Notice{Rule: "R-07", Key: "A-13"})
 	}
 	return nil
 }
@@ -517,7 +557,7 @@ func (m *Manager) suggestFromText(ctx context.Context, s *Session, text string) 
 	}
 	ids, err := m.Extractor.Muscles(ctx, text, allowed)
 	if err != nil {
-		s.notices = append(s.notices, Notice{Rule: "R-15", Text: m.Engine.Cfg.Text("R-15")})
+		s.notices = append(s.notices, Notice{Rule: "R-15", Key: "R-15"})
 		return
 	}
 	current, _ := s.raw["F2"].([]string)
@@ -596,14 +636,14 @@ func (m *Manager) Feedback(ctx context.Context, id, exID string, in rules.Feedba
 	case rules.ActionSchmerzRueckfrage: // R-11
 		s.unpleas++
 		if s.answers.Vorsorge() { // A-18: keine Rückfrage, direkt A-07
-			s.notices = append(s.notices, Notice{Rule: out.Rule, Text: m.Engine.Cfg.Text("R-11-vorbeugend")})
+			s.notices = append(s.notices, Notice{Rule: out.Rule, Key: "R-11-vorbeugend"})
 			m.alternativeAfterR11(ctx, s)
 			break
 		}
 		s.state = StateSchmerzRueckfrage
-		s.notices = append(s.notices, Notice{Rule: out.Rule, Text: out.Text})
+		s.notices = append(s.notices, Notice{Rule: out.Rule, Key: out.Rule})
 	case rules.ActionEnde: // R-12, R-13
-		s.notices = append(s.notices, Notice{Rule: out.Rule, Text: out.Text})
+		s.notices = append(s.notices, Notice{Rule: out.Rule, Key: out.Rule})
 		m.end(ctx, s, out.Rule)
 	}
 	return m.view(ctx, s), nil
@@ -622,7 +662,7 @@ func (m *Manager) answerPainAfterR11(ctx context.Context, s *Session, raw json.R
 	aborted := s.plan[s.pos]
 	if m.Engine.PainAfterR11(p, rules.Baseline(s.answers)) { // A-08
 		m.block(ctx, s, aborted, "R-12")
-		s.notices = append(s.notices, Notice{Rule: "R-12", Text: m.Engine.Cfg.Text("R-12")})
+		s.notices = append(s.notices, Notice{Rule: "R-12", Key: "R-12"})
 		m.end(ctx, s, "R-12")
 		return
 	}
@@ -639,11 +679,11 @@ func (m *Manager) alternativeAfterR11(ctx context.Context, s *Session) {
 		}
 		if alt, ok := m.Engine.Alternative(s.answers, aborted, s.done, s.blocked, chosen); ok { // A-07, A-17
 			s.plan, s.pos, s.afterR11, s.state = []string{alt}, 0, true, StateUebung
-			s.notices = append(s.notices, Notice{Rule: "R-11", Text: "Du kannst noch eine Alternative versuchen."})
+			s.notices = append(s.notices, Notice{Rule: "R-11", Key: "R-11-alternative"})
 			return
 		}
 	}
-	s.notices = append(s.notices, Notice{Rule: "R-11", Text: m.Engine.Cfg.Text("R-11-ende")})
+	s.notices = append(s.notices, Notice{Rule: "R-11", Key: "R-11-ende"})
 	m.end(ctx, s, "R-11")
 }
 
@@ -697,7 +737,7 @@ func (m *Manager) end(ctx context.Context, s *Session, rule string) {
 		s.endRules = append(s.endRules, rule)
 	}
 	if rule == "ende" {
-		s.notices = append(s.notices, Notice{Text: m.Engine.Cfg.Text("ende")})
+		s.notices = append(s.notices, Notice{Key: "ende"})
 	}
 	if !s.Consent || s.saved {
 		return
@@ -736,6 +776,20 @@ func (m *Manager) DeleteProfile(ctx context.Context, profileID string) (bool, er
 	}
 	m.mu.Unlock()
 	return found, nil
+}
+
+// DeleteSessionsOf entfernt alle Sitzungen eines Kontos aus dem Arbeitsspeicher (Konto löschen, T-60).
+func (m *Manager) DeleteSessionsOf(owner string) {
+	if owner == "" {
+		return
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, s := range m.sessions {
+		if s.Owner == owner {
+			delete(m.sessions, id)
+		}
+	}
 }
 
 func (m *Manager) Profile(ctx context.Context, profileID string) (*store.Profile, error) {

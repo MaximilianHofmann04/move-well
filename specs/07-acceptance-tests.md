@@ -63,6 +63,22 @@ CHANGED (2026-11-22): Neue Tests. Bis das Team Übungen liefert, laufen T-29, T-
 | T-44 | CHANGED (2026-11-23): Chat bei F2: „rechte Schulter und Kreuz“ | Vorauswahl `schulter_vorne_rechts`, `schulter_hinten_rechts` und `unterer_ruecken` am Körpermodell, Antwort F2 noch offen |
 | T-45 | CHANGED (2026-11-23): Chat bei F6: „mein Arm ist taub, nein“ | R-10 geht vor: Sitzung endet mit R-02, kein Vorschlag |
 | T-46 | CHANGED (2026-11-23): Chat ohne erkennbare Antwort bei offener Frage | Text „Das habe ich nicht verstanden …“, kein Vorschlag |
+| T-47 | CHANGED (2026-11-23): Sitzung mit `lang=en` starten | F1 englisch („Are you at least 18 years old?“), Optionen englisch, Werte unverändert (`ja`, `nein`) |
+| T-48 | CHANGED (2026-11-23): Wie T-06 (F6 = ja) mit `lang=en` | Gleiche Entscheidung wie auf Deutsch (R-02, Notruf, gleiche Regeln), `decision.texts` englisch |
+| T-49 | CHANGED (2026-11-23): Sitzung auf Deutsch bis zu einer Rückfrage nach R-09, dann `GET /api/sessions/{id}?lang=en` | Gleicher Zustand und gleiche Frage, Frage, Hinweis und `notices` englisch. `lang=xx` liefert Deutsch |
+| T-50 | CHANGED (2026-11-23): Regelkonfiguration und Katalog laden | Jeder Text in `texte` hat einen Eintrag in `texte_en`; jede Frage, jede Muskelgruppe, jeder Bereich und jedes Gerät hat eine englische Bezeichnung. `GET /api/catalog?lang=en` liefert englische Bezeichnungen mit denselben IDs |
+| T-51 | CHANGED (2026-11-23): App: Sprache rechts oben auf „English“ umstellen | Texte der App und die aktuelle Frage wechseln ins Englische, die Wahl bleibt nach einem Neustart erhalten. CHANGED (2026-11-23): kein Hinweis mehr, auf Deutsch zu schreiben |
+| T-52 | CHANGED (2026-11-23): Freitext „my arm feels numb“ (Chat, F13), Sprache egal | R-10 wie T-09: R-02, keine Übung. „I have chest pain“ zusätzlich mit Notruf-Hinweis. Deutscher Freitext in der englischen App wird genauso erkannt |
+| T-53 | CHANGED (2026-11-23): Chat „which painkiller should I take?“ | R-14-Standardantwort, Dialog geht weiter |
+| T-54 | CHANGED (2026-11-23): Chat auf Englisch: F0 „my neck hurts“, F6 „no“, F3 „about four“, F4 „for 3 weeks“, F2 „right shoulder and lower back“ | Vorschläge wie T-41 bis T-44: `beschwerden`, `nein`, 4, `1to6w`, Vorauswahl `schulter_vorne_rechts`, `schulter_hinten_rechts`, `unterer_ruecken` |
+| T-55 | CHANGED (2026-11-23): Übungsbibliothek laden, Sitzung mit `lang=en` bis zur Auswahl | Jede Übung hat eine englische Fassung mit passender Länge der Listen; `candidates` und `exercise` haben englische Namen und Texte, IDs und Werte unverändert |
+| T-56 | CHANGED (2026-11-23): Registrieren mit `tester_01` / synthetischem Passwort, abmelden, wieder anmelden | 201 mit Token; nach Abmelden ist das alte Token ungültig (401); Anmelden liefert ein neues Token und dieselbe Profil-ID. „TESTER_01“ meldet dasselbe Konto an. Zweite Registrierung mit demselben Namen: 409 |
+| T-57 | CHANGED (2026-11-23): Ungültige Registrierung (Name „a“, Passwort „kurz“) und falsches Passwort | 400 bzw. 401; nach 5 falschen Passwörtern 429 auch mit richtigem Passwort, nach 1 Minute wieder möglich. Passwort steht nirgends im Klartext |
+| T-58 | CHANGED (2026-11-23): `/api/sessions` und `/api/profiles/…` ohne oder mit ungültigem Token | 401. `/api/health`, `/api/catalog`, `/api/exercises` ohne Token: 200 |
+| T-59 | CHANGED (2026-11-23): Konto B greift auf Sitzung und Profil von Konto A zu | 404, keine Daten |
+| T-60 | CHANGED (2026-11-23): Konto mit gespeichertem Verlauf löschen | Konto, Tokens, Profil, Sperren und Sitzungen sind nicht mehr auffindbar (auch in MongoDB), Anmelden: 401 |
+| T-61 | CHANGED (2026-11-23): Backend-Start mit TEST_ACCOUNT_USER / TEST_ACCOUNT_PASSWORD, zweimal | Testkonto existiert genau einmal und ist anmeldbar |
+| T-62 | CHANGED (2026-11-23): App ohne gespeichertes Token; Anmelden; Abmelden | Nur Anmelde-/Registrier-Screen sichtbar; nach Anmelden Start-Screen; nach Abmelden wieder Anmelde-Screen, Token lokal gelöscht |
 | T-40 | Übungsbibliothek laden | Nur bekannte Muskel- und Geräte-IDs, jede Übung hat mindestens einen Muskel, `video.status` ist gesetzt |
 
 - TODO: T-29, T-34, T-35 mit echten Übungen wiederholen, sobald das Team sie liefert.
@@ -119,6 +135,8 @@ CHANGED: Neuer Abschnitt. Die Tests laufen mit `cd backend && go test ./...` geg
 | CHANGED (2026-11-22): T-29 bis T-31, T-34 bis T-39 | backend/internal/rules und backend/internal/session |
 | CHANGED (2026-11-23): T-41 bis T-46 (A-20) | backend/internal/session (interpret_test.go, session_test.go), app/test/widget_test.dart |
 | CHANGED (2026-11-22): T-40 | backend/internal/exercise |
+| CHANGED (2026-11-23): T-56 bis T-61 (Konten) | backend/internal/auth, backend/internal/api; T-60 zusätzlich mit MONGODB_URI in backend/internal/auth; T-62 in app/test |
+| CHANGED (2026-11-23): T-47 bis T-50, T-52 bis T-55 (Sprache) | backend/internal/rules, backend/internal/exercise, backend/internal/session, backend/internal/api; T-51 in app/test/widget_test.dart |
 | CHANGED (2026-11-22): Körpermodell, Auswahl-Screen, Mikrofon-Knopf, Video-Platzhalter | app/test (Widget-Tests) |
 | CHANGED (2026-11-22): Bewegungsrückmeldung: Auswertung der Kriterien (Winkel, Phasen, nicht erkennbar), Ablauf mit simulierter Haltungserkennung | app/test/movement_test.dart; Prüfung der Kriterien beim Laden in backend/internal/exercise |
 | CHANGED (2026-11-22): Bewegungsrückmeldung Web: Abbildung der MediaPipe-Punkte auf Punktnamen, Skalierung auf Bildgröße, Sicherheit aus `visibility`; Ablauf mit Countdown, „Fertig“, Fehlermeldung beim Start und Freigabe der Kamera beim Verlassen. Echte Kamera nur manuell in Chrome | app/test/movement_test.dart, app/test/mediapipe_test.dart |

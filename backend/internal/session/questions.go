@@ -2,6 +2,7 @@ package session
 
 import (
 	"move-well/backend/internal/exercise"
+	"move-well/backend/internal/lang"
 	"move-well/backend/internal/rules"
 )
 
@@ -84,9 +85,9 @@ var (
 var warningQuestions = map[string]bool{"F5": true, "F6": true, "F7": true, "F8": true}
 
 // bodymapOptions sind die erlaubten F2-Werte (specs/05-api.md), im Vorsorge-Modus mit „Ganzkörper“.
-func bodymapOptions(vorsorge bool) []Option {
+func bodymapOptions(vorsorge bool, l string) []Option {
 	var out []Option
-	for _, o := range exercise.SelectionOptions(vorsorge) {
+	for _, o := range exercise.SelectionOptionsIn(vorsorge, l) {
 		out = append(out, Option{o.ID, o.Label})
 	}
 	return out
@@ -101,7 +102,7 @@ func equipmentOptions() []Option {
 	return append(opts, Option{rules.F11Nichts, "Nichts davon"})
 }
 
-func painOptions() []Option {
+func painOptions(l string) []Option {
 	opts := make([]Option, 0, 12)
 	for i := 0; i <= 10; i++ {
 		v := string(rune('0' + i))
@@ -110,5 +111,9 @@ func painOptions() []Option {
 		}
 		opts = append(opts, Option{v, v})
 	}
-	return append(opts, Option{rules.Unsicher, "Weiß nicht"})
+	unsure := "Weiß nicht"
+	if l == lang.EN {
+		unsure = "Don't know"
+	}
+	return append(opts, Option{rules.Unsicher, unsure})
 }

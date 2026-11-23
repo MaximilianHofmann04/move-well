@@ -6,6 +6,7 @@ import (
 	"context"
 	"strings"
 
+	"move-well/backend/internal/lang"
 	"move-well/backend/internal/rules"
 )
 
@@ -32,12 +33,16 @@ type Assistant struct {
 	Engine *rules.Engine
 }
 
-func (a *Assistant) Reply(_ context.Context, text string) (Reply, error) {
+// Reply prüft den Text und antwortet in der Sprache der Anfrage (lang.From). Warning bleibt die Entscheidung
+// des Regelwerks mit deutschen Texten; nur Text ist übersetzt.
+func (a *Assistant) Reply(ctx context.Context, text string) (Reply, error) {
+	l := lang.From(ctx)
+	cfg := a.Engine.Cfg
 	if d := a.Engine.FreeTextCheck(text); d != nil {
-		return Reply{Text: strings.Join(d.Texts, " "), Rule: "R-10", Mode: "regel", Warning: d, Notruf: d.Notruf}, nil
+		return Reply{Text: strings.Join(cfg.Localize(d, l).Texts, " "), Rule: "R-10", Mode: "regel", Warning: d, Notruf: d.Notruf}, nil
 	}
-	if a.Engine.Cfg.CheckText(text).R14 {
-		return Reply{Text: a.Engine.Cfg.Text("R-14"), Rule: "R-14", Mode: "regel"}, nil
+	if cfg.CheckText(text).R14 {
+		return Reply{Text: cfg.TextIn("R-14", l), Rule: "R-14", Mode: "regel"}, nil
 	}
-	return Reply{Text: a.Engine.Cfg.Text("freitext"), Mode: "fest"}, nil
+	return Reply{Text: cfg.TextIn("freitext", l), Mode: "fest"}, nil
 }

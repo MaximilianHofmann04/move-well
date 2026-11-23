@@ -8,8 +8,9 @@ abstract class SpeechInput {
   /// Bereitet die Erkennung vor und fragt die Mikrofon-Berechtigung ab. false = nicht verfügbar.
   Future<bool> initialize();
 
-  /// Startet die Erkennung. [onResult] liefert den bisher erkannten Text, [done] beim Ende.
-  Future<void> start(void Function(String words, bool done) onResult);
+  /// Startet die Erkennung in der Sprache [localeId] (z. B. de_DE, en_GB; 02-dialog.md, Abschnitt 2b).
+  /// [onResult] liefert den bisher erkannten Text, [done] beim Ende.
+  Future<void> start(String localeId, void Function(String words, bool done) onResult);
   Future<void> stop();
 }
 
@@ -35,10 +36,10 @@ class DeviceSpeechInput implements SpeechInput {
   }
 
   @override
-  Future<void> start(void Function(String words, bool done) onResult) => _stt.listen(
+  Future<void> start(String localeId, void Function(String words, bool done) onResult) => _stt.listen(
         onResult: (r) => onResult(r.recognizedWords, r.finalResult),
         listenOptions: SpeechListenOptions(
-          localeId: 'de_DE',
+          localeId: localeId,
           partialResults: true,
           cancelOnError: true,
           // Wo möglich auf dem Gerät erkennen (iOS), 06-privacy.md §7.
@@ -73,8 +74,4 @@ class Speech {
   static SpeechConsent consent = PrefsSpeechConsent();
 }
 
-const speechHinweis = 'Die Spracheingabe nutzt die Spracherkennung deines Geräts oder Browsers. '
-    'Je nach Gerät kann dabei Audio an Server von Google oder Apple gehen. '
-    'Move Well speichert kein Audio und sendet keines an das eigene Backend. '
-    'Der erkannte Text erscheint im Feld und wird erst gesendet, wenn du ihn abschickst. '
-    'Tippen ist immer möglich.';
+// Hinweis vor der ersten Nutzung: lib/l10n/app_*.arb (speechHint).

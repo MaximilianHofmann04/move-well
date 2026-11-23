@@ -6,7 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"golang.org/x/crypto/bcrypt"
+
+	"move-well/backend/internal/auth"
 	"move-well/backend/internal/exercise"
 	"move-well/backend/internal/rules"
 	"move-well/backend/internal/session"
@@ -21,9 +25,30 @@ func newServer(t *testing.T) *httptest.Server {
 	}
 	lib, _ := exercise.LoadDir("../../../data/exercises")
 	m := session.NewManager(rules.New(cfg, lib), store.NewMemoryProfiles())
-	srv := httptest.NewServer((&Server{M: m, Lib: lib, Info: map[string]any{"status": "ok"}}).Handler())
+	a := &auth.Service{Store: auth.NewMemoryStore(), Now: time.Now, Cost: bcrypt.MinCost}
+	srv := httptest.NewServer((&Server{M: m, Auth: a, Lib: lib, Info: map[string]any{"status": "ok"}}).Handler())
 	t.Cleanup(srv.Close)
+	bearer = register(t, srv, "tester")
 	return srv
+}
+
+// bearer ist das Token, mit dem call anfragt (05-api.md, Abschnitt 3b). Nur synthetische Konten.
+var bearer string
+
+const testPW = "sicheres-test-pw-1"
+
+func register(t *testing.T, srv *httptest.Server, name string) string {
+	t.Helper()
+	var out struct {
+		Token string `json:"token"`
+	}
+	old := bearer
+	bearer = ""
+	defer func() { bearer = old }()
+	if code := call(t, "POST", srv.URL+"/api/auth/register", map[string]string{"username": name, "password": testPW}, &out); code != 201 || out.Token == "" {
+		t.Fatalf("register %s: %d", name, code)
+	}
+	return out.Token
 }
 
 func call(t *testing.T, method, url string, body any, out any) int {
@@ -34,6 +59,9 @@ func call(t *testing.T, method, url string, body any, out any) int {
 	}
 	req, _ := http.NewRequest(method, url, &buf)
 	req.Header.Set("Content-Type", "application/json")
+	if bearer != "" {
+		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)

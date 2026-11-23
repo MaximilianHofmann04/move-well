@@ -53,5 +53,22 @@
     "pruefer": null,
     "datum": null
   },
+  "en": {
+    "name": "Standing shoulder circles",
+    "voraussetzungen_text": "Pain ≤ 6/10",
+    "ausschluesse_text": [
+      "Shoulder surgery < 6 months",
+      "Known shoulder dislocation (< 3 months)"
+    ],
+    "schritte": [
+      "TODO Team"
+    ],
+    "dosierung": "TODO Team",
+    "abbruchregeln": [
+      "Stabbing pain",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "TODO Team"
+  },
   "spec_quelle": "specs/03-exercise-schema.md, Kap. 2.3"
 }

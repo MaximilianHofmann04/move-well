@@ -69,5 +69,28 @@
     "pruefer": null,
     "datum": null
   },
+  "en": {
+    "name": "Seated neck rotation",
+    "voraussetzungen_text": "Pain ≤ 6/10 (team assumption A-12)",
+    "ausschluesse_text": [
+      "Herniated disc in the neck (as stated)",
+      "Whiplash in the last 3 months",
+      "Dizziness when moving the head"
+    ],
+    "schritte": [
+      "Sit upright with your shoulders down. Look straight ahead.",
+      "Slowly turn your head towards your left shoulder as far as is comfortable. Hold for 5 seconds and return to the starting position.",
+      "Repeat on the right side."
+    ],
+    "dosierung": "Do 3 rotations on each side. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Increasing pain",
+      "Pain radiating into the arm",
+      "Tingling",
+      "Dizziness",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Contains public sector information licensed under the Open Government Licence v3.0. Adapted (AI-assisted, not professionally reviewed)."
+  },
   "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 3 (Übungen aus NHS-Inhalten)"
 }

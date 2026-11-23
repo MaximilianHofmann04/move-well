@@ -315,9 +315,13 @@ func TestT24_T20_MitEinwilligungSperreUndLoeschung(t *testing.T) {
 	if p, _ := m.Profile(ctx, pid); p != nil || profiles.Count() != 0 || m.SessionCount() != 0 {
 		t.Fatal("T-20/T-24: nach Löschung dürfen weder Profil, Sperre noch Sitzungs-Cache auffindbar sein")
 	}
+	// Mit Konto bleibt die Profil-ID gleich (05-api.md, 3b); das neue Profil hat keine Sperren mehr.
 	v3 := run(t, m, start(t, m, true, pid).SessionID, nil)
-	if v3.ProfileID == pid || v3.Progress.Total != 3 {
-		t.Fatalf("nach Löschung neues Profil ohne Sperre erwartet: %+v", v3)
+	if v3.ProfileID != pid || v3.Progress.Total != 3 {
+		t.Fatalf("nach Löschung leeres Profil ohne Sperre erwartet: %+v", v3)
+	}
+	if p, _ := m.Profile(ctx, pid); p == nil || len(p.Blocks) != 0 {
+		t.Fatalf("nach Löschung keine Sperren: %+v", p)
 	}
 }
 

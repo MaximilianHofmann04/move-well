@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/models.dart';
 import '../movement/movement.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Bewegungsrückmeldung (Screen 14, specs/08-bewegungsfeedback.md). Ergebnis wird nicht gespeichert.
@@ -29,7 +30,7 @@ class _MovementCheckScreenState extends State<MovementCheckScreen> {
 
   Future<void> _start() async {
     if (!_source.available) {
-      setState(() => _message = movementNichtVerfuegbar);
+      setState(() => _message = context.l10n.movementUnavailable);
       return;
     }
     setState(() {
@@ -56,7 +57,7 @@ class _MovementCheckScreenState extends State<MovementCheckScreen> {
       if (mounted) {
         setState(() {
           _phase = _Phase.bereit;
-          _message = movementStartFehler;
+          _message = context.l10n.movementStartError;
         });
       }
       return;
@@ -87,14 +88,14 @@ class _MovementCheckScreenState extends State<MovementCheckScreen> {
         const SizedBox(height: MW.gap),
         Text(
             switch (_phase) {
-              _Phase.vorbereiten => 'Kamera wird gestartet …',
-              _Phase.countdown => 'Geh in Position.',
-              _ => 'Aufnahme läuft. Führe die Übung aus.',
+              _Phase.vorbereiten => context.l10n.movementStarting,
+              _Phase.countdown => context.l10n.movementGetReady,
+              _ => context.l10n.movementRecording,
             },
             style: MW.body),
         if (_phase == _Phase.aufnahme) ...[
           const SizedBox(height: MW.gap),
-          MwButton('Fertig', key: const Key('movement_finish'), onPressed: _source.finish),
+          MwButton(context.l10n.movementDone, key: const Key('movement_finish'), onPressed: _source.finish),
         ],
       ]);
 
@@ -102,9 +103,8 @@ class _MovementCheckScreenState extends State<MovementCheckScreen> {
     final (icon, color, text) = switch (r.ergebnis) {
       Ergebnis.erfuellt => (Icons.check_circle, MW.primary, r.kriterium.textErfuellt),
       Ergebnis.nichtErfuellt => (Icons.error_outline, MW.danger, r.kriterium.textNichtErfuellt),
-      Ergebnis.nichtErkennbar => (Icons.visibility_off_outlined, MW.muted,
-          'Nicht erkennbar. Stelle das Gerät weiter weg und achte auf gutes Licht.'),
-      Ergebnis.nichtGeprueft => (Icons.remove_circle_outline, MW.muted, 'Für dieses Kriterium gibt es noch keine Grenzwerte.'),
+      Ergebnis.nichtErkennbar => (Icons.visibility_off_outlined, MW.muted, context.l10n.movementNotVisible),
+      Ergebnis.nichtGeprueft => (Icons.remove_circle_outline, MW.muted, context.l10n.movementNoLimits),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: MW.gap),
@@ -119,30 +119,46 @@ class _MovementCheckScreenState extends State<MovementCheckScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Ausführung prüfen')),
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Scaffold(
+        appBar: AppBar(title: Text(l.movementTitle)),
         body: ListView(padding: MW.pad, children: [
           Text(widget.exercise.name, style: MW.h2),
           const SizedBox(height: MW.gap),
           if (_phase == _Phase.bereit) ...[
-            const MwCard.primary(child: Text(movementHinweis, style: TextStyle(fontSize: 14, color: MW.ink))),
+            MwCard.primary(child: Text(l.movementHint, style: const TextStyle(fontSize: 14, color: MW.ink))),
             const SizedBox(height: MW.gap),
             if (_message != null) ...[
               MwCard.danger(child: Text(_message!, style: const TextStyle(fontSize: 14, color: MW.danger))),
               const SizedBox(height: MW.gap),
             ],
-            MwButton('Kamera starten', key: const Key('movement_start'), onPressed: _start),
+            MwButton(l.movementStart, key: const Key('movement_start'), onPressed: _start),
           ] else if (_phase != _Phase.ergebnis) ...[
             _camera(),
           ] else ...[
+            if (_results!.isEmpty)
+              // Übung ohne Kriterien: Analyse folgt später (08 Abschnitt 2, Schritt 7)
+              Padding(
+                padding: const EdgeInsets.only(bottom: MW.gap),
+                child: MwCard(
+                  key: const Key('movement_pending'),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Icon(Icons.hourglass_empty, color: MW.muted),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(l.movementPending, style: MW.body)),
+                  ]),
+                ),
+              ),
             for (final r in _results!) _result(r),
-            const MwCard.danger(
-                child: Text(movementZusatz, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: MW.danger))),
+            MwCard.danger(
+                child: Text(l.movementExtra, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: MW.danger))),
             const SizedBox(height: MW.gap),
-            MwButton('Zurück zur Übung', key: const Key('movement_back'), kind: MwButtonKind.secondary, onPressed: () => Navigator.pop(context)),
+            MwButton(l.movementBack, key: const Key('movement_back'), kind: MwButtonKind.secondary, onPressed: () => Navigator.pop(context)),
           ],
           const SizedBox(height: MW.gap),
-          const Text('Automatische Prüfung, nicht fachlich geprüft.', style: MW.tiny),
+          Text(l.movementAutomatic, style: MW.tiny),
         ]),
       );
+  }
 }

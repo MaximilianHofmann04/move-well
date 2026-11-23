@@ -11,6 +11,7 @@ import (
 
 	"move-well/backend/internal/assistant"
 	"move-well/backend/internal/exercise"
+	"move-well/backend/internal/lang"
 	"move-well/backend/internal/rules"
 )
 
@@ -126,13 +127,22 @@ func (m *Manager) bodyTerms(text string) []string {
 	return out
 }
 
+// Zahlwörter und Zeitangaben auf Deutsch und Englisch (A-20, A-21). Text ist normalisiert (rules.Normalize).
+const (
+	numWords      = `null|eins|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|zero|one|two|three|four|five|six|seven|eight|nine|ten`
+	durationCount = `\d+|ein|eine|einem|einer|einen|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|paar|a|an|one|two|three|four|five|six|seven|eight|nine|ten|couple|few`
+	durationUnit  = `tag|tage|tagen|woche|wochen|monat|monate|monaten|jahr|jahre|jahren|day|days|week|weeks|month|months|year|years`
+)
+
 var (
 	numberWords = map[string]int{"null": 0, "ein": 1, "eine": 1, "einem": 1, "einer": 1, "einen": 1, "eins": 1, "zwei": 2, "drei": 3,
-		"vier": 4, "fuenf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9, "zehn": 10, "paar": 3}
-	numberRe   = regexp.MustCompile(`\b(\d+|null|eins|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn)\b`)
-	outOf10Re  = regexp.MustCompile(`\b(\d+|null|eins|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn)\s*(?:von|/|aus)\s*10\b`)
-	durationRe = regexp.MustCompile(`\b(\d+|ein|eine|einem|einer|einen|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|paar)\s+(tag|tage|tagen|woche|wochen|monat|monate|monaten|jahr|jahre|jahren)\b`)
-	recentRe   = regexp.MustCompile(`\b(heute|gestern|vorgestern)\b`)
+		"vier": 4, "fuenf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9, "zehn": 10, "paar": 3,
+		"zero": 0, "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+		"couple": 2, "few": 3}
+	numberRe   = regexp.MustCompile(`\b(\d+|` + numWords + `)\b`)
+	outOf10Re  = regexp.MustCompile(`\b(\d+|` + numWords + `)\s*(?:von|/|aus|out of)\s*10\b`)
+	durationRe = regexp.MustCompile(`\b(` + durationCount + `)\s+(?:of\s+)?(` + durationUnit + `)\b`)
+	recentRe   = regexp.MustCompile(`\b(heute|gestern|vorgestern|today|yesterday)\b`)
 )
 
 func numberValue(s string) int {
@@ -167,11 +177,11 @@ func durationValue(text string) (string, bool) {
 	for _, mm := range durationRe.FindAllStringSubmatch(n, -1) {
 		days := numberValue(mm[1])
 		switch {
-		case strings.HasPrefix(mm[2], "woche"):
+		case strings.HasPrefix(mm[2], "woche"), strings.HasPrefix(mm[2], "week"):
 			days *= 7
-		case strings.HasPrefix(mm[2], "monat"):
+		case strings.HasPrefix(mm[2], "monat"), strings.HasPrefix(mm[2], "month"):
 			days *= 30
-		case strings.HasPrefix(mm[2], "jahr"):
+		case strings.HasPrefix(mm[2], "jahr"), strings.HasPrefix(mm[2], "year"):
 			days *= 365
 		}
 		switch {
@@ -291,8 +301,12 @@ func (m *Manager) interpret(q Question, text string) (any, string, bool) {
 	return nil, "", false
 }
 
-// selectionLabels beschreibt Auswahl-IDs lesbar, eine Muskelgruppe pro Eintrag mit Seite.
-func selectionLabels(ids []string) string {
+// selectionLabels beschreibt Auswahl-IDs lesbar in der Sprache l, eine Muskelgruppe pro Eintrag mit Seite.
+func selectionLabels(ids []string, l string) string {
+	both := " (beide Seiten)"
+	if l == lang.EN {
+		both = " (both sides)"
+	}
 	var out []string
 	seen := map[string]int{}
 	for _, id := range ids {
@@ -300,15 +314,15 @@ func selectionLabels(ids []string) string {
 		if !ok {
 			continue
 		}
-		muscle, _ := exercise.MuscleByID(mu)
+		name := exercise.MuscleLabel(mu, l)
 		if i, dup := seen[mu]; dup {
-			out[i] = muscle.Label + " (beide Seiten)"
+			out[i] = name + both
 			continue
 		}
 		seen[mu] = len(out)
-		label := muscle.Label
+		label := name
 		if side != "" {
-			label += " (" + side + ")"
+			label += " (" + exercise.SideLabel(side, l) + ")"
 		}
 		out = append(out, label)
 	}
@@ -333,7 +347,8 @@ func f2Ahead(s *Session) bool {
 
 // suggestAnswer ergänzt eine feste Antwort um den Vorschlag nach A-20. Nur aufrufen, wenn R-10/R-14 nicht gegriffen haben.
 func (m *Manager) suggestAnswer(ctx context.Context, s *Session, text string, reply *assistant.Reply) {
-	q := m.currentQuestion(s)
+	l := lang.From(ctx)
+	q := m.currentQuestion(s, l)
 	if q == nil {
 		return // keine offene Frage: fester Text bleibt
 	}
@@ -359,21 +374,21 @@ func (m *Manager) suggestAnswer(ctx context.Context, s *Session, text string, re
 				s.hint = merge(s.hint, ids)
 				all = s.hint
 			}
-			reply.Vorschlag = &assistant.Vorschlag{Frage: q.ID, Antwort: slices.Clone(all), Label: selectionLabels(all), Art: "markiert"}
-			texts = append(texts, strings.ReplaceAll(cfg.Text("vorschlag_markiert"), "{antwort}", selectionLabels(all)))
+			reply.Vorschlag = &assistant.Vorschlag{Frage: q.ID, Antwort: slices.Clone(all), Label: selectionLabels(all, l), Art: "markiert"}
+			texts = append(texts, strings.ReplaceAll(cfg.TextIn("vorschlag_markiert", l), "{antwort}", selectionLabels(all, l)))
 		}
 	} else {
 		if v, label, ok := m.interpret(*q, text); ok {
 			reply.Vorschlag = &assistant.Vorschlag{Frage: q.ID, Antwort: v, Label: label, Art: "antwort"}
-			texts = append(texts, strings.ReplaceAll(cfg.Text("vorschlag"), "{antwort}", label))
+			texts = append(texts, strings.ReplaceAll(cfg.TextIn("vorschlag", l), "{antwort}", label))
 		}
 		if len(body) > 0 && f2Ahead(s) {
 			s.hint = merge(s.hint, body)
-			texts = append(texts, strings.ReplaceAll(cfg.Text("vorschlag_gemerkt"), "{antwort}", selectionLabels(body)))
+			texts = append(texts, strings.ReplaceAll(cfg.TextIn("vorschlag_gemerkt", l), "{antwort}", selectionLabels(body, l)))
 		}
 	}
 	if len(texts) == 0 {
-		reply.Text = cfg.Text("freitext_unklar")
+		reply.Text = cfg.TextIn("freitext_unklar", l)
 		return
 	}
 	reply.Mode = "vorschlag"

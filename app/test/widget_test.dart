@@ -1,6 +1,8 @@
 import 'package:app/api/api_client.dart';
 import 'package:app/api/models.dart';
-import 'package:app/api/profile_storage.dart';
+import 'package:app/api/token_storage.dart';
+import 'package:app/auth/auth_controller.dart';
+import 'package:app/l10n/l10n.dart';
 import 'package:app/main.dart';
 import 'package:app/theme.dart';
 import 'package:app/widgets/exercise_choice.dart';
@@ -14,6 +16,56 @@ class FakeApi implements ApiClient {
   final List<String> calls = [];
   bool warn = false;
 
+  @override
+  String language = 'de';
+  @override
+  String? token;
+  @override
+  void Function()? onUnauthorized;
+
+  /// Synthetische Konten des Fakes: Benutzername → Passwort.
+  final Map<String, String> accounts = {'tester': 'sicheres-test-pw-1'};
+
+  @override
+  Future<(Account, String)> login(String username, String password) async {
+    calls.add('login:$username');
+    if (accounts[username] != password) throw ApiException(401, 'anmeldung fehlgeschlagen');
+    return (Account(username, 'p1'), 'tok-$username');
+  }
+
+  @override
+  Future<(Account, String)> register(String username, String password) async {
+    calls.add('register:$username');
+    if (accounts.containsKey(username)) throw ApiException(409, 'benutzername vergeben');
+    if (username.length < 3 || password.length < 8) throw ApiException(400, 'ungültig');
+    accounts[username] = password;
+    return (Account(username, 'p-$username'), 'tok-$username');
+  }
+
+  @override
+  Future<void> logout() async => calls.add('logout');
+
+  /// Gesetzt: me() lehnt das Token ab (abgelaufen).
+  bool tokenExpired = false;
+
+  @override
+  Future<Account> me() async {
+    calls.add('me:$token');
+    if (tokenExpired) throw ApiException(401, 'anmeldung fehlgeschlagen');
+    return const Account('tester', 'p1');
+  }
+
+  @override
+  Future<void> deleteAccount() async => calls.add('delete_account');
+
+  /// Sprachwechsel (T-51): liefert F3 in der aktuellen Sprache.
+  @override
+  Future<SessionView> session(String sessionId) async {
+    calls.add('session:$language');
+    return SessionView(sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'frage', questionNr: 7, questionTotal: 11,
+        question: Question('F3', language == 'en' ? 'How strong is your pain right now?' : 'Wie stark sind deine Schmerzen jetzt?', 'number', [], false, null));
+  }
+
   SessionView _q(String id, String text, String type, List<AnswerOption> opts, {String? pid}) => SessionView(
       sessionId: 's1', profileId: pid, consent: pid != null, kiHinweis: 'KI', state: 'frage', questionNr: 1, questionTotal: 11,
       question: Question(id, text, type, opts, false, null));
@@ -22,8 +74,9 @@ class FakeApi implements ApiClient {
   bool askQuestion = false;
 
   @override
-  Future<SessionView> startSession({required bool consent, String? profileId}) async {
+  Future<SessionView> startSession({required bool consent}) async {
     calls.add('start:$consent');
+    calls.add('lang:$language');
     return _q('F1', 'Bist du mindestens 18 Jahre alt?', 'yesno', [AnswerOption('ja', 'Ja'), AnswerOption('nein', 'Nein')],
         pid: consent ? 'p1' : null);
   }
@@ -56,6 +109,7 @@ class FakeApi implements ApiClient {
   @override
   Future<Catalog> catalog() async {
     calls.add('catalog');
+    calls.add('catalog:$language');
     return const Catalog(muskeln: {'nacken': 'Nacken (oberer Trapezmuskel)'}, geraete: {'theraband': 'Theraband / Widerstandsband', 'stuhl': 'Stuhl'});
   }
 
@@ -102,10 +156,13 @@ class FakeApi implements ApiClient {
   }
 }
 
-Future<void> pump(WidgetTester t, FakeApi api, [ProfileStorage? storage, Size size = const Size(800, 1600)]) async {
+/// Startet die App angemeldet als „tester“ (Profil p1), außer [auth] wird übergeben.
+Future<void> pump(WidgetTester t, FakeApi api, [AuthController? auth, Size size = const Size(800, 1600), LanguageController? language]) async {
   await t.binding.setSurfaceSize(size);
   await t.pumpWidget(const SizedBox());
-  await t.pumpWidget(MoveWellApp(api: api, storage: storage ?? MemoryProfileStorage()));
+  api.token ??= 'tok-tester';
+  await t.pumpWidget(MoveWellApp(
+      api: api, auth: auth ?? AuthController(api, MemoryTokenStorage('tok-tester'), account: const Account('tester', 'p1')), language: language));
   await t.pumpAndSettle();
 }
 
@@ -128,7 +185,7 @@ void main() {
     expect(find.text('Ich bin 18 Jahre oder älter'), findsOneWidget);
     expect(find.text('Verlauf speichern (optional)'), findsOneWidget);
     expect(find.text('KI-Assistent'), findsOneWidget);
-    expect(find.text(footerText), findsOneWidget);
+    expect(find.text(lookupAppLocalizations(const Locale('de')).footer), findsOneWidget);
   });
 
   testWidgets('Ohne Altersbestätigung wird F1 mit Nein beantwortet (R-01)', (t) async {
@@ -167,13 +224,24 @@ void main() {
     expect(find.byKey(const Key('exercise_targets')), findsOneWidget);
     expect(find.text('Nacken (oberer Trapezmuskel)'), findsOneWidget);
     expect(find.text('Du brauchst: Stuhl'), findsOneWidget);
+    // Übungsansicht (02-dialog.md, Abschnitt 3): Körpermodell klein neben dem Video, keine Schrittbilder, kein „TODO Team“.
+    expect(find.byKey(const Key('bodymap_compact')), findsOneWidget);
+    final video = t.getRect(find.byKey(const Key('video_placeholder')));
+    final map = t.getRect(find.byKey(const Key('bodymap_compact')));
+    expect(map.left, greaterThan(video.right)); // rechts neben dem Video
+    expect(map.width, lessThan(video.width));
+    expect(find.textContaining('Illustration'), findsNothing);
+    expect(find.text('TODO Team'), findsNothing);
+    expect(find.textContaining('Quelle'), findsNothing); // Quelle ist noch „TODO Team“
+    expect(find.text('Sofort abbrechen bei: Schwindel.'), findsOneWidget);
+    expect(find.textContaining('Regel'), findsNothing);
     await tapKey(t, 'next_step');
     expect(find.text('Wie hat sich die Übung angefühlt?'), findsOneWidget);
     await tapKey(t, 'fb_schmerz');
     await tapKey(t, 'fb_submit');
     expect(api.calls, contains('feedback:N-01=schmerz'));
     expect(find.text('Übung abgebrochen'), findsOneWidget);
-    expect(find.textContaining('R-12'), findsWidgets);
+    expect(find.textContaining('R-12'), findsNothing); // keine Regel-Annotationen mehr (02-dialog.md, Abschnitt 3)
   });
 
   testWidgets('Warnzeichen wie Skizze 04: Hinweis, Notfall, Notruf-Button', (t) async {
@@ -186,12 +254,12 @@ void main() {
     expect(find.text('Sanftes Kopfnicken im Sitzen'), findsNothing);
   });
 
-  testWidgets('Einwilligung speichert Profil-ID lokal', (t) async {
-    final storage = MemoryProfileStorage();
-    await pump(t, FakeApi(), storage);
+  testWidgets('Einwilligung wird beim Start gesendet, Profil-ID kommt aus dem Konto', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
     await tapKey(t, 'consent');
     await startAdult(t);
-    expect(storage.id, 'p1');
+    expect(api.calls, contains('start:true'));
   });
 
   testWidgets('V1 zeigt Warnzeichenliste und Bestätigung (R-16)', (t) async {
@@ -341,8 +409,7 @@ void main() {
 
   testWidgets('Meine Daten wie Skizze 07: Einsicht und vollständige Löschung', (t) async {
     final api = FakeApi();
-    final storage = MemoryProfileStorage('p1');
-    await pump(t, api, storage);
+    await pump(t, api);
     await t.tap(find.text('Meine Daten'));
     await t.pumpAndSettle();
     expect(find.text('Gespeicherte Daten ansehen'), findsOneWidget);
@@ -351,8 +418,8 @@ void main() {
     await t.tap(find.byKey(const Key('confirm_delete')));
     await t.pumpAndSettle();
     expect(api.calls, contains('delete:p1'));
-    expect(storage.id, isNull);
     expect(find.text('Alle Daten wurden gelöscht.'), findsOneWidget);
+    expect(find.byKey(const Key('account_card')), findsOneWidget); // Konto bleibt (06-privacy.md, Abschnitt 9)
   });
 
   testWidgets('Handybreite 360 px ohne Layout-Überlauf', (t) async {
@@ -377,5 +444,158 @@ void main() {
     await startAdult(t);
     expect(find.byKey(const Key('pain_10')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('T-51: Sprache rechts oben umstellen, Sitzung wird in der neuen Sprache neu gelesen', (t) async {
+    final storage = MemoryLanguageStorage();
+    final api = FakeApi()..askQuestion = true;
+    await pump(t, api, null, const Size(360, 740), LanguageController(storage));
+    expect(find.byKey(const Key('flag_de')), findsOneWidget);
+    expect(find.text('Deutsch'), findsOneWidget);
+    expect(api.language, 'de');
+    await startAdult(t);
+    expect(find.text('Wie stark sind deine Schmerzen jetzt?'), findsOneWidget);
+
+    await tapKey(t, 'language_menu');
+    expect(find.byKey(const Key('language_en')), findsOneWidget);
+    expect(find.byKey(const Key('flag_en')), findsOneWidget); // Flagge im Menü
+    await t.tap(find.byKey(const Key('language_en')));
+    await t.pumpAndSettle();
+
+    expect(api.language, 'en');
+    expect(api.calls, containsAll(['session:en', 'catalog:en']));
+    expect(storage.code, 'en');
+    expect(find.text('English'), findsOneWidget);
+    expect(find.byKey(const Key('flag_en')), findsOneWidget);
+    expect(find.text('How strong is your pain right now?'), findsOneWidget);
+    expect(find.text('Question 7 of 11'), findsOneWidget);
+    expect(find.text('worst pain'), findsOneWidget);
+    expect(find.text('Session'), findsOneWidget);
+    expect(find.text('My data'), findsOneWidget);
+    expect(find.text('AI assistant'), findsOneWidget);
+    expect(t.takeException(), isNull); // keine Überläufe bei 360 px
+
+    // Neustart: Wahl bleibt erhalten.
+    final again = await LanguageController.load(storage);
+    expect(again.value.languageCode, 'en');
+  });
+
+  testWidgets('Englisch von Anfang an: Start und Anfragen auf Englisch', (t) async {
+    final api = FakeApi();
+    await pump(t, api, null, const Size(800, 1600), LanguageController(MemoryLanguageStorage(), const Locale('en')));
+    expect(find.text('Welcome to Move Well'), findsOneWidget);
+    expect(find.text('I am 18 years or older'), findsOneWidget);
+    await startAdult(t);
+    expect(api.calls, contains('lang:en'));
+    expect(api.calls.where((c) => c.startsWith('session:')), isEmpty); // kein unnötiges Neuladen
+    expect(find.text('Choose your exercises'), findsOneWidget);
+    expect(find.text('Describe symptoms or ask a question'), findsOneWidget); // Chat ohne Hinweis „auf Deutsch“
+  });
+
+  test('Sprache beim ersten Start: immer Deutsch, danach die gespeicherte Wahl', () async {
+    expect((await LanguageController.load(MemoryLanguageStorage())).value.languageCode, 'de');
+    expect((await LanguageController.load(MemoryLanguageStorage('en'))).value.languageCode, 'en');
+    expect((await LanguageController.load(MemoryLanguageStorage('xx'))).value.languageCode, 'de');
+  });
+
+  test('Deutsch und Englisch haben dieselben Texte (ARB)', () {
+    final de = lookupAppLocalizations(const Locale('de'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(de.languageName, 'Deutsch');
+    expect(en.languageName, 'English');
+    expect(de.speechLocale, 'de_DE');
+    expect(en.speechLocale, 'en_GB');
+  });
+
+  // T-62: Ohne Token nur Anmelden/Registrieren; nach Anmelden Start-Screen; Abmelden löscht das Token.
+  testWidgets('T-62: Anmelden, Abmelden, Registrieren', (t) async {
+    final api = FakeApi();
+    final storage = MemoryTokenStorage();
+    final auth = AuthController(api, storage);
+    await auth.restore();
+    await pump(t, api, auth, const Size(360, 740));
+    api.token = null;
+    expect(find.text('Anmelden'), findsWidgets);
+    expect(find.text('Willkommen bei Move Well'), findsNothing);
+    expect(find.text('Sitzung'), findsNothing); // keine Navigation ohne Konto
+    expect(find.byKey(const Key('language_menu')), findsOneWidget);
+
+    await t.enterText(find.byKey(const Key('login_username')), 'tester');
+    await t.enterText(find.byKey(const Key('login_password')), 'falsch-falsch');
+    await tapKey(t, 'login_submit');
+    expect(find.text('Benutzername oder Passwort ist falsch.'), findsOneWidget);
+    expect(storage.token, isNull);
+
+    await t.enterText(find.byKey(const Key('login_password')), 'sicheres-test-pw-1');
+    await tapKey(t, 'login_submit');
+    expect(find.text('Willkommen bei Move Well'), findsOneWidget);
+    expect(storage.token, 'tok-tester');
+    expect(api.token, 'tok-tester');
+    expect(t.takeException(), isNull); // Kopfzeile mit Sprache und Konto passt auf 360 px
+
+    await tapKey(t, 'account_menu');
+    expect(find.text('Angemeldet als tester'), findsOneWidget);
+    await tapKey(t, 'account_logout');
+    expect(api.calls, contains('logout'));
+    expect(storage.token, isNull);
+    expect(api.token, isNull);
+    expect(find.byKey(const Key('login_submit')), findsOneWidget);
+
+    // Registrieren: Passwörter müssen übereinstimmen, vergebene Namen werden gemeldet.
+    await tapKey(t, 'login_switch');
+    expect(find.text('Konto erstellen'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('login_username')), 'neu_konto');
+    await t.enterText(find.byKey(const Key('login_password')), 'neues-test-pw');
+    await t.enterText(find.byKey(const Key('login_password2')), 'anderes-pw');
+    await tapKey(t, 'login_submit');
+    expect(find.text('Die Passwörter stimmen nicht überein.'), findsOneWidget);
+    expect(api.calls.where((c) => c.startsWith('register')), isEmpty);
+    await t.enterText(find.byKey(const Key('login_username')), 'tester');
+    await t.enterText(find.byKey(const Key('login_password2')), 'neues-test-pw');
+    await tapKey(t, 'login_submit');
+    expect(find.text('Dieser Benutzername ist schon vergeben.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('login_username')), 'neu_konto');
+    await tapKey(t, 'login_submit');
+    expect(find.text('Willkommen bei Move Well'), findsOneWidget);
+    expect(storage.token, 'tok-neu_konto');
+  });
+
+  test('Gespeichertes Token: gültig angemeldet, abgelaufen abgemeldet', () async {
+    final api = FakeApi();
+    final ok = AuthController(api, MemoryTokenStorage('tok-tester'));
+    await ok.restore();
+    expect(ok.account?.username, 'tester');
+    expect(api.token, 'tok-tester');
+
+    final api2 = FakeApi()..tokenExpired = true;
+    final storage = MemoryTokenStorage('alt');
+    final expired = AuthController(api2, storage);
+    await expired.restore();
+    expect(expired.account, isNull);
+    expect(storage.token, isNull);
+    expect(api2.token, isNull);
+  });
+
+  testWidgets('401 während der Nutzung: zurück zum Anmelde-Screen mit Hinweis', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    expect(find.text('Willkommen bei Move Well'), findsOneWidget);
+    api.onUnauthorized!();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('session_expired')), findsOneWidget);
+    expect(find.byKey(const Key('login_submit')), findsOneWidget);
+  });
+
+  testWidgets('Konto löschen nach Bestätigung, danach Anmelde-Screen', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    await t.tap(find.text('Meine Daten'));
+    await t.pumpAndSettle();
+    expect(find.text('Angemeldet als tester'), findsOneWidget);
+    await tapKey(t, 'delete_account');
+    await t.tap(find.byKey(const Key('confirm_delete_account')));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('delete_account'));
+    expect(find.byKey(const Key('login_submit')), findsOneWidget);
   });
 }

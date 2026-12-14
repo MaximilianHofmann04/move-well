@@ -3,7 +3,7 @@
 Übergabe zwischen Arbeitssitzungen. **Zuerst lesen, am Ende jeder Sitzung aktualisieren.**
 Wahrheit bleiben die Specs in specs/. Diese Datei sagt nur, wo wir stehen und was als Nächstes kommt.
 
-Letzte Aktualisierung: 2026-12-14 · Branch: `umbau/alle-muskelgruppen` (alles committet und gepusht, noch nicht nach `main` gemergt)
+Letzte Aktualisierung: 2026-12-14 · Branch: `umbau/alle-muskelgruppen` (alles committet und gepusht, PR #1 nach `main` offen)
 
 ## App starten
 
@@ -71,7 +71,7 @@ Offen: 9b für Android/iOS und 8, sobald Übungen da sind.
 
 ### Nächste Schritte (Stand 2026-12-14)
 
-1. Pull Request `umbau/alle-muskelgruppen` → `main` (14 Commits). `gh` ist installiert, braucht einmal `gh auth login`.
+1. Pull Request #1 (`umbau/alle-muskelgruppen` → `main`) ist offen: https://github.com/MaximilianHofmann04/move-well/pull/1. Review und Merge durch Max.
 2. Liste der offenen Team-Entscheidungen zum Weiterleiten erstellen (`grep -rn "TODO Team" specs/`, Stand 54 Stellen in 7 Specs), wichtigste zuerst: Übungen (Schritt 8), Bewegungskriterien mit Grenzwerten, R-10-Begriffe für Rücken/Hüfte/Bein, englische Texte.
 3. KI-Chat und Training in der App durchspielen; nicht erkannte Formulierungen sammeln und in `antwort_begriffe` ergänzen (de und en).
 4. Weitere Puppen-Vorlagen und echte Videos (Armkreisen-Videos aus ~/Downloads/physio-puppe einbinden, Player fehlt noch).

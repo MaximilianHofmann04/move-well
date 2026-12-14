@@ -25,6 +25,8 @@ cd app
 flutter run -d chrome         # Web; Android-Emulator nutzt automatisch http://10.0.2.2:8080
 ```
 
+Vor dem Start prüfen, dass keine alten Prozesse laufen: `lsof -iTCP:8080 -iTCP:5050 -sTCP:LISTEN`. Am 2026-12-14 liefen noch Backend und `flutter run -d web-server --web-port 5050` vom 2026-11-09; ein alter Tab auf localhost:5050 zeigte vermutlich deshalb eine leere Übungsliste.
+
 Andere Backend-Adresse: `flutter run --dart-define=API_BASE_URL=http://...`.
 Prüfen, ob das Backend läuft: `curl localhost:8080/api/health`.
 

@@ -3,7 +3,7 @@
 Übergabe zwischen Arbeitssitzungen. **Zuerst lesen, am Ende jeder Sitzung aktualisieren.**
 Wahrheit bleiben die Specs in specs/. Diese Datei sagt nur, wo wir stehen und was als Nächstes kommt.
 
-Letzte Aktualisierung: 2026-12-13 · Branch: `umbau/alle-muskelgruppen` (noch nicht nach `main` gemergt)
+Letzte Aktualisierung: 2026-12-14 · Branch: `umbau/alle-muskelgruppen` (alles committet und gepusht, noch nicht nach `main` gemergt)
 
 ## App starten
 
@@ -12,6 +12,7 @@ Zwei Terminals, weil das Backend das erste dauerhaft belegt.
 ```bash
 # Terminal 1: Backend
 cd move-well
+ollama serve &                # für KI-Chat und F13-Extraktion mit lokalem Modell (oder: brew services start ollama)
 docker compose up -d          # MongoDB für Profile; optional, ohne läuft alles im Arbeitsspeicher
 cp .env.example .env          # nur beim ersten Mal; MONGODB_URI leer lassen = in-memory
 cd backend && go run ./cmd/server
@@ -50,37 +51,36 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 4 | Körpermodell F2 (SVG vorne/hinten, Muskel-IDs mit Seite), `GET /api/catalog`, F13 Freitext mit Vorauswahl F2B | erledigt |
 | 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | erledigt |
 | 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | erledigt |
-| 8 | Bibliothek auf ca. 100 Übungen. CHANGED (2026-11-23): auf 22 erweitert (9 aus NHS-Texten, 7 eigene Zusammenstellung, Ausnahme in CLAUDE.md); der Rest wartet auf das Team | teilweise |
+| 8 | Bibliothek auf ca. 100 Übungen. CHANGED (2026-11-23): auf 22 erweitert (9 aus NHS-Texten, 7 eigene Zusammenstellung, Ausnahme in CLAUDE.md), mit S-04 jetzt 23; der Rest wartet auf das Team | teilweise |
 | 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | 9a erledigt (Auswertung, Ablauf, Schnittstelle); 9b Web erledigt (MediaPipe); **9b Android/iOS offen** (ML Kit), braucht Android-SDK bzw. Xcode |
 
 | 10 | CHANGED (2026-11-23): Chat beantwortet die aktuelle Frage (A-20, T-41 bis T-46) | erledigt, Tests grün |
-| 11 | CHANGED (2026-11-23): Sprachauswahl Deutsch/Englisch rechts oben, in Englisch alles englisch inkl. Übungen und Freitext (02-dialog.md 2b, A-21, T-47 bis T-55) | erledigt, Tests grün, noch nicht committet |
-| 12 | CHANGED (2026-11-23): Konten: Anmeldung Pflicht, Benutzername + Passwort, Testkonto aus .env (05-api.md 3b, 06-privacy.md 9, 02-dialog.md 2c, T-56 bis T-62) | erledigt, Tests grün, noch nicht committet |
-| 14 | CHANGED (2026-12-13): Kamera zeigt eine Puppe statt des Kamerabilds (08-bewegungsfeedback.md 3a, T-69 bis T-74), Vorlage-Puppe für Armkreisen (neue Übung S-04) | erledigt, Tests grün, noch nicht committet; T-74 headless in Chrome mit Beispiel-Landmarks geprüft, Test mit echter Kamera offen |
-| 15 | CHANGED (2026-12-13): Kleines Kontrollbild der Kamera neben der Puppe (08 3a); „Ganzkörper“ in F2 entfernt (A-15 entfällt) | erledigt, Tests grün, noch nicht committet |
-| 16 | CHANGED (2026-12-13): Reiter „Chat“ ersetzt „Sitzung“: die Sitzung als geführtes Gespräch (02-dialog.md 2e, T-75 bis T-78), kein frei plaudernder Bot; Optik: Türkis als Zweitfarbe, Karten mit Schatten, Übungsansicht mit Icons, Katalogkarten mit Chips, Kamera-Screen mit Countdown-Kreis und Aufnahmezeit | erledigt, Tests grün, noch nicht committet |
-| 17 | CHANGED (2026-12-13): Eigener Reiter „KI-Chat“ mit Claude (Ausnahme von Max, CLAUDE.md und 00-constitution.md; 02-dialog.md 2f, 05-api.md `POST /api/chat`, 06-privacy.md 10, T-79 bis T-86). Schutzregeln im Go-Code (backend/internal/aichat): R-10/R-14 vorher, Verbotsliste/Dosierung danach, Übungen nur als `[[ID]]` aus der Bibliothek. Adapter backend/internal/llm/anthropic.go (offizielles Go-SDK, `claude-opus-5-5`, Server-Fallback bei Ablehnung) | erledigt, Tests grün, noch nicht committet; **braucht `ANTHROPIC_API_KEY` in .env**, sonst fester Text `ki_aus`; mit echtem Modell noch nicht ausprobiert |
-| 18 | CHANGED (2026-12-13): Reiter „Chat“ heißt jetzt „Training“ und hat kein Eingabefeld mehr (02-dialog.md 2e); frei schreiben nur im KI-Chat. T-77 entfällt, A-20 nur noch im Backend. `ReplyBubble` entfernt | erledigt, Tests grün (App 71), noch nicht committet |
+| 11 | CHANGED (2026-11-23): Sprachauswahl Deutsch/Englisch rechts oben, in Englisch alles englisch inkl. Übungen und Freitext (02-dialog.md 2b, A-21, T-47 bis T-55) | erledigt, Tests grün |
+| 12 | CHANGED (2026-11-23): Konten: Anmeldung Pflicht, Benutzername + Passwort, Testkonto aus .env (05-api.md 3b, 06-privacy.md 9, 02-dialog.md 2c, T-56 bis T-62) | erledigt, Tests grün |
+| 14 | CHANGED (2026-12-13): Kamera zeigt eine Puppe statt des Kamerabilds (08-bewegungsfeedback.md 3a, T-69 bis T-74), Vorlage-Puppe für Armkreisen (neue Übung S-04) | erledigt, Tests grün; T-74 headless geprüft, mit echter Kamera in Chrome ausprobiert (2026-12-14, funktioniert) |
+| 15 | CHANGED (2026-12-13): Kleines Kontrollbild der Kamera neben der Puppe (08 3a); „Ganzkörper“ in F2 entfernt (A-15 entfällt) | erledigt, Tests grün |
+| 16 | CHANGED (2026-12-13): Reiter „Chat“ ersetzt „Sitzung“: die Sitzung als geführtes Gespräch (02-dialog.md 2e, T-75 bis T-78), kein frei plaudernder Bot; Optik: Türkis als Zweitfarbe, Karten mit Schatten, Übungsansicht mit Icons, Katalogkarten mit Chips, Kamera-Screen mit Countdown-Kreis und Aufnahmezeit | erledigt, Tests grün |
+| 17 | CHANGED (2026-12-13): Eigener Reiter „KI-Chat“ mit Claude (Ausnahme von Max, CLAUDE.md und 00-constitution.md; 02-dialog.md 2f, 05-api.md `POST /api/chat`, 06-privacy.md 10, T-79 bis T-86). Schutzregeln im Go-Code (backend/internal/aichat): R-10/R-14 vorher, Verbotsliste/Dosierung danach, Übungen nur als `[[ID]]` aus der Bibliothek. Adapter backend/internal/llm/anthropic.go (offizielles Go-SDK, `claude-opus-5-5`, Server-Fallback bei Ablehnung) | erledigt, Tests grün; **braucht `ANTHROPIC_API_KEY` in .env**, sonst fester Text `ki_aus`; mit echtem Modell noch nicht ausprobiert |
+| 18 | CHANGED (2026-12-13): Reiter „Chat“ heißt jetzt „Training“ und hat kein Eingabefeld mehr (02-dialog.md 2e); frei schreiben nur im KI-Chat. T-77 entfällt, A-20 nur noch im Backend. `ReplyBubble` entfernt | erledigt, Tests grün (App 71) |
 | 19 | CHANGED (2026-12-13): KI-Chat kostenlos mit lokalem Modell: Ollama (brew) + `qwen2.5:3b`, über den OpenAI-kompatiblen Adapter (`LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=qwen2.5:3b` in .env; 05-api.md, T-87). Claude bleibt möglich, wenn ein ANTHROPIC_API_KEY gesetzt ist | erledigt, Tests grün, echt ausprobiert (Antwort mit Übung S-04, R-10/R-14 greifen). **Vor dem Backend `ollama serve` starten** (oder `brew services start ollama`). Hinweis: LLM_BASE_URL schaltet auch die Extraktion bei F13 ein |
-| 20 | CHANGED (2026-12-13): Kamera schaltet nicht mehr automatisch ab: keine Höchstdauer der Aufnahme, nur „Fertig“ oder Verlassen (08 Ablauf Punkt 4); ausgewertet werden höchstens die letzten 5 Minuten | erledigt, Tests grün, noch nicht committet; mit echter Kamera noch nicht ausprobiert |
-| 21 | CHANGED (2026-12-13): Zweitfarbe Schieferblau statt Türkis (theme.dart `MW.accent` #3B5578 / `accentSoft` #E7ECF3; Puppengelenke #5A7397, 08 Abschnitt 3a) | erledigt, Tests grün, noch nicht committet |
-| 13 | CHANGED (2026-11-23): Übungskatalog (Tab „Übungen“) und freie Wahl einer Übung, geprüft nach R-17 (02-dialog.md 2d, T-63 bis T-68) | erledigt, Tests grün, noch nicht committet |
+| 20 | CHANGED (2026-12-13): Kamera schaltet nicht mehr automatisch ab: keine Höchstdauer der Aufnahme, nur „Fertig“ oder Verlassen (08 Ablauf Punkt 4); ausgewertet werden höchstens die letzten 5 Minuten | erledigt, Tests grün, mit echter Kamera ausprobiert (2026-12-14) |
+| 21 | CHANGED (2026-12-13): Zweitfarbe Schieferblau statt Türkis (theme.dart `MW.accent` #3B5578 / `accentSoft` #E7ECF3; Puppengelenke #5A7397, 08 Abschnitt 3a) | erledigt, Tests grün |
+| 13 | CHANGED (2026-11-23): Übungskatalog (Tab „Übungen“) und freie Wahl einer Übung, geprüft nach R-17 (02-dialog.md 2d, T-63 bis T-68) | erledigt, Tests grün |
 
 Offen: 9b für Android/iOS und 8, sobald Übungen da sind.
 
-### Nächste Schritte (Stand 2026-11-23, mit Max abgestimmt)
+### Nächste Schritte (Stand 2026-12-14)
 
-1. Branch pushen und Pull Request nach `main` mit Zusammenfassung der Schritte 0–10 (noch nicht gepusht).
-2. Chat in der App durchspielen; nicht erkannte Formulierungen sammeln und in `antwort_begriffe` ergänzen.
-3. Liste der offenen Team-Entscheidungen zum Weiterleiten erstellen (`grep -rn "TODO Team" specs/`), wichtigste zuerst: Übungen (Schritt 8), Bewegungskriterien mit Grenzwerten, R-10-Begriffe für Rücken/Hüfte/Bein.
-4. Sobald Android Studio installiert ist: 9b mit ML Kit.
-
-Hinweis: Am 2026-11-23 lief noch ein altes Backend vom 2026-11-09 auf Port 8080 (PID 26828). Vor dem Start prüfen: `curl localhost:8080/api/health` darf kein `vektorspeicher` mehr melden, sonst den alten Prozess beenden.
+1. Pull Request `umbau/alle-muskelgruppen` → `main` (14 Commits). `gh` ist installiert, braucht einmal `gh auth login`.
+2. Liste der offenen Team-Entscheidungen zum Weiterleiten erstellen (`grep -rn "TODO Team" specs/`, Stand 54 Stellen in 7 Specs), wichtigste zuerst: Übungen (Schritt 8), Bewegungskriterien mit Grenzwerten, R-10-Begriffe für Rücken/Hüfte/Bein, englische Texte.
+3. KI-Chat und Training in der App durchspielen; nicht erkannte Formulierungen sammeln und in `antwort_begriffe` ergänzen (de und en).
+4. Weitere Puppen-Vorlagen und echte Videos (Armkreisen-Videos aus ~/Downloads/physio-puppe einbinden, Player fehlt noch).
+5. Sobald Android Studio installiert ist: 9b mit ML Kit.
 
 ### Hinweise für die nächsten Schritte
 
 * **Puppe (2026-12-13):** Vorlage war der Ordner ~/Downloads/physio-puppe (Blender-Skript `mannequin.py`, Beispiel-Landmarks, Armkreisen-Videos). Umsetzung: app/web/mediapipe/mannequin.js (Puppe nach Dict `C`, Bühne, Live-Skelett mit festen Längen, One-Euro-Filter, Vorlage `armkreisen`), app/web/mediapipe/pose.js (Erkennungsschleife pro Bild, Aufnahme weiter 10 Bilder/s mit Bildkoordinaten, `configure`, `status`). Dart: `PuppetConfig`, `PoseStatus`, `PuppetPrefs` (lib/movement/movement.dart), Umschalter und Hinweise in screens/movement_check_screen.dart. Schema-Feld `puppe_vorlage` (Go: `PuppeVorlagen` in internal/exercise/catalog.go). Neue Vorlage = Bewegung in `TEMPLATES` in mannequin.js + ID in `PuppeVorlagen` + Spec 03/08. Die Skelett-Rechnung lässt sich ohne Browser prüfen: macOS-`jsc -m` mit einem Skript, das mannequin.js importiert (geprüft mit den Beispiel-Landmarks: Längen fest, Boden, Spiegeln).
-* **Offen zur Puppe:** Test mit echter Kamera in Chrome (Flüssigkeit, Glättung, Hinweise). Aussehen und Bewegung sind headless geprüft (2026-12-13). TODO Team: weitere Vorlagen, ob ein Vergleich Vorlage/Live erlaubt ist. Die Armkreisen-Videos aus dem Ordner sind noch nicht als `video` eingebunden.
+* **Puppe mit echter Kamera:** in Chrome ausprobiert (2026-12-14), funktioniert. **Offen zur Puppe:** TODO Team: weitere Vorlagen, ob ein Vergleich Vorlage/Live erlaubt ist. Die Armkreisen-Videos aus dem Ordner sind noch nicht als `video` eingebunden.
 
 * **Sprache (erledigt):** App-Texte in app/lib/l10n/app_de.arb und app_en.arb (`flutter gen-l10n` erzeugt app_localizations*.dart, läuft auch bei `flutter run`). Zugriff über `context.l10n`; ohne Localizations im Baum gilt Deutsch. Sprachwahl: `LanguageController` (lokal gespeichert), Menü widgets/language_menu.dart mit gezeichneten Flaggen. Spracheingabe nutzt `speechLocale` (de_DE/en_GB). Backend: `?lang=de|en` an jeder Anfrage (internal/lang, Kontext). In der Sitzung stehen nur Textschlüssel (`Notice.Key`, `Decision.Keys`); Texte setzt `view` in der Sprache der Anfrage ein. Englische Texte: `texte_en` in data/rules/config.json, Fragen in internal/session/questions_en.go, Katalog in internal/exercise/catalog_en.go, Übungen im Feld `en` jeder Übung (`Exercise.In`, Listenlängen werden beim Laden geprüft). Freitext: `*_en`-Begriffslisten in config.json gelten **immer zusätzlich** zu den deutschen (A-21); englische Zahlen/Zeitangaben in internal/session/interpret.go. Neue Texte, Begriffe und Übungen immer in beiden Sprachen anlegen (T-50, T-55 prüfen das).
 * **Übungsansicht und Annotationen (2026-11-23):** keine Schrittbilder mehr, Körpermodell klein rechts neben dem Video (`BodyMap(compact: true)`), Inhalte „TODO Team“ werden ausgeblendet (`isTodo` in widgets/exercise_card.dart). Die App zeigt keine Regel-Annotationen mehr (02-dialog.md, Abschnitt 3).

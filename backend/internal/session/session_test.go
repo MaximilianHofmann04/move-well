@@ -547,7 +547,7 @@ func TestT35_NurEineUebung(t *testing.T) {
 	}
 }
 
-// F2 als Körpermodell: Muskelgruppen mit Seite, „Weiß nicht genau“ (A-14), Ganzkörper nur vorbeugend (A-15).
+// F2 als Körpermodell: Muskelgruppen mit Seite, „Weiß nicht genau“ (A-14); Ganzkörper (A-15) entfällt seit 2026-12-13.
 func TestF2Koerpermodell(t *testing.T) {
 	m, profiles := newManager(t)
 	id := start(t, m, true, "").SessionID
@@ -558,7 +558,7 @@ func TestF2Koerpermodell(t *testing.T) {
 	}
 	for _, o := range v.Question.Options {
 		if o.Value == "ganzkoerper" {
-			t.Fatal("Ganzkörper nur im Vorsorge-Modus anbieten")
+			t.Fatal("A-15 entfällt: kein Ganzkörper")
 		}
 	}
 	for _, bad := range []any{[]string{}, []string{"ganzkoerper"}, []string{"nacken"}, []string{"knie_links"}, "nacken_links"} {
@@ -572,7 +572,7 @@ func TestF2Koerpermodell(t *testing.T) {
 	for _, c := range v.Candidates {
 		ids = append(ids, c.ID)
 	}
-	if !slices.Equal(ids, []string{"N-01", "N-02", "N-03", "S-01", "S-02"}) {
+	if !slices.Equal(ids, []string{"N-01", "N-02", "N-03", "S-01", "S-02", "S-04"}) {
 		t.Fatalf("A-14 Bereich Schulter plus Nacken: %v", ids)
 	}
 	// A-16: die Seite wird mit Einwilligung gespeichert
@@ -586,12 +586,21 @@ func TestF2Koerpermodell(t *testing.T) {
 	}
 }
 
-func TestA15_GanzkoerperVorsorge(t *testing.T) {
+// A-15 entfällt (2026-12-13): auch im Vorsorge-Modus kein „ganzkoerper“, die Antwort wird abgelehnt.
+func TestA15_GanzkoerperEntfaellt(t *testing.T) {
 	m, _ := newManager(t)
 	id := start(t, m, false, "").SessionID
-	v := answerAll(t, m, id, [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}, {"F2", []string{"ganzkoerper"}}, {"F12", []string{"nichts"}}})
-	if v.State != StateAuswahl || len(v.Candidates) != 5 {
-		t.Fatalf("A-15: alle 5 nutzbaren Übungen erwartet: %+v", v)
+	v := answerAll(t, m, id, [][2]any{{"F1", "ja"}, {"F0", "vorbeugend"}, {"V1", "bestaetigt"}})
+	if v.Question == nil || v.Question.ID != "F2" {
+		t.Fatalf("F2 erwartet: %+v", v)
+	}
+	for _, o := range v.Question.Options {
+		if o.Value == "ganzkoerper" {
+			t.Fatal("A-15 entfällt: keine Option ganzkoerper")
+		}
+	}
+	if _, err := m.Answer(ctx, id, "F2", js([]string{"ganzkoerper"})); !errors.Is(err, ErrBadRequest) {
+		t.Fatalf("ganzkoerper muss abgelehnt werden: %v", err)
 	}
 }
 
@@ -664,8 +673,14 @@ func TestF13VorauswahlDurchSprachmodell(t *testing.T) {
 		t.Fatalf("weiter mit F3: %+v", v.Question)
 	}
 	v = answerAll(t, m, id, [][2]any{{"F3", 3}, {"F4", "lt1w"}, {"F9", "nein"}, {"F10", "nein"}, {"F11", []string{"nichts"}}, {"F12", []string{"nichts"}}})
-	if v.State != StateEnde || !slices.Contains(v.Decision.Rules, "R-08") {
-		t.Fatalf("nur unterer Rücken bestätigt, dafür gibt es keine Übung: %+v", v)
+	// Nur der bestätigte untere Rücken zählt: keine Nackenübung unter den Kandidaten.
+	if v.State != StateAuswahl || len(v.Candidates) == 0 {
+		t.Fatalf("Übungen für den unteren Rücken erwartet: %+v", v.State)
+	}
+	for _, c := range v.Candidates {
+		if !slices.Contains(c.Muskeln, "unterer_ruecken") || slices.Contains(c.Muskeln, "nacken") {
+			t.Errorf("nur bestätigte Muskeln zählen: %s %v", c.ID, c.Muskeln)
+		}
 	}
 	// Bei R-10 wird der Text nicht ans Sprachmodell geschickt
 	before := fx.calls

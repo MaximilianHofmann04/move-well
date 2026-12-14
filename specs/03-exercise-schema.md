@@ -44,6 +44,7 @@ CHANGED: Neuer Abschnitt.
 | modus | CHANGED (2026-11-22): Liste aus `vorbeugend` und/oder `beschwerden`. Steuert R-07 (a). |
 | video | CHANGED (2026-11-22): `{ "url": null, "status": "platzhalter" }`. Später `status: "vorhanden"` mit URL oder Asset-Pfad, Quelle und Lizenz. Bis dahin zeigt die App einen Platzhalter. |
 | bewegungskriterien | CHANGED (2026-11-22): Kriterien für die Bewegungsrückmeldung (08-bewegungsfeedback.md). Vorläufig leere Liste. |
+| puppe_vorlage | CHANGED (2026-12-13): Optional. ID einer Vorlage-Bewegung der Puppe (08-bewegungsfeedback.md, Abschnitt 3a) oder `null`. Erlaubte IDs: `armkreisen`. Andere Werte lassen das Laden scheitern. |
 
 CHANGED (2026-11-22): Das Feld `bereich` wird aus `muskeln` abgeleitet (Spalte „Bereich“ in Abschnitt 5) und bleibt nur zur Anzeige und Rückwärtskompatibilität. Die Werte von `bereich` sind die Bereichs-IDs aus Abschnitt 5.
 
@@ -178,6 +179,14 @@ CHANGED (2026-11-22): Neuer Abschnitt.
 
 * Ziel: rund 100 Übungen, die alle Muskelgruppen aus Abschnitt 5 abdecken.
 * **Die Übungen liefert das Team.** Claude erfindet keine Übungen (CLAUDE.md, harte Regeln).
+* CHANGED (2026-11-23): Ausnahme (Entscheidung von Max, das Projekt ist ein nicht veröffentlichter Uni-Prototyp): Die Bibliothek wird auf 22 Übungen erweitert.
+  * Aus NHS-Texten (Open Government Licence v3.0, Originale in data/sources/nhs/): RU-01, RO-01, HU-01, US-01, US-02 (Flexibility/Sitting exercises) und BE-01, BR-01, AR-01, US-03 (Strength exercises, abgerufen 2026-11-23).
+  * Eigene Zusammenstellung gängiger Übungen mit Geräten aus F12: RO-02 (Theraband), RO-03 (Faszienrolle), BR-02 (Türrahmen), BE-02 (Handtuch), HU-02 (Matte), HU-03 (Ball), BA-01 (Matte). `quelle` sagt „Eigene Zusammenstellung … nicht fachlich geprüft“.
+  * CHANGED (2026-12-13): Dazu S-04 (Armkreisen) als eigene Zusammenstellung, mit Vorlage-Puppe `armkreisen` (Wunsch von Max). Ausschlüsse wie S-01 (A-12). Damit 23 Übungen.
+  * `modus`: Dehnungen, Mobilisation und leichte Kräftigung in beiden Modi. Unterarmstütz (BA-01), Faszienrolle (RO-03) und Tennisball (HU-03) nur vorbeugend, weil sie Druck oder Haltearbeit auf eine schmerzende Stelle bringen können.
+  * Alle: `max_schmerz` 6, Abbruchregeln je Übung, `freigabe.status` entwurf, keine `bewegungskriterien`, deutsch und englisch.
+  * Ohne Übung bleiben vorerst: Hals vorne, Unterarm, Oberschenkel innen.
+  * TODO Team: Inhalte, Modus und Abbruchregeln prüfen.
 * Aufnahmekriterium: Anwendungsbereich unumstritten, belegt durch eine lizenzierte Quelle mit Abrufdatum. Was als „unumstritten“ gilt, legt das Team fest (TODO Team).
 * Die Wissensbasis wird nicht für Übungsvorschläge genutzt (04-rag.md entfällt).
 * Ein automatischer Test prüft: gültiges Schema, nur bekannte Muskel- und Geräte-IDs, eindeutige IDs. Ein Abdeckungsbericht zeigt, für welche Muskelgruppe und Modus weniger als 2 Übungen vorhanden sind (A-13). Der Bericht lässt den Test nicht scheitern, solange die Bibliothek im Aufbau ist.

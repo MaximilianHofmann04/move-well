@@ -1,0 +1,90 @@
+{
+  "id": "RO-02",
+  "name": "Rudern mit dem Theraband",
+  "version": "0.1.0",
+  "bereich": "ruecken_oben",
+  "platzhalter": false,
+  "quelle": "Eigene Zusammenstellung einer gängigen Übung (KI-gestützt, Uni-Prototyp), nicht fachlich geprüft.",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [
+      "schulterluxation_3m"
+    ],
+    "text": [
+      "Schulterluxation in den letzten 3 Monaten"
+    ]
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Setz dich aufrecht hin und streck die Beine aus. Leg das Theraband um die Fußsohlen und nimm die Enden in die Hände, die Arme sind gestreckt.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Zieh die Ellbogen nah am Körper langsam nach hinten und führe die Schulterblätter zusammen. Der Rücken bleibt gerade.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Lass die Arme langsam und kontrolliert wieder nach vorne.",
+      "bild": null
+    }
+  ],
+  "dosierung": "2 Durchgänge mit 10 Wiederholungen. Leichtes Band wählen. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Kribbeln/Taubheit in Arm oder Hand",
+    "stechender Schmerz",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "oberer_ruecken",
+    "schulter_hinten",
+    "seitlicher_ruecken"
+  ],
+  "geraete": [
+    "theraband"
+  ],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Resistance band row",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [
+      "Shoulder dislocation in the last 3 months"
+    ],
+    "schritte": [
+      "Sit upright with your legs stretched out. Loop the band around the soles of your feet and hold the ends with straight arms.",
+      "Slowly pull your elbows back close to your body and squeeze your shoulder blades together. Keep your back straight.",
+      "Let your arms return forwards slowly and with control."
+    ],
+    "dosierung": "2 sets of 10 repetitions. Use a light band. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Tingling/numbness in arm or hand",
+      "Stabbing pain",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Own compilation of a common exercise (AI-assisted, university prototype), not professionally reviewed."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "Eigene Zusammenstellung (Entscheidung von Max, 2026-11-23)"
+}

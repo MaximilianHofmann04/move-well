@@ -5,6 +5,8 @@ import 'api/api_client.dart';
 import 'api/token_storage.dart';
 import 'auth/auth_controller.dart';
 import 'l10n/l10n.dart';
+import 'screens/ai_chat_screen.dart';
+import 'screens/catalog_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/my_data_screen.dart';
 import 'screens/session_screen.dart';
@@ -86,12 +88,35 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _tab = 0;
+  final _session = GlobalKey<SessionScreenState>();
+  final _catalog = GlobalKey<CatalogScreenState>();
+
+  /// Aus dem Katalog in den Tab „Sitzung“ wechseln und dort die Übung starten bzw. wählen.
+  void _fromCatalog(Future<void> Function(SessionScreenState s) action) {
+    setState(() => _tab = 0);
+    final s = _session.currentState;
+    if (s != null) action(s);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final pages = [
-      SessionScreen(api: widget.api),
+      SessionScreen(key: _session, api: widget.api),
+      AiChatScreen(
+        api: widget.api,
+        onOpenExercise: (id) {
+          setState(() => _tab = 2);
+          _catalog.currentState?.openById(id);
+        },
+      ),
+      CatalogScreen(
+        key: _catalog,
+        api: widget.api,
+        session: () => _session.currentState?.view,
+        onStartFree: (id) => _fromCatalog((s) => s.startFree(id)),
+        onChoose: (id) => _fromCatalog((s) => s.chooseOne(id)),
+      ),
       MyDataScreen(key: ValueKey(_tab), api: widget.api, auth: widget.auth),
     ];
     return Scaffold(
@@ -123,14 +148,25 @@ class _HomePageState extends State<HomePage> {
                 selectedIcon: const Icon(Icons.self_improvement, color: MW.primary),
                 label: l.navSession),
             NavigationDestination(
+                key: const Key('nav_ai'),
+                icon: const Icon(Icons.auto_awesome_outlined, color: MW.muted),
+                selectedIcon: const Icon(Icons.auto_awesome, color: MW.primary),
+                label: l.navAiChat),
+            NavigationDestination(
+                key: const Key('nav_exercises'),
+                icon: const Icon(Icons.fitness_center, color: MW.muted),
+                selectedIcon: const Icon(Icons.fitness_center, color: MW.primary),
+                label: l.navExercises),
+            NavigationDestination(
                 icon: const Icon(Icons.shield_outlined, color: MW.muted), selectedIcon: const Icon(Icons.shield, color: MW.primary), label: l.navMyData),
           ],
         ),
         Container(
           width: double.infinity,
           color: MW.surface,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: SafeArea(top: false, child: Text(l.footer, textAlign: TextAlign.center, style: MW.tiny)),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: SafeArea(
+              top: false, child: Text(l.footer, textAlign: TextAlign.center, style: MW.tiny.copyWith(fontSize: 10, color: MW.muted.withValues(alpha: 0.8)))),
         ),
       ]),
     );

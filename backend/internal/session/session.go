@@ -55,6 +55,7 @@ type Session struct {
 	ID        string
 	ProfileID string
 	Owner     string // Konto-ID (auth), leer ohne Anmeldung
+	free      string // selbst gewählte Übung (R-17), leer bei normaler Sitzung
 	Consent   bool
 	StartedAt time.Time
 	touched   time.Time
@@ -93,6 +94,8 @@ type View struct {
 	Notices   []Notice           `json:"notices"`
 	Decision  *rules.Decision    `json:"decision,omitempty"`
 	Exercise  *exercise.Exercise `json:"exercise,omitempty"`
+	// FreeExercise ist die selbst gewählte Übung eines freien Trainings (R-17).
+	FreeExercise string `json:"free_exercise,omitempty"`
 	// Candidates sind im Zustand „auswahl“ alle zulässigen Übungen (R-07), ChoiceMax die Höchstzahl.
 	Candidates []exercise.Exercise `json:"candidates,omitempty"`
 	ChoiceMax  int                 `json:"choice_max,omitempty"`
@@ -131,10 +134,26 @@ func NewManager(e *rules.Engine, profiles store.ProfileStore) *Manager {
 
 // Start legt eine Sitzung an. Mit Einwilligung wird ein Profil geladen oder neu angelegt.
 func (m *Manager) Start(ctx context.Context, consent bool, profileID string) (View, error) {
+	return m.start(ctx, consent, profileID, "")
+}
+
+// StartFree legt ein freies Training mit einer selbst gewählten Übung an (R-17): F1, V1, dann die Übung.
+func (m *Manager) StartFree(ctx context.Context, consent bool, profileID, exerciseID string) (View, error) {
+	x, ok := m.Engine.Lib.Get(exerciseID)
+	if !ok || x.Platzhalter {
+		return View{}, bad("unbekannte übung %q", exerciseID)
+	}
+	return m.start(ctx, consent, profileID, exerciseID)
+}
+
+func (m *Manager) start(ctx context.Context, consent bool, profileID, free string) (View, error) {
 	m.sweep()
 	now := m.Now()
 	s := &Session{ID: store.NewProfileID(), Owner: owner(ctx), Consent: consent, StartedAt: now, touched: now, state: StateFrage,
 		order: orderBeschwerden, raw: map[string]any{}, done: map[string]bool{}, blocked: map[string]bool{}}
+	if free != "" { // R-17: Vorsorge-Modus ohne F0
+		s.free, s.order, s.answers.Mode = free, orderFrei, exercise.ModusVorbeugend
+	}
 	if consent {
 		var p *store.Profile
 		if profileID != "" {
@@ -220,15 +239,15 @@ func (m *Manager) currentQuestion(s *Session, l string) *Question {
 		q = questions[s.order[s.idx]]
 		key = q.ID
 		if q.ID == "F2B" {
-			q.Options = bodymapOptions(false, l)
+			q.Options = bodymapOptions(l)
 			q.Vorauswahl = s.suggest
 		}
 		if q.ID == "F2" {
-			q.Options = bodymapOptions(s.answers.Vorsorge(), l)
+			q.Options = bodymapOptions(l)
 			q.Vorauswahl = s.hint
 			if s.answers.Vorsorge() {
 				q.Text = F2Vorsorge
-				q.Hinweis = "Tippe die Muskeln an, die du trainieren möchtest, oder wähle Ganzkörper."
+				q.Hinweis = "Tippe die Muskeln an, die du trainieren möchtest."
 				key = keyF2Vorsorge
 			}
 		}
@@ -253,7 +272,7 @@ func (m *Manager) currentQuestion(s *Session, l string) *Question {
 func (m *Manager) view(ctx context.Context, s *Session) View {
 	l := lang.From(ctx)
 	cfg := m.Engine.Cfg
-	v := View{SessionID: s.ID, ProfileID: s.ProfileID, Consent: s.Consent, KIHinweis: KIHinweis, State: s.state,
+	v := View{SessionID: s.ID, ProfileID: s.ProfileID, FreeExercise: s.free, Consent: s.Consent, KIHinweis: KIHinweis, State: s.state,
 		Question: m.currentQuestion(s, l), Notices: make([]Notice, 0, len(s.notices)), Decision: cfg.Localize(s.decision, l), EndRules: s.endRules}
 	if l == lang.EN {
 		v.KIHinweis = kiHinweisEN
@@ -406,13 +425,16 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 		if v == V1NichtBestaetigt { // A-19: weiter mit dem Dialog „bei Beschwerden“
 			a.Mode = exercise.ModusBeschwerden
 			s.order = orderModusWechsel
+			if s.free != "" { // R-17: freies Training ohne F0
+				s.order = append([]string{"F1", "V1"}, anamnese...)
+			}
 		}
 	case "bodymap": // F2, A-14 bis A-16
 		var sel []string
 		if err := json.Unmarshal(raw, &sel); err != nil {
 			return bad("F2 erwartet eine liste von muskelgruppen")
 		}
-		muscles, err := exercise.ResolveSelection(sel, a.Vorsorge())
+		muscles, err := exercise.ResolveSelection(sel)
 		if err != nil {
 			return bad("%v", err)
 		}
@@ -530,6 +552,17 @@ func (m *Manager) answerQuestion(ctx context.Context, s *Session, qid string, ra
 	if s.idx < len(s.order) {
 		return nil
 	}
+	if s.free != "" && a.Vorsorge() { // R-17: die gewählte Übung startet direkt, wenn das Regelwerk sie zulässt
+		d := m.Engine.CheckFree(*a, s.free, s.blocked)
+		if d.Kind != rules.KindUebungen {
+			m.finish(ctx, s, &d)
+			return nil
+		}
+		s.decision = &d
+		s.chosen, s.plan, s.pos, s.state = []string{s.free}, []string{s.free}, 0, StateUebung
+		s.notices = append(s.notices, Notice{Rule: "R-17", Key: "R-17"})
+		return nil
+	}
 	d := m.Engine.Evaluate(*a, s.blocked)
 	if d.Kind != rules.KindUebungen {
 		m.finish(ctx, s, &d)
@@ -550,7 +583,7 @@ func (m *Manager) suggestFromText(ctx context.Context, s *Session, text string) 
 		return
 	}
 	allowed := map[string]string{}
-	for _, o := range exercise.SelectionOptions(false) {
+	for _, o := range exercise.SelectionOptions() {
 		if !strings.HasPrefix(o.ID, exercise.SelBereichPrefix) {
 			allowed[o.ID] = o.Label
 		}

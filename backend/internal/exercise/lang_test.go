@@ -44,7 +44,7 @@ func TestT50_KatalogEnglisch(t *testing.T) {
 }
 
 func TestSelectionOptionsEnglisch(t *testing.T) {
-	de, en := SelectionOptionsIn(true, lang.DE), SelectionOptionsIn(true, lang.EN)
+	de, en := SelectionOptionsIn(lang.DE), SelectionOptionsIn(lang.EN)
 	if len(de) != len(en) {
 		t.Fatalf("%d / %d", len(de), len(en))
 	}
@@ -54,13 +54,13 @@ func TestSelectionOptionsEnglisch(t *testing.T) {
 		}
 	}
 	want := map[string]string{"nacken_rechts": "Neck (upper trapezius) (right)", "nacken_links": "Neck (upper trapezius) (left)",
-		"bauch": "Abdomen (front)", "bereich:nacken": "Neck (not sure exactly)", SelGanzkoerper: "Whole body"}
+		"bauch": "Abdomen (front)", "bereich:nacken": "Neck (not sure exactly)"}
 	for _, o := range en {
 		if w, ok := want[o.ID]; ok && o.Label != w {
 			t.Errorf("%s: %q, erwartet %q", o.ID, o.Label, w)
 		}
 	}
-	if SelectionOptions(false)[0] != SelectionOptionsIn(false, lang.DE)[0] {
+	if SelectionOptions()[0] != SelectionOptionsIn(lang.DE)[0] {
 		t.Error("SelectionOptions muss deutsch bleiben")
 	}
 }

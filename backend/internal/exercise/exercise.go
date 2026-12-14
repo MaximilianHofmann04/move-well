@@ -79,7 +79,9 @@ type Exercise struct {
 	Modus                   []string        `json:"modus"`
 	Video                   Video           `json:"video"`
 	Bewegungskriterien      []Kriterium     `json:"bewegungskriterien"`
-	SpecQuelle              string          `json:"spec_quelle,omitempty"`
+	// PuppeVorlage nennt die Vorlage-Bewegung der Puppe (08-bewegungsfeedback.md, Abschnitt 3a) oder ist nil.
+	PuppeVorlage *string `json:"puppe_vorlage"`
+	SpecQuelle   string  `json:"spec_quelle,omitempty"`
 	// EN ist die englische Fassung der Texte (03-exercise-schema.md, Abschnitt 2a). In(lang.EN) setzt sie ein.
 	EN *Translation `json:"en,omitempty"`
 }
@@ -168,6 +170,9 @@ func validate(e Exercise) error {
 		if err := validateKriterium(k); err != nil {
 			return fmt.Errorf("übung %s: kriterium %q: %w", e.ID, k.ID, err)
 		}
+	}
+	if e.PuppeVorlage != nil && !IsPuppeVorlage(*e.PuppeVorlage) {
+		return fmt.Errorf("übung %s: unbekannte puppe_vorlage %q", e.ID, *e.PuppeVorlage)
 	}
 	switch e.Video.Status {
 	case VideoPlatzhalter:

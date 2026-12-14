@@ -1,0 +1,82 @@
+{
+  "id": "AR-01",
+  "name": "Bizeps-Curls mit Wasserflaschen",
+  "version": "0.1.0",
+  "bereich": "arm",
+  "platzhalter": false,
+  "quelle": "Enthält Informationen des öffentlichen Sektors, lizenziert unter der Open Government Licence v3.0. Bearbeitet und ins Deutsche übersetzt (KI-gestützt, nicht fachlich geprüft).",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [],
+    "text": []
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Nimm zwei leichte Gewichte in die Hände (gefüllte Wasserflaschen reichen) und stell dich hüftbreit hin. Die Übung geht auch im Sitzen.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Beuge die Arme langsam, bis das Gewicht auf Schulterhöhe ist. Die Oberarme bleiben seitlich am Körper.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Senk die Gewichte langsam wieder ab.",
+      "bild": null
+    }
+  ],
+  "dosierung": "3 Durchgänge mit 5 Curls pro Arm. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Kribbeln/Taubheit in Arm oder Hand",
+    "stechender Schmerz",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "oberarm_vorne"
+  ],
+  "geraete": [
+    "kurzhanteln"
+  ],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Biceps curls",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [],
+    "schritte": [
+      "Hold a pair of light weights (filled water bottles will do) and stand with your feet hip-width apart. This can also be carried out while sitting.",
+      "Keeping your arms by your side, slowly bend them until the weight in your hand reaches your shoulder.",
+      "Slowly lower again."
+    ],
+    "dosierung": "Attempt 3 sets of 5 curls with each arm. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Tingling/numbness in arm or hand",
+      "Stabbing pain",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Contains public sector information licensed under the Open Government Licence v3.0. Adapted (AI-assisted, not professionally reviewed)."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "https://www.nhs.uk/live-well/exercise/strength-exercises/ (Biceps curls), abgerufen 2026-11-23"
+}

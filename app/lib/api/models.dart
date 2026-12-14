@@ -88,9 +88,20 @@ class Exercise {
   final String? videoUrl;
   /// Kriterien der Bewegungsrückmeldung (08-bewegungsfeedback.md), vorerst meist leer.
   final List<Kriterium> kriterien;
+
+  /// Vorlage-Bewegung der Puppe (03-exercise-schema.md, Feld puppe_vorlage; 08 Abschnitt 3a) oder null.
+  final String? puppeVorlage;
+  /// Platzhalter werden nie vorgeschlagen und nicht im Katalog gezeigt (03-exercise-schema.md, 2a).
+  final bool platzhalter;
   Exercise(this.id, this.name, this.bereich, this.quelle, this.dosierung, this.schritte,
       this.abbruchregeln, this.freigabeStatus, this.voraussetzungen,
-      {this.muskeln = const [], this.geraete = const [], this.videoStatus = 'platzhalter', this.videoUrl, this.kriterien = const []});
+      {this.muskeln = const [],
+      this.geraete = const [],
+      this.videoStatus = 'platzhalter',
+      this.videoUrl,
+      this.kriterien = const [],
+      this.puppeVorlage,
+      this.platzhalter = false});
   factory Exercise.fromJson(Map<String, dynamic> j) => Exercise(
         j['id'] as String,
         j['name'] as String,
@@ -108,12 +119,17 @@ class Exercise {
         videoStatus: (j['video'] as Map<String, dynamic>?)?['status'] as String? ?? 'platzhalter',
         videoUrl: (j['video'] as Map<String, dynamic>?)?['url'] as String?,
         kriterien: _list(j['bewegungskriterien'], Kriterium.fromJson),
+        puppeVorlage: j['puppe_vorlage'] as String?,
+        platzhalter: j['platzhalter'] as bool? ?? false,
       );
 }
 
 class SessionView {
   final String sessionId;
   final String? profileId;
+
+  /// Selbst gewählte Übung eines freien Trainings (R-17).
+  final String? freeExercise;
   final bool consent;
   final String kiHinweis;
   final String state; // frage | auswahl | uebung | schmerz_rueckfrage | ende
@@ -133,6 +149,7 @@ class SessionView {
   SessionView({
     required this.sessionId,
     this.profileId,
+    this.freeExercise,
     required this.consent,
     required this.kiHinweis,
     required this.state,
@@ -156,6 +173,7 @@ class SessionView {
     return SessionView(
       sessionId: j['session_id'] as String,
       profileId: (pid == null || pid.isEmpty) ? null : pid,
+      freeExercise: j['free_exercise'] as String?,
       consent: j['consent'] as bool? ?? false,
       kiHinweis: j['ki_hinweis'] as String? ?? '',
       state: j['state'] as String,
@@ -212,12 +230,16 @@ class Vorschlag {
 class Catalog {
   final Map<String, String> muskeln;
   final Map<String, String> geraete;
-  const Catalog({this.muskeln = const {}, this.geraete = const {}});
+
+  /// Körperbereiche in Katalogreihenfolge (Filter im Übungskatalog).
+  final Map<String, String> bereiche;
+  const Catalog({this.muskeln = const {}, this.geraete = const {}, this.bereiche = const {}});
   static const empty = Catalog();
 
   factory Catalog.fromJson(Map<String, dynamic> j) => Catalog(
         muskeln: {for (final m in (j['muskeln'] as List? ?? [])) m['id'] as String: m['label'] as String},
         geraete: {for (final g in (j['geraete'] as List? ?? [])) g['id'] as String: g['label'] as String},
+        bereiche: {for (final b in (j['bereiche'] as List? ?? [])) b['id'] as String: b['label'] as String},
       );
 
   String muskel(String id) => muskeln[id] ?? id;
@@ -230,4 +252,32 @@ class Account {
   final String profileId;
   const Account(this.username, this.profileId);
   factory Account.fromJson(Map<String, dynamic> j) => Account(j['username'] as String, j['profile_id'] as String);
+}
+
+/// Nachricht im KI-Chat (specs/02-dialog.md, Abschnitt 2f). [role] ist `user` oder `assistant`.
+class AiMessage {
+  final String role;
+  final String text;
+  const AiMessage(this.role, this.text);
+  Map<String, dynamic> toJson() => {'role': role, 'text': text};
+}
+
+/// Antwort von POST /api/chat (specs/05-api.md). [mode]: ki | regel | fest.
+class AiReply {
+  final String text;
+  final String mode;
+  final String? rule;
+  final bool notruf;
+  final List<String> exerciseIds;
+  const AiReply(this.text, this.mode, {this.rule, this.notruf = false, this.exerciseIds = const []});
+  factory AiReply.fromJson(Map<String, dynamic> j) {
+    final r = j['rule'] as String?;
+    return AiReply(
+      j['text'] as String,
+      j['mode'] as String? ?? 'fest',
+      rule: (r == null || r.isEmpty) ? null : r,
+      notruf: j['notruf'] as bool? ?? false,
+      exerciseIds: [for (final id in (j['exercise_ids'] as List? ?? const [])) id as String],
+    );
+  }
 }

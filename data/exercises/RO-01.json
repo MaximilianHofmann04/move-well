@@ -1,0 +1,83 @@
+{
+  "id": "RO-01",
+  "name": "Oberkörperdrehung im Sitzen",
+  "version": "0.1.0",
+  "bereich": "ruecken_oben",
+  "platzhalter": false,
+  "quelle": "Enthält Informationen des öffentlichen Sektors, lizenziert unter der Open Government Licence v3.0. Bearbeitet und ins Deutsche übersetzt (KI-gestützt, nicht fachlich geprüft).",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10. Stabiler Stuhl ohne Rollen und ohne Armlehnen."
+  },
+  "ausschluesse": {
+    "f11": [],
+    "text": []
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Setz dich aufrecht hin, die Füße flach auf dem Boden. Verschränke die Arme und greif nach deinen Schultern.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Dreh den Oberkörper nach links, so weit es angenehm ist, ohne die Hüfte zu bewegen. Halte 5 Sekunden.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Wiederhole die Drehung zur rechten Seite.",
+      "bild": null
+    }
+  ],
+  "dosierung": "5-mal pro Seite. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "stechender Schmerz",
+    "Schwindel",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "oberer_ruecken",
+    "bauch_seitlich"
+  ],
+  "geraete": [
+    "stuhl"
+  ],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Upper-body twist",
+    "voraussetzungen_text": "Pain ≤ 6/10. Solid, stable chair without wheels and without arms.",
+    "ausschluesse_text": [],
+    "schritte": [
+      "Sit upright with your feet flat on the floor, cross your arms and reach for your shoulders.",
+      "Without moving your hips, turn your upper body to the left as far as is comfortable. Hold for 5 seconds.",
+      "Repeat on the right side."
+    ],
+    "dosierung": "Do 5 times on each side. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Stabbing pain",
+      "Dizziness",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Contains public sector information licensed under the Open Government Licence v3.0. Adapted (AI-assisted, not professionally reviewed)."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "https://www.nhs.uk/live-well/exercise/sitting-exercises/ (Upper-body twist), abgerufen 2026-11-08"
+}

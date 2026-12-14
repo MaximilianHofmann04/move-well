@@ -4,7 +4,10 @@ import 'package:app/api/token_storage.dart';
 import 'package:app/auth/auth_controller.dart';
 import 'package:app/l10n/l10n.dart';
 import 'package:app/main.dart';
+import 'package:app/screens/catalog_screen.dart';
 import 'package:app/theme.dart';
+import 'package:app/widgets/chat.dart';
+import 'package:app/widgets/exercise_card.dart';
 import 'package:app/widgets/exercise_choice.dart';
 import 'package:app/widgets/question_card.dart';
 import 'package:flutter/material.dart';
@@ -73,9 +76,13 @@ class FakeApi implements ApiClient {
   /// Nächste Frage, die der Fake nach F1 liefert, wenn [askQuestion] gesetzt ist.
   bool askQuestion = false;
 
+  /// Gesetzt: nach F1 kommt F0 (Einfachauswahl), danach die Auswahl (T-76).
+  bool askMode = false;
+
   @override
-  Future<SessionView> startSession({required bool consent}) async {
+  Future<SessionView> startSession({required bool consent, String? exerciseId}) async {
     calls.add('start:$consent');
+    if (exerciseId != null) calls.add('free:$exerciseId');
     calls.add('lang:$language');
     return _q('F1', 'Bist du mindestens 18 Jahre alt?', 'yesno', [AnswerOption('ja', 'Ja'), AnswerOption('nein', 'Nein')],
         pid: consent ? 'p1' : null);
@@ -87,6 +94,11 @@ class FakeApi implements ApiClient {
     if (questionId == 'F1' && value == 'nein') {
       return SessionView(sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'ende',
           decision: Decision('ende_alter', ['R-01'], ['Dieser Dienst ist nur für Erwachsene ab 18 Jahren.'], false, []));
+    }
+    if (askMode && questionId == 'F1') {
+      return SessionView(sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'frage', questionNr: 2, questionTotal: 11,
+          question: Question('F0', 'Wobei soll ich dich heute unterstützen?', 'mode',
+              [AnswerOption('vorbeugend', 'Ich möchte vorbeugend trainieren'), AnswerOption('beschwerden', 'Ich habe Beschwerden')], false, null));
     }
     if (askQuestion && questionId == 'F1') {
       return SessionView(sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'frage', questionNr: 7, questionTotal: 11,
@@ -110,7 +122,23 @@ class FakeApi implements ApiClient {
   Future<Catalog> catalog() async {
     calls.add('catalog');
     calls.add('catalog:$language');
-    return const Catalog(muskeln: {'nacken': 'Nacken (oberer Trapezmuskel)'}, geraete: {'theraband': 'Theraband / Widerstandsband', 'stuhl': 'Stuhl'});
+    return const Catalog(
+        muskeln: {'nacken': 'Nacken (oberer Trapezmuskel)', 'gesaess': 'Gesäß'},
+        geraete: {'theraband': 'Theraband / Widerstandsband', 'stuhl': 'Stuhl', 'matte': 'Gymnastikmatte oder Teppich'},
+        bereiche: {'nacken': 'Nacken', 'huefte': 'Hüfte und Gesäß'});
+  }
+
+  /// Katalog (T-68): zwei Nackenübungen, eine Hüftübung mit Matte und ein Platzhalter.
+  @override
+  Future<List<Exercise>> exercises() async {
+    calls.add('exercises:$language');
+    return [
+      _n01,
+      Exercise('N-02', 'Seitneigung mit Dehnung', 'nacken', '', '', [], [], 'entwurf', null, geraete: ['theraband'], muskeln: ['nacken']),
+      Exercise('HU-02', 'Beckenheben', 'huefte', '', '', [ExerciseStep(1, 'Leg dich auf den Rücken.')], ['Ausstrahlung ins Bein'], 'entwurf', null,
+          muskeln: ['gesaess'], geraete: ['matte']),
+      Exercise('S-03', 'TODO Team', 'schulter', '', '', [], [], 'entwurf', null, platzhalter: true),
+    ];
   }
 
   @override
@@ -131,6 +159,18 @@ class FakeApi implements ApiClient {
   /// Gesetzt: message liefert diese Antwort und [messageView] (A-20), ohne etwas zu beantworten.
   Reply? nextReply;
   SessionView? messageView;
+
+  /// KI-Chat (T-86): letzte Nachricht mit „taub“ ergibt R-10, sonst eine KI-Antwort mit HU-02.
+  final List<List<AiMessage>> aiCalls = [];
+
+  @override
+  Future<AiReply> aiChat(List<AiMessage> messages) async {
+    aiCalls.add(messages);
+    if (messages.last.text.contains('taub')) {
+      return const AiReply('Deine Beschreibung enthält ein mögliches Warnzeichen.', 'regel', rule: 'R-10', notruf: true);
+    }
+    return const AiReply('Probier mal „Beckenheben“.', 'ki', exerciseIds: ['HU-02']);
+  }
 
   @override
   Future<(Reply, SessionView)> message(String sessionId, String text) async {
@@ -215,7 +255,8 @@ void main() {
     await tapKey(t, 'choice_N-01');
     await tapKey(t, 'choice_submit');
     expect(api.calls, contains('choose:N-01'));
-    expect(find.text('Sanftes Kopfnicken im Sitzen'), findsOneWidget);
+    // Name steht in der Übungskarte und (Chat, 02-dialog.md 2e) in der eigenen Sprechblase
+    expect(find.descendant(of: find.byType(ExerciseCard), matching: find.text('Sanftes Kopfnicken im Sitzen')), findsOneWidget);
     expect(find.text('Uni-Prototyp, nicht fachlich geprüft'), findsOneWidget);
     expect(find.text('Schritt 1 von 1'), findsOneWidget);
     // Wunsch 6 und 9: Zielmuskeln und Video-Platzhalter
@@ -298,7 +339,7 @@ void main() {
     await startAdult(t);
     expect(find.text('Wähle deine Übungen'), findsOneWidget);
     expect(find.textContaining('Geräte: Theraband / Widerstandsband'), findsOneWidget);
-    expect(api.calls.first, 'start:false');
+    expect(api.calls.firstWhere((c) => c.startsWith('start:')), 'start:false');
     expect(api.calls, contains('catalog'));
     expect(t.widget<TextButton>(find.descendant(of: find.byKey(const Key('choice_submit')), matching: find.byType(TextButton))).onPressed, isNull);
     await tapKey(t, 'choice_N-02');
@@ -333,60 +374,13 @@ void main() {
     expect(answers, ['', 'Nacken zieht abends 3 Tage']);
   });
 
-  testWidgets('Chat und Freitextfelder haben einen Mikrofon-Knopf (Wunsch 8)', (t) async {
+  testWidgets('Freitextfelder haben einen Mikrofon-Knopf (Wunsch 8), kein Chat-Eingabefeld im Training', (t) async {
     final api = FakeApi()..askQuestion = true;
     await pump(t, api);
     await startAdult(t);
-    expect(find.byKey(const Key('chat_input_mic')), findsOneWidget);
+    expect(find.byKey(const Key('chat_input')), findsNothing);
+    expect(find.byKey(const Key('chat_input_mic')), findsNothing);
     expect(find.byKey(const Key('number_input_mic')), findsOneWidget); // F3 in eigenen Worten
-  });
-
-  SessionView f3View() => SessionView(sessionId: 's1', consent: false, kiHinweis: 'KI', state: 'frage', questionNr: 7, questionTotal: 11,
-      question: Question('F3', 'Wie stark sind deine Schmerzen jetzt?', 'number', [], false, null));
-
-  Future<void> sendChat(WidgetTester t, String text) async {
-    await t.enterText(find.byKey(const Key('chat_input')), text);
-    await tapKey(t, 'chat_send');
-  }
-
-  testWidgets('Chat-Vorschlag: erst Übernehmen beantwortet die aktuelle Frage (A-20, T-43)', (t) async {
-    final api = FakeApi()..askQuestion = true;
-    await pump(t, api);
-    await startAdult(t);
-    api
-      ..nextReply = Reply('Meinst du: „4“?', null, 'vorschlag', false, vorschlag: Vorschlag('F3', 4, '4', 'antwort'))
-      ..messageView = f3View();
-    await sendChat(t, 'so etwa 4');
-    expect(find.text('Meinst du: „4“?'), findsOneWidget);
-    expect(find.text('Vorschlag'), findsOneWidget);
-    expect(api.calls.where((c) => c.startsWith('answer:F3')), isEmpty); // Vorschlag beantwortet nichts
-    await tapKey(t, 'vorschlag_uebernehmen');
-    expect(api.calls, contains('answer:F3=4'));
-    expect(find.byKey(const Key('vorschlag_uebernehmen')), findsNothing); // Frage ist weiter, Knopf weg
-  });
-
-  testWidgets('Chat-Vorschlag für eine andere Frage zeigt keinen Knopf', (t) async {
-    final api = FakeApi()..askQuestion = true;
-    await pump(t, api);
-    await startAdult(t);
-    api
-      ..nextReply = Reply('Meinst du …?', null, 'vorschlag', false, vorschlag: Vorschlag('F0', 'beschwerden', 'Ich habe Beschwerden', 'antwort'))
-      ..messageView = f3View();
-    await sendChat(t, 'ich habe nackenschmerzen');
-    expect(find.byKey(const Key('vorschlag_uebernehmen')), findsNothing);
-  });
-
-  testWidgets('Markierung am Körpermodell braucht keinen Übernehmen-Knopf', (t) async {
-    final api = FakeApi()..askQuestion = true;
-    await pump(t, api);
-    await startAdult(t);
-    api
-      ..nextReply = Reply('Ich habe markiert: Nacken.', null, 'vorschlag', false,
-          vorschlag: Vorschlag('F3', ['nacken_links'], 'Nacken (links)', 'markiert'))
-      ..messageView = f3View();
-    await sendChat(t, 'nacken links');
-    expect(find.text('Ich habe markiert: Nacken.'), findsOneWidget);
-    expect(find.byKey(const Key('vorschlag_uebernehmen')), findsNothing);
   });
 
   test('Reply liest den Vorschlag aus dem Backend-JSON (05-api.md)', () {
@@ -403,7 +397,7 @@ void main() {
   testWidgets('Kein Wissens-Tab mehr (04-rag.md entfällt)', (t) async {
     await pump(t, FakeApi());
     expect(find.text('Wissen'), findsNothing);
-    expect(find.text('Sitzung'), findsOneWidget);
+    expect(find.text('Training'), findsOneWidget);
     expect(find.text('Meine Daten'), findsOneWidget);
   });
 
@@ -470,7 +464,7 @@ void main() {
     expect(find.text('How strong is your pain right now?'), findsOneWidget);
     expect(find.text('Question 7 of 11'), findsOneWidget);
     expect(find.text('worst pain'), findsOneWidget);
-    expect(find.text('Session'), findsOneWidget);
+    expect(find.text('Training'), findsOneWidget);
     expect(find.text('My data'), findsOneWidget);
     expect(find.text('AI assistant'), findsOneWidget);
     expect(t.takeException(), isNull); // keine Überläufe bei 360 px
@@ -489,7 +483,7 @@ void main() {
     expect(api.calls, contains('lang:en'));
     expect(api.calls.where((c) => c.startsWith('session:')), isEmpty); // kein unnötiges Neuladen
     expect(find.text('Choose your exercises'), findsOneWidget);
-    expect(find.text('Describe symptoms or ask a question'), findsOneWidget); // Chat ohne Hinweis „auf Deutsch“
+    expect(find.byKey(const Key('chat_input')), findsNothing); // Training ohne Eingabefeld (02-dialog.md 2e)
   });
 
   test('Sprache beim ersten Start: immer Deutsch, danach die gespeicherte Wahl', () async {
@@ -597,5 +591,165 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('delete_account'));
     expect(find.byKey(const Key('login_submit')), findsOneWidget);
+  });
+
+  // T-68: Übungskatalog und freie Wahl (02-dialog.md, Abschnitt 2d).
+  Future<void> openCatalog(WidgetTester t) async {
+    await t.tap(find.byKey(const Key('nav_exercises')));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('T-68: Katalog ohne Platzhalter, Filter und Suche', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    await openCatalog(t);
+    expect(find.text('Übungskatalog'), findsOneWidget);
+    for (final id in ['N-01', 'N-02', 'HU-02']) {
+      expect(find.byKey(Key('catalog_$id')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('catalog_S-03')), findsNothing);
+    await tapKey(t, 'area_huefte');
+    expect(find.byKey(const Key('catalog_HU-02')), findsOneWidget);
+    expect(find.byKey(const Key('catalog_N-01')), findsNothing);
+    await tapKey(t, 'area_all');
+    await tapKey(t, 'filter_no_equipment');
+    expect(find.byKey(const Key('catalog_N-01')), findsNothing); // N-01 braucht im Fake einen Stuhl
+    expect(find.byKey(const Key('catalog_N-02')), findsNothing);
+    await tapKey(t, 'filter_no_equipment');
+    await t.enterText(find.byKey(const Key('catalog_search')), 'becken');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('catalog_HU-02')), findsOneWidget);
+    expect(find.byKey(const Key('catalog_N-02')), findsNothing);
+  });
+
+  testWidgets('T-68: ohne Sitzung startet „Diese Übung machen“ ein freies Training', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    await openCatalog(t);
+    await tapKey(t, 'catalog_HU-02');
+    expect(find.text('1. Leg dich auf den Rücken.'), findsOneWidget);
+    expect(find.text('Sofort abbrechen bei: Ausstrahlung ins Bein.'), findsOneWidget);
+    expect(find.byKey(const Key('exercise_targets')), findsOneWidget);
+    expect(find.text('Vor dem Start frage ich kurz dein Alter und mögliche Warnzeichen ab.'), findsOneWidget);
+    await tapKey(t, 'catalog_start');
+    expect(api.calls, contains('free:HU-02'));
+    expect(find.text('Bist du mindestens 18 Jahre alt?'), findsOneWidget); // F1 kommt als Frage
+    expect(find.text('Willkommen bei Move Well'), findsNothing);
+  });
+
+  testWidgets('T-68: in der Auswahl nur Kandidaten wählbar', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    await startAdult(t); // Fake: Auswahl mit N-01 und N-02
+    await openCatalog(t);
+    await tapKey(t, 'catalog_HU-02');
+    expect(find.text('Passt gerade nicht zu deinen Angaben.'), findsOneWidget);
+    expect(t.widget<TextButton>(find.descendant(of: find.byKey(const Key('catalog_start')), matching: find.byType(TextButton))).onPressed, isNull);
+    Navigator.of(t.element(find.byKey(const Key('catalog_start')))).pop();
+    await t.pumpAndSettle();
+    await tapKey(t, 'catalog_N-01');
+    expect(find.text('Diese Übung passt zu deinen Angaben.'), findsOneWidget);
+    await tapKey(t, 'catalog_start');
+    expect(api.calls, contains('choose:N-01'));
+    expect(api.calls.where((c) => c.startsWith('free:')), isEmpty);
+  });
+
+  testWidgets('T-68: während einer Frage nicht möglich', (t) async {
+    final api = FakeApi()..askQuestion = true;
+    await pump(t, api);
+    await startAdult(t); // Fake: F3 offen
+    await openCatalog(t);
+    await tapKey(t, 'catalog_N-01');
+    expect(find.text('Beende zuerst deine aktuelle Sitzung.'), findsOneWidget);
+    expect(t.widget<TextButton>(find.descendant(of: find.byKey(const Key('catalog_start')), matching: find.byType(TextButton))).onPressed, isNull);
+  });
+
+  test('catalogAction folgt dem Sitzungszustand', () {
+    SessionView v(String state, [List<String> cands = const []]) => SessionView(sessionId: 's', consent: false, kiHinweis: '', state: state,
+        candidates: [for (final c in cands) Exercise(c, c, 'nacken', '', '', [], [], 'entwurf', null)]);
+    expect(catalogAction(null, 'X'), CatalogAction.startFree);
+    expect(catalogAction(v('ende'), 'X'), CatalogAction.startFree);
+    expect(catalogAction(v('auswahl', ['X']), 'X'), CatalogAction.choose);
+    expect(catalogAction(v('auswahl', ['Y']), 'X'), CatalogAction.notCandidate);
+    expect(catalogAction(v('frage'), 'X'), CatalogAction.busy);
+    expect(catalogAction(v('uebung'), 'X'), CatalogAction.busy);
+  });
+
+  // Chat statt Sitzungs-Formular (02-dialog.md, Abschnitt 2e)
+
+  Finder bubble(String text, {required bool user}) =>
+      find.byWidgetPredicate((w) => w is ChatBubble && w.fromUser == user && w.text == text, skipOffstage: false);
+
+  testWidgets('T-75: Navigation Training, KI-Chat, Übungen, Meine Daten', (t) async {
+    await pump(t, FakeApi());
+    expect(find.text('Training'), findsOneWidget);
+    expect(find.text('Chat'), findsNothing);
+    expect(find.text('KI-Chat'), findsOneWidget);
+    expect(find.text('Übungen'), findsOneWidget);
+    expect(find.text('Meine Daten'), findsOneWidget);
+    expect(find.text('Sitzung'), findsNothing);
+  });
+
+  testWidgets('T-86: KI-Chat mit Hinweis, Verlauf, Marke „KI“ und Übungsknopf', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    await tapKey(t, 'nav_ai');
+    expect(find.byKey(const Key('ai_notice')), findsOneWidget);
+    expect(find.textContaining('Keine Diagnose'), findsOneWidget);
+
+    await t.enterText(find.byKey(const Key('ai_input')), 'Was ist gut für den Rücken?');
+    await tapKey(t, 'ai_send');
+    expect(bubble('Was ist gut für den Rücken?', user: true), findsOneWidget);
+    expect(bubble('Probier mal „Beckenheben“.', user: false), findsOneWidget);
+    expect(find.byKey(const Key('ai_label')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('ai_exercise_HU-02')), matching: find.text('Beckenheben')), findsOneWidget);
+
+    // Warnzeichen: Antwort des Regelwerks ohne Marke „KI“, mit Notruf; der Verlauf geht mit
+    await t.enterText(find.byKey(const Key('ai_input')), 'mein Arm ist taub');
+    await tapKey(t, 'ai_send');
+    expect(api.aiCalls.last.map((m) => m.role), ['user', 'assistant', 'user']);
+    expect(find.byKey(const Key('ai_label')), findsOneWidget);
+    expect(find.text('Notruf 144 anrufen'), findsOneWidget);
+
+    // Übungsknopf öffnet die Detailansicht im Katalog
+    await tapKey(t, 'ai_exercise_HU-02');
+    expect(find.byType(ExerciseDetailScreen), findsOneWidget);
+    expect(find.descendant(of: find.byType(ExerciseDetailScreen), matching: find.text('Beckenheben')), findsWidgets);
+  });
+
+  testWidgets('T-76: Einfachauswahl per Antippen, Frage und Antwort als Sprechblasen', (t) async {
+    final api = FakeApi()..askMode = true;
+    await pump(t, api);
+    await startAdult(t);
+    // F1 aus dem Start-Screen steht im Verlauf
+    expect(bubble('Bist du mindestens 18 Jahre alt?', user: false), findsOneWidget);
+    expect(bubble('Ja', user: true), findsOneWidget);
+    expect(find.text('Wobei soll ich dich heute unterstützen?'), findsOneWidget);
+    await tapKey(t, 'opt_beschwerden');
+    expect(api.calls, contains('answer:F0=beschwerden')); // ohne „Weiter“
+    expect(bubble('Wobei soll ich dich heute unterstützen?', user: false), findsOneWidget);
+    expect(bubble('Ich habe Beschwerden', user: true), findsOneWidget);
+  });
+
+  testWidgets('T-76: Schmerzskala braucht „Weiter“, Antwort als Zahl im Verlauf', (t) async {
+    final api = FakeApi()..askQuestion = true;
+    await pump(t, api);
+    await startAdult(t);
+    await tapKey(t, 'pain_4');
+    expect(api.calls.where((c) => c.startsWith('answer:F3')), isEmpty);
+    await tapKey(t, 'submit');
+    expect(api.calls, contains('answer:F3=4'));
+    expect(bubble('4', user: true), findsOneWidget);
+  });
+
+  testWidgets('T-78: Entscheidung, Übungswahl als Sprechblase, dann die Übung', (t) async {
+    final api = FakeApi();
+    await pump(t, api);
+    await startAdult(t);
+    expect(find.text('Diese Übungen passen zu deinen Angaben.'), findsOneWidget);
+    await tapKey(t, 'choice_N-01');
+    await tapKey(t, 'choice_submit');
+    expect(bubble('Sanftes Kopfnicken im Sitzen', user: true), findsOneWidget);
+    expect(find.byKey(const Key('next_step')), findsOneWidget);
   });
 }

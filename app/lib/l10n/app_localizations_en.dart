@@ -23,7 +23,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'AI assistant · no diagnosis · no substitute for medical or physiotherapy treatment';
 
   @override
-  String get navSession => 'Session';
+  String get navSession => 'Training';
 
   @override
   String get navMyData => 'My data';
@@ -38,7 +38,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeText =>
-      'I am an AI assistant and show you gentle exercises for mild neck and shoulder complaints. I do not make diagnoses and do not replace treatment.';
+      'I am an AI assistant and show you suitable exercises for the whole body: for mild complaints or for preventive training. I do not make diagnoses and do not replace treatment.';
 
   @override
   String get ageConfirm => 'I am 18 years or older';
@@ -96,7 +96,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newSession => 'New session';
 
   @override
-  String get chatHint => 'Describe symptoms or ask a question';
+  String get chatHint =>
+      'Write to me, e.g. “my neck has been tight for 3 days”';
 
   @override
   String get replySuggestion => 'Suggestion';
@@ -268,7 +269,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movementHint =>
-      'The camera is only analysed on your device. Nothing is saved or sent. Place the device so that your whole body is visible. The exercise\'s stop rules still apply.';
+      'The camera is only analysed on your device. Nothing is saved or sent. You see yourself as a figure, with a small camera image for checking. Place the device so that your whole body is visible. The exercise\'s stop rules still apply.';
 
   @override
   String get movementExtra =>
@@ -481,4 +482,118 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountText =>
       'Your account, history, feedback and exercise blocks will be deleted completely. This cannot be undone.';
+
+  @override
+  String get navExercises => 'Exercises';
+
+  @override
+  String get catalogTitle => 'Exercise catalogue';
+
+  @override
+  String get catalogIntro =>
+      'Browse all exercises. If you choose one yourself, the rules first check whether it suits you.';
+
+  @override
+  String get catalogSearch => 'Search exercises';
+
+  @override
+  String get catalogAll => 'All';
+
+  @override
+  String get catalogNoEquipment => 'No equipment only';
+
+  @override
+  String get catalogEmpty => 'No exercise found.';
+
+  @override
+  String get catalogStart => 'Do this exercise';
+
+  @override
+  String get catalogFreeHint =>
+      'Before you start, I will briefly ask about your age and possible warning signs.';
+
+  @override
+  String get catalogNotCandidate => 'Doesn\'t fit your answers right now.';
+
+  @override
+  String get catalogBusy => 'Finish your current session first.';
+
+  @override
+  String get catalogChooseHint => 'This exercise fits your answers.';
+
+  @override
+  String get stepsTitle => 'Steps';
+
+  @override
+  String get equipmentTitle => 'Equipment';
+
+  @override
+  String get movementPuppetQuestion => 'Which figure should show you?';
+
+  @override
+  String get movementPuppetInfo =>
+      'The figure moves like you do. A small camera image in the corner shows whether you are fully in view. You can change this at any time.';
+
+  @override
+  String get movementPuppetMale => 'Male';
+
+  @override
+  String get movementPuppetFemale => 'Female';
+
+  @override
+  String get movementMirror => 'Mirror';
+
+  @override
+  String get movementTemplate => 'Example';
+
+  @override
+  String get movementYou => 'You';
+
+  @override
+  String get movementRightArm => 'Right arm';
+
+  @override
+  String get movementLeftArm => 'Left arm';
+
+  @override
+  String get movementQualityNone =>
+      'Stand so that the camera can see all of you.';
+
+  @override
+  String get movementQualityPartial =>
+      'Not fully in view. Step a little further away from the camera.';
+
+  @override
+  String get movementQualityDark => 'Too dark. Turn on more light.';
+
+  @override
+  String get chatLetsGo => 'Let’s start your exercise.';
+
+  @override
+  String chatYouChose(String names) {
+    return 'I’ll take: $names';
+  }
+
+  @override
+  String get navAiChat => 'AI chat';
+
+  @override
+  String get aiChatNotice =>
+      'AI answers can contain mistakes. No diagnosis, no treatment. Start exercises in Training or under Exercises. Please do not enter names or real health data.';
+
+  @override
+  String get aiChatWelcome =>
+      'Hi! Ask me anything about movement, posture and training, for example: “What helps with tight shoulders?”';
+
+  @override
+  String get aiChatHint => 'Ask me something …';
+
+  @override
+  String get aiChatLabel => 'AI';
+
+  @override
+  String get aiChatNew => 'New chat';
+
+  @override
+  String get aiChatTyping => 'Typing …';
 }

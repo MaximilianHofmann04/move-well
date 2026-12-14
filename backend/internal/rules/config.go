@@ -40,7 +40,7 @@ type Config struct {
 	AntwortenEN           AntwortBegriffe `json:"antwort_begriffe_en"`
 }
 
-var requiredTexts = []string{"R-01", "R-02", "R-02-notruf", "R-03", "R-04", "R-05", "R-06", "R-07", "R-08", "R-09", "R-10", "R-11", "R-11-ende", "R-12", "R-13", "R-14", "R-15", "ende", "freitext", "R-16", "R-08-vorbeugend", "R-11-vorbeugend", "A-13", "R-09-ja", "R-09-schmerz", "R-11-alternative"}
+var requiredTexts = []string{"R-01", "R-02", "R-02-notruf", "R-03", "R-04", "R-05", "R-06", "R-07", "R-08", "R-09", "R-10", "R-11", "R-11-ende", "R-12", "R-13", "R-14", "R-15", "ende", "freitext", "R-16", "R-08-vorbeugend", "R-11-vorbeugend", "A-13", "R-09-ja", "R-09-schmerz", "R-11-alternative", "R-17", "R-17-nicht"}
 
 func LoadConfig(path string) (Config, error) {
 	var c Config

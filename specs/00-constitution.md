@@ -34,7 +34,7 @@ Kapitelverweise („Kap. x“) in allen Dateien beziehen sich auf die Quell-Skiz
 
 * CHANGED (2026-11-22): Körperbereiche: alle Muskelgruppen des Katalogs in 03-exercise-schema.md, Abschnitt 5. Vorher ausschließlich Nacken und Schulter.
 * CHANGED (2026-11-22): Zwei Modi: **vorbeugend** (ohne Gesundheitsfragen, nur Bestätigung, R-16) und **bei Beschwerden** (Warnzeichen-Check und Anamnese). Details in 02-dialog.md.
-* CHANGED (2026-11-22): Übungsart: Mobilisation, Dehnung und leichte Kräftigung, auch mit einfachen Geräten aus dem Haushalt (z. B. Theraband). Ziel sind rund 100 feste Übungen mit unumstrittenem Anwendungsbereich. Die Übungen liefert das Team (03-exercise-schema.md). Vorher 6 Übungen ohne Geräte.
+* CHANGED (2026-11-22): Übungsart: Mobilisation, Dehnung und leichte Kräftigung, auch mit einfachen Geräten aus dem Haushalt (z. B. Theraband). Ziel sind rund 100 feste Übungen mit unumstrittenem Anwendungsbereich. Die Übungen liefert das Team (03-exercise-schema.md). Vorher 6 Übungen ohne Geräte. CHANGED (2026-11-23): Entscheidung von Max: Für den Uni-Prototyp ergänzt Claude die Bibliothek auf 22 Übungen, aus NHS-Texten und als gekennzeichnete eigene Zusammenstellung gängiger Übungen (03-exercise-schema.md, Abschnitt 7).
 * CHANGED (2026-11-22): Auswahl der betroffenen bzw. zu trainierenden Muskeln über ein Körpermodell (vorne und hinten), dazu ein freies Textfeld für die Beschwerden.
 * Symptomdialog mit festen Pflichtfragen und Warnzeichen-Prüfung (nur im Modus „bei Beschwerden“)
 * CHANGED (2026-11-22): Das Regelwerk ermittelt die zulässigen Übungen. Die Nutzer:in wählt aus mindestens 2 zulässigen Übungen selbst aus (R-07). Feedback nach jeder Übung.
@@ -66,6 +66,13 @@ CHANGED (2026-11-22): Ergänzungen zum Grundprinzip:
 * **Auswahl durch Nutzer:innen:** Das Regelwerk legt fest, welche Übungen zulässig sind. Nur aus dieser Liste wählt die Nutzer:in aus. Die Auswahl der Nutzer:in kann keine Regel umgehen.
 * **Freitext zu Beschwerden:** Das Sprachmodell darf Freitext in Muskelgruppen-IDs aus dem festen Katalog übersetzen. Das Ergebnis ist nur eine Vorauswahl am Körpermodell. Die Nutzer:in bestätigt sie. Der Freitext wird vorher vom Regelwerk nach R-10 und R-14 geprüft.
 * **Bewegungsrückmeldung:** Kameravideos werden nur auf dem Gerät ausgewertet, nach festen Kriterien im Code. Kein Sprachmodell bewertet Bewegungen (08-bewegungsfeedback.md).
+
+CHANGED (2026-12-13): Ausnahme (Entscheidung von Max, 2026-12-13): Im Reiter „KI-Chat“ (02-dialog.md, Abschnitt 2f) antwortet ein Sprachmodell (Claude, Anthropic) frei auf Fragen zu Bewegung und Training. Die Sicherheitsentscheidungen bleiben beim Regelwerk:
+
+* Jede Nachricht wird **vorher** nach R-10 und R-14 geprüft. Greift eine Regel, antwortet das Regelwerk mit dem festen Text; das Modell wird nicht gefragt.
+* Jede Modellausgabe wird **danach** gegen die Verbotsliste und Dosierungsangaben geprüft und sonst durch einen festen Text ersetzt.
+* Das Modell nennt Übungen nur als ID aus der Bibliothek; unbekannte IDs werden entfernt. Es wählt, startet oder ändert keine Übung. Ob eine Übung zulässig ist, prüft weiter nur das Regelwerk (R-07, R-17).
+* Das Modell stellt keine Diagnosen und nennt keine Medikamente oder Dosierungen.
 
 - TODO: Konkretes Ausgabeschema für Modellausgaben festlegen (siehe 05-api.md).
 - TODO: Verbotsliste (Diagnosen, Medikamentennamen, Dosierungen) inhaltlich festlegen.

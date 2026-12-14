@@ -36,7 +36,7 @@ Im Vorsorge-Modus werden keine Gesundheitsangaben abgefragt. F3 fehlt deshalb al
 | F0 | CHANGED (2026-11-22): Möchtest du vorbeugend trainieren oder hast du Beschwerden? | vorbeugend / beschwerden |
 | V1 | CHANGED (2026-11-22), nur Vorsorge-Modus, vom Team bestätigt: „Ich bestätige: Ich habe aktuell keine Beschwerden und keines dieser Warnzeichen.“ Darunter die Warnzeichen aus F5 bis F8 als Liste. | bestätigt / nicht bestätigt |
 | F1 | Alter ≥ 18 Jahre? | Ja/Nein |
-| F2 | Wo sind die Beschwerden? CHANGED (2026-11-22): Auswahl am Körpermodell (vorne und hinten). Im Vorsorge-Modus: „Welche Muskeln möchtest du trainieren?“ | CHANGED (2026-11-22): Mehrfachauswahl von Muskelgruppen-IDs mit Seite (03-exercise-schema.md, Abschnitt 5), dazu „Weiß nicht genau“ (A-14) bzw. „Ganzkörper“ (A-15). Vorher: Nacken / Schulter links / Schulter rechts / beides / anderes |
+| F2 | Wo sind die Beschwerden? CHANGED (2026-11-22): Auswahl am Körpermodell (vorne und hinten). Im Vorsorge-Modus: „Welche Muskeln möchtest du trainieren?“ | CHANGED (2026-11-22): Mehrfachauswahl von Muskelgruppen-IDs mit Seite (03-exercise-schema.md, Abschnitt 5), dazu „Weiß nicht genau“ (A-14). CHANGED (2026-12-13): „Ganzkörper“ (A-15) entfällt. Vorher: Nacken / Schulter links / Schulter rechts / beides / anderes |
 | F3 | Schmerzstärke jetzt (0–10)? | Zahl 0–10 |
 | F4 | Seit wann bestehen die Beschwerden? | < 1 Woche / 1–6 Wochen / > 6 Wochen |
 | F5 | Wurden deine aktuellen Beschwerden durch einen Unfall, Sturz oder eine Verletzung ausgelöst? (CHANGED: vorher „Gab es einen Unfall, Sturz oder eine Verletzung als Auslöser?“) | Ja/Nein |
@@ -82,6 +82,48 @@ CHANGED: Neuer Abschnitt. Vorläufig, nicht fachlich freigegeben. Die TODOs oben
 * CHANGED (2026-11-23): Wird nichts erkannt und ist eine Frage offen, lautet die Antwort „Das habe ich nicht verstanden. Antworte auf die Frage oben oder nutze die Auswahl.“ (TODO Team: Text bestätigen). Ohne offene Frage (z. B. während einer Übung oder nach Sitzungsende) bleibt der feste Text von oben.
 * CHANGED (2026-11-22): Reihenfolge neu: F1, F0, dann je nach Modus wie in Abschnitt 1 (neuer Ablauf). Die Reihenfolge oben gilt für den Modus „bei Beschwerden“ mit F2 und F13 nach F8 und F12 am Ende.
 * CHANGED (2026-11-22): Jedes Textfeld hat einen Mikrofon-Knopf für Spracheingabe. Der erkannte Text erscheint im Feld und wird erst nach Absenden wie getippter Text behandelt (also R-10/R-14 geprüft). Datenschutz siehe 06-privacy.md.
+
+## 2e. Chat statt Sitzungs-Formular (CHANGED (2026-12-13))
+
+CHANGED (2026-12-13): Neuer Abschnitt (Wunsch von Max). Der Reiter „Sitzung“ heißt jetzt „Chat“ und zeigt die ganze Sitzung als Gespräch. Untere Navigation: Chat, Übungen, Meine Daten.
+
+* **Kein frei plaudernder Bot.** Der Chat ist nur eine andere Darstellung derselben Sitzung (Zustände, Fragen, Regeln wie bisher). Fragen, Hinweise und Entscheidungen kommen aus dem Backend; das Regelwerk entscheidet alles (00-constitution.md). Ein Sprachmodell wird dafür nicht gebraucht und erfindet keine Antworten.
+* **Verlauf:** Der Assistent stellt jede Frage als Sprechblase (links, mit Hinweis und ggf. Liste wie bei V1). Die gegebene Antwort erscheint als eigene Sprechblase (rechts): bei Auswahl die Bezeichnung der Option, bei Zahlen die Zahl, beim Körpermodell und bei Mehrfachauswahl die Bezeichnungen, bei leerem Freitext „Überspringen“. Der Verlauf gilt nur für die laufende Sitzung in der App und wird nicht zusätzlich gespeichert.
+* **Antworten:** Unter der aktuellen Frage stehen die Antwortmöglichkeiten. Bei Einfachauswahl (Ja/Nein, Modus, Bestätigung V1, Auswahllisten) beantwortet ein Antippen die Frage sofort (Schnellantwort). Schmerzskala, Zahlen, Mehrfachauswahl, Geräte, Körpermodell und Freitext brauchen wie bisher „Weiter“.
+CHANGED (2026-12-13, später am Tag; Wunsch von Max): Der Reiter heißt jetzt **„Training“** (EN „Training“) und hat **kein Eingabefeld** mehr. Frei schreiben geht nur noch im Reiter „KI-Chat“ (Abschnitt 2f). Fragen mit Freitext (F13, Rückfragen) behalten ihr eigenes Feld. `POST /message` und A-20 bleiben im Backend, die App nutzt sie nicht mehr. Untere Navigation: Training, KI-Chat, Übungen, Meine Daten. Der folgende Punkt „Freitext“ entfällt.
+
+* **Freitext (entfällt, siehe oben):** Das Eingabefeld unten im Chat funktioniert wie bisher (R-10, R-14, dann Antwortvorschlag nach A-20 mit „Übernehmen“). Die Antwort des Regelwerks erscheint als Sprechblase im Verlauf, in zeitlicher Reihenfolge. Wird nichts erkannt, gilt der feste Text aus Abschnitt 2a.
+* **Zu den Übungen leiten:** Im Zustand `auswahl` zeigt der Assistent den Text der Entscheidung und die zulässigen Übungen (R-07) zum Wählen. Danach führt er Schritt für Schritt durch die Übung (Abschnitt 3) und fragt das Feedback ab. Das Ende der Sitzung (auch Warnzeichen und Notruf) erscheint als letzte Nachricht.
+* **Start:** Der Assistent begrüßt mit dem Text des Start-Screens; Altersbestätigung und „Verlauf speichern“ bleiben wie bisher.
+
+
+## 2f. KI-Chat (CHANGED (2026-12-13))
+
+CHANGED (2026-12-13): Neuer Abschnitt (Wunsch und Entscheidung von Max, 2026-12-13; Ausnahme in 00-constitution.md, Abschnitt 2). Untere Navigation: Training (vorher „Chat“, Abschnitt 2e), KI-Chat, Übungen, Meine Daten.
+
+* **Zweck:** Im Reiter „KI-Chat“ kann man frei schreiben wie mit einem KI-Chatbot, z. B. Fragen zu Bewegung, Haltung, Aufwärmen oder welche Übungen der Bibliothek zu einem Körperbereich passen. Antworten kommen von Claude (Anthropic) über `POST /api/chat` (05-api.md).
+* **Kennzeichnung:** Oben steht dauerhaft: „KI-Antworten können Fehler enthalten. Keine Diagnose, keine Behandlung. Übungen startest du im Training oder unter Übungen.“ Antworten des Modells tragen die Marke „KI“, Antworten des Regelwerks nicht.
+* **Schutzregeln (im Go-Code, nicht im Modell):**
+  1. Die neue Nachricht wird zuerst nach R-10 geprüft. Bei einem Warnzeichen kommt der feste Text aus R-10 (mit Notruf-Hinweis nach R-02), das Modell wird nicht gefragt.
+  2. Danach nach R-14: Fragen nach Diagnose, Medikament oder Dosierung beantwortet der feste Text aus R-14, ohne Modell.
+  3. Die Modellantwort wird gegen `verbotsliste_ausgabe` (beide Sprachen) und Dosierungsangaben geprüft. Bei einem Treffer wird sie verworfen und durch den festen Text `ki_verworfen` ersetzt.
+  4. Übungen nennt das Modell nur als `[[ID]]` aus der Bibliothek (ohne Platzhalter). Das Backend ersetzt jede Marke durch den Namen der Übung und liefert die IDs mit. Unbekannte IDs werden entfernt. Die App zeigt die Übungen als Knöpfe, die die Detailansicht im Katalog öffnen; „Diese Übung machen“ läuft wie bisher über R-17.
+  5. Das Modell entscheidet nichts: keine Übungsauswahl, kein Start, keine Freigabe, keine Abschwächung von Warnzeichen. Das steht auch im Systemprompt, sicher ist es aber nur durch 1 bis 4.
+  6. Ist kein Key konfiguriert, kommt der feste Text `ki_aus`. Fehler oder Ablehnung des Modells: fester Text aus R-15.
+* **Verlauf:** Nur in der App, solange sie offen ist. Das Backend speichert keine Nachrichten und nichts im Profil. Mit jeder Anfrage gehen höchstens die letzten 20 Nachrichten mit; „Neuer Chat“ leert den Verlauf.
+* **Sprache:** Das Modell antwortet in der eingestellten Sprache (`lang`).
+
+- TODO: Systemprompt und feste Texte `ki_aus`, `ki_verworfen` fachlich prüfen (Team).
+- TODO: Begrenzung der Anfragen pro Konto (Kosten) festlegen.
+
+CHANGED (2026-11-23): Neuer Abschnitt (Wunsch von Max). Die untere Navigation hat einen Tab „Übungen“.
+
+* Katalog: alle Übungen außer Platzhaltern, mit Suche, Filter nach Körperbereich und „nur ohne Geräte“. Jede Übung hat eine Detailansicht (Video, Zielmuskeln am Körpermodell, Geräte, Schritte, Dosierung, Abbruchregeln, Quelle). Anschauen ist immer möglich.
+* „Diese Übung machen“ in der Detailansicht:
+  * ohne laufende Sitzung (oder nach dem Ende einer Sitzung): startet ein freies Training nach R-17. Die App wechselt zum Tab „Sitzung“ (CHANGED (2026-12-13): Tab „Training“, Abschnitt 2e); dort kommen F1 und V1, danach direkt die Übung. Nicht zulässig: Hinweis aus R-17, keine Übung.
+  * in einer Sitzung im Zustand `auswahl`: nur Übungen aus `candidates` sind wählbar (eine Übung, R-07). Andere zeigen „Passt gerade nicht zu deinen Angaben“.
+  * während einer Frage oder Übung: nicht möglich, Hinweis „Beende zuerst deine aktuelle Sitzung“.
+* Das Regelwerk prüft jede Wahl. Die App entscheidet nichts selbst (00-constitution.md).
 
 ## 2c. Anmeldung (CHANGED (2026-11-23))
 

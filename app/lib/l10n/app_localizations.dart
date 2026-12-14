@@ -125,7 +125,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSession.
   ///
   /// In de, this message translates to:
-  /// **'Sitzung'**
+  /// **'Training'**
   String get navSession;
 
   /// No description provided for @navMyData.
@@ -149,7 +149,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeText.
   ///
   /// In de, this message translates to:
-  /// **'Ich bin ein KI-Assistent und zeige dir sanfte Übungen bei leichten Nacken- und Schulterbeschwerden. Ich stelle keine Diagnosen und ersetze keine Behandlung.'**
+  /// **'Ich bin ein KI-Assistent und zeige dir passende Übungen für den ganzen Körper: bei leichten Beschwerden oder zum vorbeugenden Training. Ich stelle keine Diagnosen und ersetze keine Behandlung.'**
   String get welcomeText;
 
   /// No description provided for @ageConfirm.
@@ -257,7 +257,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatHint.
   ///
   /// In de, this message translates to:
-  /// **'Beschwerden beschreiben oder Frage stellen'**
+  /// **'Schreib mir, z. B. „mein Nacken zieht seit 3 Tagen“'**
   String get chatHint;
 
   /// No description provided for @replySuggestion.
@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @movementHint.
   ///
   /// In de, this message translates to:
-  /// **'Die Kamera wird nur auf deinem Gerät ausgewertet. Es wird nichts gespeichert oder gesendet. Stelle das Gerät so auf, dass du ganz zu sehen bist. Die Abbruchregeln der Übung gelten weiter.'**
+  /// **'Die Kamera wird nur auf deinem Gerät ausgewertet. Es wird nichts gespeichert oder gesendet. Du siehst dich als Puppe, das Kamerabild nur klein zur Kontrolle. Stelle das Gerät so auf, dass du ganz zu sehen bist. Die Abbruchregeln der Übung gelten weiter.'**
   String get movementHint;
 
   /// No description provided for @movementExtra.
@@ -931,6 +931,216 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Dein Konto, dein Verlauf, Feedback und Übungssperren werden vollständig gelöscht. Das lässt sich nicht rückgängig machen.'**
   String get deleteAccountText;
+
+  /// No description provided for @navExercises.
+  ///
+  /// In de, this message translates to:
+  /// **'Übungen'**
+  String get navExercises;
+
+  /// No description provided for @catalogTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Übungskatalog'**
+  String get catalogTitle;
+
+  /// No description provided for @catalogIntro.
+  ///
+  /// In de, this message translates to:
+  /// **'Schau dir alle Übungen an. Wählst du selbst eine aus, prüft das Regelwerk vorher, ob sie für dich passt.'**
+  String get catalogIntro;
+
+  /// No description provided for @catalogSearch.
+  ///
+  /// In de, this message translates to:
+  /// **'Übung suchen'**
+  String get catalogSearch;
+
+  /// No description provided for @catalogAll.
+  ///
+  /// In de, this message translates to:
+  /// **'Alle'**
+  String get catalogAll;
+
+  /// No description provided for @catalogNoEquipment.
+  ///
+  /// In de, this message translates to:
+  /// **'Nur ohne Geräte'**
+  String get catalogNoEquipment;
+
+  /// No description provided for @catalogEmpty.
+  ///
+  /// In de, this message translates to:
+  /// **'Keine Übung gefunden.'**
+  String get catalogEmpty;
+
+  /// No description provided for @catalogStart.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Übung machen'**
+  String get catalogStart;
+
+  /// No description provided for @catalogFreeHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Vor dem Start frage ich kurz dein Alter und mögliche Warnzeichen ab.'**
+  String get catalogFreeHint;
+
+  /// No description provided for @catalogNotCandidate.
+  ///
+  /// In de, this message translates to:
+  /// **'Passt gerade nicht zu deinen Angaben.'**
+  String get catalogNotCandidate;
+
+  /// No description provided for @catalogBusy.
+  ///
+  /// In de, this message translates to:
+  /// **'Beende zuerst deine aktuelle Sitzung.'**
+  String get catalogBusy;
+
+  /// No description provided for @catalogChooseHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Übung passt zu deinen Angaben.'**
+  String get catalogChooseHint;
+
+  /// No description provided for @stepsTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Ablauf'**
+  String get stepsTitle;
+
+  /// No description provided for @equipmentTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'Geräte'**
+  String get equipmentTitle;
+
+  /// No description provided for @movementPuppetQuestion.
+  ///
+  /// In de, this message translates to:
+  /// **'Welche Puppe soll dich zeigen?'**
+  String get movementPuppetQuestion;
+
+  /// No description provided for @movementPuppetInfo.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Puppe bewegt sich wie du. Klein in der Ecke siehst du das Kamerabild, damit du weißt, ob du ganz im Bild bist. Du kannst die Wahl jederzeit ändern.'**
+  String get movementPuppetInfo;
+
+  /// No description provided for @movementPuppetMale.
+  ///
+  /// In de, this message translates to:
+  /// **'Männlich'**
+  String get movementPuppetMale;
+
+  /// No description provided for @movementPuppetFemale.
+  ///
+  /// In de, this message translates to:
+  /// **'Weiblich'**
+  String get movementPuppetFemale;
+
+  /// No description provided for @movementMirror.
+  ///
+  /// In de, this message translates to:
+  /// **'Spiegeln'**
+  String get movementMirror;
+
+  /// No description provided for @movementTemplate.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorlage'**
+  String get movementTemplate;
+
+  /// No description provided for @movementYou.
+  ///
+  /// In de, this message translates to:
+  /// **'Du'**
+  String get movementYou;
+
+  /// No description provided for @movementRightArm.
+  ///
+  /// In de, this message translates to:
+  /// **'Rechter Arm'**
+  String get movementRightArm;
+
+  /// No description provided for @movementLeftArm.
+  ///
+  /// In de, this message translates to:
+  /// **'Linker Arm'**
+  String get movementLeftArm;
+
+  /// No description provided for @movementQualityNone.
+  ///
+  /// In de, this message translates to:
+  /// **'Stell dich so hin, dass dich die Kamera ganz sieht.'**
+  String get movementQualityNone;
+
+  /// No description provided for @movementQualityPartial.
+  ///
+  /// In de, this message translates to:
+  /// **'Nicht ganz im Bild. Geh etwas weiter weg von der Kamera.'**
+  String get movementQualityPartial;
+
+  /// No description provided for @movementQualityDark.
+  ///
+  /// In de, this message translates to:
+  /// **'Zu dunkel. Mach mehr Licht an.'**
+  String get movementQualityDark;
+
+  /// No description provided for @chatLetsGo.
+  ///
+  /// In de, this message translates to:
+  /// **'Los geht’s mit deiner Übung.'**
+  String get chatLetsGo;
+
+  /// No description provided for @chatYouChose.
+  ///
+  /// In de, this message translates to:
+  /// **'Ich nehme: {names}'**
+  String chatYouChose(String names);
+
+  /// No description provided for @navAiChat.
+  ///
+  /// In de, this message translates to:
+  /// **'KI-Chat'**
+  String get navAiChat;
+
+  /// No description provided for @aiChatNotice.
+  ///
+  /// In de, this message translates to:
+  /// **'KI-Antworten können Fehler enthalten. Keine Diagnose, keine Behandlung. Übungen startest du im Training oder unter Übungen. Bitte keine Namen oder echten Gesundheitsdaten eingeben.'**
+  String get aiChatNotice;
+
+  /// No description provided for @aiChatWelcome.
+  ///
+  /// In de, this message translates to:
+  /// **'Hallo! Frag mich alles rund um Bewegung, Haltung und Training, zum Beispiel: „Was hilft bei verspannten Schultern?“'**
+  String get aiChatWelcome;
+
+  /// No description provided for @aiChatHint.
+  ///
+  /// In de, this message translates to:
+  /// **'Frag mich etwas …'**
+  String get aiChatHint;
+
+  /// No description provided for @aiChatLabel.
+  ///
+  /// In de, this message translates to:
+  /// **'KI'**
+  String get aiChatLabel;
+
+  /// No description provided for @aiChatNew.
+  ///
+  /// In de, this message translates to:
+  /// **'Neuer Chat'**
+  String get aiChatNew;
+
+  /// No description provided for @aiChatTyping.
+  ///
+  /// In de, this message translates to:
+  /// **'Schreibt …'**
+  String get aiChatTyping;
 }
 
 class _AppLocalizationsDelegate

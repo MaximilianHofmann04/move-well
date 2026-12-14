@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"move-well/backend/internal/aichat"
 	"move-well/backend/internal/auth"
 	"move-well/backend/internal/exercise"
 	"move-well/backend/internal/lang"
@@ -22,6 +23,8 @@ type Server struct {
 	Lib        *exercise.Library
 	Info       map[string]any
 	CORSOrigin string
+	// Chat ist der KI-Chat (02-dialog.md, Abschnitt 2f); ohne Key mit Model nil.
+	Chat *aichat.Service
 }
 
 func (s *Server) Handler() http.Handler {
@@ -36,6 +39,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/logout", s.authed(s.logout))
 	mux.HandleFunc("GET /api/auth/me", s.authed(s.me))
 	mux.HandleFunc("DELETE /api/auth/account", s.authed(s.deleteAccount))
+	mux.HandleFunc("POST /api/chat", s.authed(s.chat))
 	mux.HandleFunc("POST /api/sessions", s.authed(s.startSession))
 	mux.HandleFunc("GET /api/sessions/{id}", s.ownSession(s.getSession))
 	mux.HandleFunc("POST /api/sessions/{id}/answer", s.ownSession(s.answer))
@@ -76,7 +80,7 @@ func writeErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, session.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
-	case errors.Is(err, session.ErrBadRequest), errors.Is(err, auth.ErrInvalid):
+	case errors.Is(err, session.ErrBadRequest), errors.Is(err, auth.ErrInvalid), errors.Is(err, aichat.ErrBadRequest):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 	case errors.Is(err, auth.ErrUnauthorized):
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
@@ -99,19 +103,52 @@ func decode(r *http.Request, v any) error {
 }
 
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, s.Info)
+	info := map[string]any{"ki_chat": s.Chat != nil && s.Chat.Enabled()}
+	for k, v := range s.Info {
+		info[k] = v
+	}
+	writeJSON(w, http.StatusOK, info)
+}
+
+// chat ist POST /api/chat (05-api.md). Nichts wird gespeichert; das Konto geht nicht ans Modell.
+func (s *Server) chat(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Messages []aichat.Message `json:"messages"`
+	}
+	if err := decode(r, &req); err != nil {
+		writeErr(w, err)
+		return
+	}
+	if s.Chat == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "ki-chat nicht eingerichtet"})
+		return
+	}
+	reply, err := s.Chat.Reply(r.Context(), req.Messages)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"reply": reply})
 }
 
 func (s *Server) startSession(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Consent bool `json:"consent"`
+		Consent    bool   `json:"consent"`
+		ExerciseID string `json:"exercise_id"` // freies Training (R-17)
 	}
 	if err := decode(r, &req); err != nil {
 		writeErr(w, err)
 		return
 	}
 	// Die Profil-ID kommt aus dem Konto, nie aus der Anfrage (05-api.md, Abschnitt 3b).
-	v, err := s.M.Start(r.Context(), req.Consent, auth.From(r.Context()).ProfileID)
+	pid := auth.From(r.Context()).ProfileID
+	var v session.View
+	var err error
+	if req.ExerciseID != "" {
+		v, err = s.M.StartFree(r.Context(), req.Consent, pid, req.ExerciseID)
+	} else {
+		v, err = s.M.Start(r.Context(), req.Consent, pid)
+	}
 	if err != nil {
 		writeErr(w, err)
 		return

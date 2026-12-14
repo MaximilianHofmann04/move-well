@@ -47,6 +47,7 @@ CHANGED (2026-11-22): Neuer Abschnitt. Details in 08-bewegungsfeedback.md.
 * Die Aufnahme liegt nur im Arbeitsspeicher und wird nach der Auswertung verworfen. Nichts wird gespeichert, auch nicht mit Einwilligung.
 * Das Ergebnis der Rückmeldung (z. B. „Kriterium erfüllt“) wird nicht gespeichert.
 * CHANGED (2026-11-22): Im Web werden Haltungserkennung (WASM) und Modell von der App selbst ausgeliefert, nicht von einem CDN oder Google-Servern geladen. Beim Nutzen der Kamera entsteht so keine Anfrage an Dritte (08 Abschnitt 3).
+* CHANGED (2026-12-13): Groß wird eine Puppe angezeigt, das echte Kamerabild nur klein als Kontrollbild (08 Abschnitt 3a). Es bleibt auf dem Bildschirm des Geräts. Die Puppe und die Helligkeitsmessung laufen nur im Arbeitsspeicher des Geräts; three.js liefert die App selbst aus. Gespeichert wird nur die Wahl männlich/weiblich, lokal auf dem Gerät.
 
 - TODO Datenschutz: Prüfen, ob das Ergebnis der Rückmeldung mit Einwilligung in den Verlauf darf.
 
@@ -77,6 +78,17 @@ CHANGED (2026-11-23): Neuer Abschnitt. Entscheidung von Max am 2026-11-23: Die A
 ## 8. Sprachauswahl (CHANGED (2026-11-23))
 
 CHANGED (2026-11-23): Neuer Abschnitt. Die gewählte Sprache (02-dialog.md, Abschnitt 2b) wird nur lokal auf dem Gerät gespeichert (kein Gesundheitsdatum). Ans Backend geht sie nur als Parameter `lang` einer Anfrage. Sie wird weder in der Sitzung noch im Profil gespeichert.
+
+## 10. KI-Chat (CHANGED (2026-12-13))
+
+CHANGED (2026-12-13): Neuer Abschnitt (02-dialog.md, Abschnitt 2f).
+
+* Nachrichten im KI-Chat gehen über das Backend an Anthropic (Claude). Mit ihnen gehen keine Konto-, Profil- oder Sitzungsdaten. CHANGED (2026-12-13): Mit einem lokalen Modell (Ollama auf demselben Rechner wie das Backend) verlassen die Nachrichten den Rechner nicht.
+* Das Backend speichert die Nachrichten nicht; der Verlauf liegt nur im Arbeitsspeicher der App.
+* Die App weist im Reiter darauf hin, keine Namen oder echten Gesundheitsdaten einzugeben. Für Entwicklung und Test nur synthetische Daten.
+* Der Key liegt nur in .env (nicht im Repo).
+
+- TODO: AVV, Speicherort und Aufbewahrungsdauer bei Anthropic klären (Zero Data Retention möglich?), bevor echte Nutzer:innen den KI-Chat verwenden.
 
 ## Offene Punkte
 

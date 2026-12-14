@@ -6,6 +6,7 @@ import 'mediapipe.dart';
 import 'movement.dart';
 
 /// Web: Kamera und MediaPipe Pose Landmarker über web/mediapipe/pose.js (specs/08-bewegungsfeedback.md, Abschnitt 3).
+/// Die Vorschau zeigt die Puppe (web/mediapipe/mannequin.js, 08 Abschnitt 3a), nie das Kamerabild.
 /// Alles läuft im Browser. Bilder und Körperpunkte gehen nicht an das Backend oder an Dritte.
 PoseSource createPoseSource() => WebPoseSource();
 
@@ -19,6 +20,13 @@ extension type _MwPose(JSObject _) implements JSObject {
   external JSPromise<_Recording> record(int ms);
   external void finish();
   external void dispose();
+  external void configure(JSAny c);
+  external _Status status();
+}
+
+extension type _Status(JSObject _) implements JSObject {
+  external String get quality;
+  external String? get side;
 }
 
 extension type _Recording(JSObject _) implements JSObject {
@@ -45,10 +53,10 @@ class WebPoseSource implements PoseSource {
       );
 
   @override
-  Future<List<PoseFrame>> record(Duration max) async {
+  Future<List<PoseFrame>> record(Duration? max) async {
     final p = _mwPose;
     if (p == null) return const [];
-    final r = await p.record(max.inMilliseconds).toDart;
+    final r = await p.record(max?.inMilliseconds ?? 0).toDart; // 0: ohne Höchstdauer
     return [for (final f in r.frames.toDart) fromMediaPipe(f.toDart, r.width, r.height)];
   }
 
@@ -57,4 +65,16 @@ class WebPoseSource implements PoseSource {
 
   @override
   void dispose() => _mwPose?.dispose();
+
+  @override
+  void configure(PuppetConfig c) =>
+      _mwPose?.configure({'gender': c.female ? 'w' : 'm', 'mirror': c.mirror, 'template': c.template}.jsify()!);
+
+  @override
+  PoseStatus status() {
+    final s = _mwPose?.status();
+    if (s == null) return const PoseStatus(PoseQuality.none);
+    final q = PoseQuality.values.firstWhere((v) => v.name == s.quality, orElse: () => PoseQuality.none);
+    return PoseStatus(q, s.side);
+  }
 }

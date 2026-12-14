@@ -23,7 +23,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'KI-Assistent · keine Diagnose · kein Ersatz für ärztliche oder physiotherapeutische Behandlung';
 
   @override
-  String get navSession => 'Sitzung';
+  String get navSession => 'Training';
 
   @override
   String get navMyData => 'Meine Daten';
@@ -38,7 +38,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get welcomeText =>
-      'Ich bin ein KI-Assistent und zeige dir sanfte Übungen bei leichten Nacken- und Schulterbeschwerden. Ich stelle keine Diagnosen und ersetze keine Behandlung.';
+      'Ich bin ein KI-Assistent und zeige dir passende Übungen für den ganzen Körper: bei leichten Beschwerden oder zum vorbeugenden Training. Ich stelle keine Diagnosen und ersetze keine Behandlung.';
 
   @override
   String get ageConfirm => 'Ich bin 18 Jahre oder älter';
@@ -96,7 +96,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get newSession => 'Neue Sitzung';
 
   @override
-  String get chatHint => 'Beschwerden beschreiben oder Frage stellen';
+  String get chatHint => 'Schreib mir, z. B. „mein Nacken zieht seit 3 Tagen“';
 
   @override
   String get replySuggestion => 'Vorschlag';
@@ -268,7 +268,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get movementHint =>
-      'Die Kamera wird nur auf deinem Gerät ausgewertet. Es wird nichts gespeichert oder gesendet. Stelle das Gerät so auf, dass du ganz zu sehen bist. Die Abbruchregeln der Übung gelten weiter.';
+      'Die Kamera wird nur auf deinem Gerät ausgewertet. Es wird nichts gespeichert oder gesendet. Du siehst dich als Puppe, das Kamerabild nur klein zur Kontrolle. Stelle das Gerät so auf, dass du ganz zu sehen bist. Die Abbruchregeln der Übung gelten weiter.';
 
   @override
   String get movementExtra =>
@@ -483,4 +483,118 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get deleteAccountText =>
       'Dein Konto, dein Verlauf, Feedback und Übungssperren werden vollständig gelöscht. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get navExercises => 'Übungen';
+
+  @override
+  String get catalogTitle => 'Übungskatalog';
+
+  @override
+  String get catalogIntro =>
+      'Schau dir alle Übungen an. Wählst du selbst eine aus, prüft das Regelwerk vorher, ob sie für dich passt.';
+
+  @override
+  String get catalogSearch => 'Übung suchen';
+
+  @override
+  String get catalogAll => 'Alle';
+
+  @override
+  String get catalogNoEquipment => 'Nur ohne Geräte';
+
+  @override
+  String get catalogEmpty => 'Keine Übung gefunden.';
+
+  @override
+  String get catalogStart => 'Diese Übung machen';
+
+  @override
+  String get catalogFreeHint =>
+      'Vor dem Start frage ich kurz dein Alter und mögliche Warnzeichen ab.';
+
+  @override
+  String get catalogNotCandidate => 'Passt gerade nicht zu deinen Angaben.';
+
+  @override
+  String get catalogBusy => 'Beende zuerst deine aktuelle Sitzung.';
+
+  @override
+  String get catalogChooseHint => 'Diese Übung passt zu deinen Angaben.';
+
+  @override
+  String get stepsTitle => 'Ablauf';
+
+  @override
+  String get equipmentTitle => 'Geräte';
+
+  @override
+  String get movementPuppetQuestion => 'Welche Puppe soll dich zeigen?';
+
+  @override
+  String get movementPuppetInfo =>
+      'Die Puppe bewegt sich wie du. Klein in der Ecke siehst du das Kamerabild, damit du weißt, ob du ganz im Bild bist. Du kannst die Wahl jederzeit ändern.';
+
+  @override
+  String get movementPuppetMale => 'Männlich';
+
+  @override
+  String get movementPuppetFemale => 'Weiblich';
+
+  @override
+  String get movementMirror => 'Spiegeln';
+
+  @override
+  String get movementTemplate => 'Vorlage';
+
+  @override
+  String get movementYou => 'Du';
+
+  @override
+  String get movementRightArm => 'Rechter Arm';
+
+  @override
+  String get movementLeftArm => 'Linker Arm';
+
+  @override
+  String get movementQualityNone =>
+      'Stell dich so hin, dass dich die Kamera ganz sieht.';
+
+  @override
+  String get movementQualityPartial =>
+      'Nicht ganz im Bild. Geh etwas weiter weg von der Kamera.';
+
+  @override
+  String get movementQualityDark => 'Zu dunkel. Mach mehr Licht an.';
+
+  @override
+  String get chatLetsGo => 'Los geht’s mit deiner Übung.';
+
+  @override
+  String chatYouChose(String names) {
+    return 'Ich nehme: $names';
+  }
+
+  @override
+  String get navAiChat => 'KI-Chat';
+
+  @override
+  String get aiChatNotice =>
+      'KI-Antworten können Fehler enthalten. Keine Diagnose, keine Behandlung. Übungen startest du im Training oder unter Übungen. Bitte keine Namen oder echten Gesundheitsdaten eingeben.';
+
+  @override
+  String get aiChatWelcome =>
+      'Hallo! Frag mich alles rund um Bewegung, Haltung und Training, zum Beispiel: „Was hilft bei verspannten Schultern?“';
+
+  @override
+  String get aiChatHint => 'Frag mich etwas …';
+
+  @override
+  String get aiChatLabel => 'KI';
+
+  @override
+  String get aiChatNew => 'Neuer Chat';
+
+  @override
+  String get aiChatTyping => 'Schreibt …';
 }

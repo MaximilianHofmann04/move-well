@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'pose_source_stub.dart' if (dart.library.js_interop) 'web_pose_source.dart';
 
@@ -111,14 +112,48 @@ abstract class PoseSource {
   /// Kameravorschau nach [prepare].
   Widget preview();
 
-  /// Nimmt höchstens [max] auf und liefert die erkannten Körperpunkte. Bilder werden nicht gespeichert.
-  Future<List<PoseFrame>> record(Duration max);
+  /// Nimmt auf, bis [finish] oder [max] (null: ohne Höchstdauer, 08 Ablauf Punkt 4), und liefert die erkannten
+  /// Körperpunkte, höchstens die der letzten 5 Minuten. Bilder werden nicht gespeichert.
+  Future<List<PoseFrame>> record(Duration? max);
 
   /// Beendet eine laufende Aufnahme vorzeitig; [record] liefert dann die bisherigen Körperpunkte.
   void finish();
 
   /// Beendet die Kamera und verwirft alles. Darf mehrfach aufgerufen werden.
   void dispose();
+
+  /// Darstellung der Puppe (08 Abschnitt 3a). Darf vor und nach [prepare] aufgerufen werden.
+  void configure(PuppetConfig c);
+
+  /// Erkennungsqualität und Seite der Vorlage für die Hinweise (08 Abschnitt 3a).
+  PoseStatus status();
+}
+
+/// Einstellungen der Puppe (08 Abschnitt 3a). Haben keinen Einfluss auf Regeln oder Auswertung.
+class PuppetConfig {
+  final bool female;
+  final bool mirror;
+  final String? template; // Feld puppe_vorlage der Übung, z. B. armkreisen
+  const PuppetConfig({required this.female, required this.mirror, this.template});
+}
+
+enum PoseQuality { ok, none, partial, dark }
+
+class PoseStatus {
+  final PoseQuality quality;
+  final String? side; // Seite der Vorlage: rechts | links
+  const PoseStatus(this.quality, [this.side]);
+}
+
+/// Gewählte Puppe, nur lokal auf dem Gerät gespeichert (08 Abschnitt 3a, 06-privacy.md Abschnitt 6).
+class PuppetPrefs {
+  static const key = 'mw_puppe'; // m | w
+  static Future<bool?> loadFemale() async {
+    final v = (await SharedPreferences.getInstance()).getString(key);
+    return v == null ? null : v == 'w';
+  }
+
+  static Future<void> saveFemale(bool female) async => (await SharedPreferences.getInstance()).setString(key, female ? 'w' : 'm');
 }
 
 /// Android und iOS: Kamera und Haltungserkennung sind noch nicht eingebaut (08, TODO).
@@ -130,16 +165,20 @@ class UnavailablePoseSource implements PoseSource {
   @override
   Widget preview() => const SizedBox.shrink();
   @override
-  Future<List<PoseFrame>> record(Duration max) async => const [];
+  Future<List<PoseFrame>> record(Duration? max) async => const [];
   @override
   void finish() {}
   @override
   void dispose() {}
+  @override
+  void configure(PuppetConfig c) {}
+  @override
+  PoseStatus status() => const PoseStatus(PoseQuality.none);
 }
 
 class Movement {
   static PoseSource source = createPoseSource();
-  static const aufnahme = Duration(seconds: 30); // vorläufig (08, TODO)
+  static const Duration? aufnahme = null; // keine Höchstdauer, nur „Fertig“ (08 Ablauf Punkt 4)
   static const countdown = 3; // Sekunden (08 Abschnitt 3)
 }
 

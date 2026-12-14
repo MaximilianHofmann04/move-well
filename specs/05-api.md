@@ -25,7 +25,7 @@ Tech-Stack: Frontend Flutter für Web, Android und iOS, Backend Go, Datenbank Mo
 * Die konkrete Anbieterauswahl wird im Meilenstein M2 dokumentiert (Kriterien: EU-Hosting, AVV, Datenverarbeitung, Kosten). Für Entwicklung und Test werden ausschließlich **synthetische Daten** verwendet.
 * Das Modell erhält **keine Identifikatoren** (kein Name, keine E-Mail) und nur die für die aktuelle Aufgabe nötigen Angaben (Datenminimierung).
 
-- TODO: Modellanbieter auswählen (M2).
+- TODO: Modellanbieter auswählen (M2). CHANGED (2026-12-13): Für den KI-Chat ist Claude (Anthropic) gewählt (Entscheidung von Max). Offen bleiben EU-Hosting, AVV und Aufbewahrung (06-privacy.md).
 
 ## 3. Datenfluss (vereinfacht) (Kap. 4.3)
 
@@ -42,13 +42,14 @@ CHANGED: Neuer Abschnitt. Vorläufige REST-API des MVP. Alle Antworten sind JSON
 | Methode und Pfad | Zweck |
 | :---- | :---- |
 | GET /api/health | Status, Sprachmodell an/aus (CHANGED (2026-11-22): ohne Vektorspeicher) |
-| POST /api/sessions | Sitzung starten mit `consent` und optional `profile_id` |
+| POST /api/sessions | Sitzung starten mit `consent` und optional `profile_id`. CHANGED (2026-11-23): optional `exercise_id` für ein freies Training nach R-17 (01-rules.md): Fragen F1, V1, danach direkt diese Übung, wenn das Regelwerk sie zulässt. Unbekannte Übung oder Platzhalter: 400. Die Sitzungsansicht enthält dann `free_exercise` |
 | GET /api/sessions/{id} | aktuellen Zustand lesen |
 | POST /api/sessions/{id}/answer | Antwort auf eine Pflichtfrage oder Rückfrage. CHANGED (2026-11-22): auch F0, V1, F12, F13; F2 als Liste von Muskelgruppen-IDs mit Seite |
 | POST /api/sessions/{id}/choose | CHANGED (2026-11-22): Übungsauswahl im Zustand `auswahl`: `{ "exercise_ids": [...] }`, 1 bis 3 IDs aus der zulässigen Liste. Andere IDs ergeben 400. |
 | POST /api/sessions/{id}/feedback | Feedback nach einer Übung (R-11 bis R-13) |
 | POST /api/sessions/{id}/message | Freitext: erst R-10/R-14, dann RAG. CHANGED (2026-11-22): ohne RAG; greift keine Regel, fester Text. CHANGED (2026-11-23): sonst Antwortvorschlag für die aktuelle Frage (A-20), siehe unten |
 | POST /api/knowledge/ask | CHANGED (2026-11-22): entfällt |
+| POST /api/chat | CHANGED (2026-12-13): KI-Chat (02-dialog.md, Abschnitt 2f), nur angemeldet. Siehe unten |
 | GET /api/exercises | Übungsbibliothek lesen (nur lesend) |
 | GET /api/catalog | CHANGED (2026-11-22): Muskelgruppen- und Gerätekatalog (03-exercise-schema.md, Abschnitte 5 und 6) für Körpermodell und F12 |
 
@@ -57,7 +58,7 @@ CHANGED (2026-11-22): Die Sitzungsansicht erhält die Felder `mode` (vorbeugend/
 CHANGED (2026-11-22): Antwortformat von F2 (`bodymap`): Liste mit mindestens einem Eintrag aus
 * `<muskel>_links` / `<muskel>_rechts` für seitenpaarige Muskelgruppen, `<muskel>` für mittige (03-exercise-schema.md, Abschnitt 5; A-16),
 * `bereich:<bereich>` für „Weiß nicht genau“ (A-14), wählt alle Muskelgruppen des Bereichs,
-* `ganzkoerper` nur im Vorsorge-Modus (A-15).
+* CHANGED (2026-12-13): `ganzkoerper` entfällt (A-15) und wird als ungültig abgelehnt (400).
 Die Frage liefert alle erlaubten Werte mit Bezeichnung als `options`. Das Körpermodell liegt in app/assets/body/ (eigene Zeichnung, erzeugt mit tools/bodygen.py); jede Muskelfläche trägt die Auswahl-ID als `id`. In der Vorderansicht ist die linke Bildhälfte die rechte Körperseite.
 
 CHANGED (2026-11-23): Antwort von `POST /message`: `{ "reply": {...}, "session": {...} }`. `reply.mode` ist `regel` (R-10, R-14), `vorschlag` (A-20) oder `fest`. Bei `vorschlag` enthält `reply.vorschlag`:
@@ -68,6 +69,13 @@ CHANGED (2026-11-23): Antwort von `POST /message`: `{ "reply": {...}, "session":
 Der Vorschlag ändert keine Antwort. Gilt er nicht mehr für die aktuelle Frage, zeigt die App den Knopf nicht mehr an. `question.vorauswahl` gibt es jetzt auch bei F2 (gemerkte Körperbereiche aus dem Chat).
 
 CHANGED (2026-11-23): Sprache (02-dialog.md, Abschnitt 2b). Alle Endpunkte akzeptieren den Abfrageparameter `lang` mit `de` (Standard) oder `en`, andere Werte gelten als `de`. Die Sprache wird nicht in der Sitzung gespeichert, sondern gilt nur für die eine Antwort. Übersetzt werden in der Sitzungsansicht `question` (Text, Hinweis, `items`, Bezeichnungen der `options`), `notices[].text`, `decision.texts` und `ki_hinweis`, in `POST /message` zusätzlich `reply.text` und `reply.vorschlag.label`, in `GET /api/catalog` die Bezeichnungen (`label`). Werte, IDs, Regeln und Zustand sind in beiden Sprachen gleich. Für einen Sprachwechsel mitten in der Sitzung liest die App `GET /api/sessions/{id}?lang=…` neu. CHANGED (2026-11-23): Auch Übungen (`candidates`, `exercise`, `GET /api/exercises`) kommen in der gewählten Sprache (Feld `en`, 03-exercise-schema.md). Nur Fehlermeldungen (`error`) bleiben deutsch.
+
+CHANGED (2026-12-13): `POST /api/chat` (KI-Chat):
+* Anfrage: `{ "messages": [ { "role": "user" | "assistant", "text": "…" } ] }`, 1 bis 20 Einträge, jeder Text höchstens 2000 Zeichen und nicht leer, der letzte Eintrag ist `user`. Sonst 400. Ohne Anmeldung 401.
+* Antwort: `{ "reply": { "text": "…", "mode": "ki" | "regel" | "fest", "rule": "R-10" | "R-14" | "R-15" | "", "notruf": bool, "exercise_ids": ["…"] } }`.
+* `regel`: R-10 oder R-14 hat gegriffen, kein Modellaufruf. `fest`: kein Key (`ki_aus`), Ausgabe verworfen (`ki_verworfen`) oder Fehler des Modells (R-15). `ki`: geprüfte Modellantwort; Marken `[[ID]]` sind durch Übungsnamen ersetzt, `exercise_ids` nennt die Übungen in Reihenfolge ohne Doppelte.
+* Ans Modell gehen nur der Systemprompt (Regeln, Liste der Übungen mit ID, Name und Bereich in der Sprache der Anfrage) und die Nachrichten. Keine Konto-, Profil- oder Sitzungsdaten. Nichts wird gespeichert.
+* Anbieter: Claude über die Anthropic API (offizielles Go-SDK). Key nur in .env als `ANTHROPIC_API_KEY`, Modell optional `ANTHROPIC_MODEL` (Standard `claude-opus-5-5`). CHANGED (2026-12-13): Ohne Anthropic-Key nutzt der KI-Chat den OpenAI-kompatiblen Adapter (`LLM_BASE_URL`, `LLM_MODEL`, optional `LLM_API_KEY`), z. B. kostenlos ein lokales Modell über Ollama (`LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=qwen2.5:3b`; Entscheidung von Max: nichts bezahlen). Ist beides gesetzt, gilt Claude. Ohne beides ist der KI-Chat aus. `GET /api/health` meldet `ki_chat` (an/aus).
 
 CHANGED (2026-11-22): Bewegungsrückmeldung und Spracheingabe laufen nur in der App. Das Backend erhält keine Kamerabilder, keine Haltungsdaten und keine Audiodaten.
 | GET /api/profiles/{id} | Einsicht in gespeicherte Daten |

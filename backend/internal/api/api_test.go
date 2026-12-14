@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	"move-well/backend/internal/aichat"
 	"move-well/backend/internal/auth"
 	"move-well/backend/internal/exercise"
 	"move-well/backend/internal/rules"
@@ -24,9 +25,11 @@ func newServer(t *testing.T) *httptest.Server {
 		t.Fatal(err)
 	}
 	lib, _ := exercise.LoadDir("../../../data/exercises")
-	m := session.NewManager(rules.New(cfg, lib), store.NewMemoryProfiles())
+	engine := rules.New(cfg, lib)
+	m := session.NewManager(engine, store.NewMemoryProfiles())
 	a := &auth.Service{Store: auth.NewMemoryStore(), Now: time.Now, Cost: bcrypt.MinCost}
-	srv := httptest.NewServer((&Server{M: m, Auth: a, Lib: lib, Info: map[string]any{"status": "ok"}}).Handler())
+	chat := &aichat.Service{Engine: engine, Lib: lib, Model: testModel}
+	srv := httptest.NewServer((&Server{M: m, Auth: a, Lib: lib, Chat: chat, Info: map[string]any{"status": "ok"}}).Handler())
 	t.Cleanup(srv.Close)
 	bearer = register(t, srv, "tester")
 	return srv
@@ -85,7 +88,7 @@ func TestHTTPFlowMitEinwilligungUndLoeschung(t *testing.T) {
 			t.Fatalf("%v: %d", a[0], code)
 		}
 	}
-	if v.State != session.StateAuswahl || len(v.Candidates) != 2 || v.Candidates[0].ID != "S-01" {
+	if v.State != session.StateAuswahl || len(v.Candidates) != 3 || v.Candidates[0].ID != "S-01" {
 		t.Fatalf("T-02 über HTTP: %+v", v)
 	}
 	// T-32, T-33 über HTTP

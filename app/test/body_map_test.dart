@@ -63,13 +63,12 @@ void main() {
     expect(find.text('Hinten'), findsOneWidget);
   });
 
-  testWidgets('Körpermodell-Frage: Chips, keine Bereichsauswahl, Ganzkörper exklusiv', (t) async {
+  testWidgets('Körpermodell-Frage: Chips, keine Bereichsauswahl, kein Ganzkörper (A-15 entfällt)', (t) async {
     final models = (load('body_front.svg'), load('body_back.svg'));
     var value = <String>{};
     final opts = [
       AnswerOption('brust_rechts', 'Brust (rechts)'),
       AnswerOption('bereich:ruecken_oben', 'Rücken oben (weiß nicht genau)'),
-      AnswerOption('ganzkoerper', 'Ganzkörper'),
     ];
     await t.binding.setSurfaceSize(const Size(400, 1400));
     await t.pumpWidget(MaterialApp(
@@ -89,9 +88,7 @@ void main() {
     ));
     expect(find.byKey(const Key('bm_bereich:ruecken_oben')), findsNothing); // A-14: nur noch über das Textfeld
     expect(find.textContaining('Weiß nicht genau'), findsNothing);
-    await t.tap(find.byKey(const Key('bm_ganzkoerper')));
-    await t.pump();
-    expect(value, {'ganzkoerper'});
+    expect(find.byKey(const Key('bm_ganzkoerper')), findsNothing);
     final rect = t.getRect(find.byKey(const Key('bodymap_vorne')));
     await t.tapAt(rect.topLeft + Offset(80 / 200 * rect.width, 95 / 440 * rect.height));
     await t.pump();

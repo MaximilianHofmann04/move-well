@@ -169,7 +169,7 @@ func TestVorsorgeF2Englisch(t *testing.T) {
 	answerAll(t, m, id, [][2]any{{"V1", V1Bestaetigt}})
 	v, _ = m.Get(ctxEN, id)
 	en := questionsEN[keyF2Vorsorge]
-	if v.Question.Text != en.Text || v.Question.Hinweis != en.Hinweis || !slices.Contains(v.Question.Options, Option{"ganzkoerper", "Whole body"}) {
+	if v.Question.Text != en.Text || v.Question.Hinweis != en.Hinweis || slices.ContainsFunc(v.Question.Options, func(o Option) bool { return o.Value == "ganzkoerper" }) {
 		t.Errorf("F2 vorsorge: %+v", v.Question)
 	}
 }

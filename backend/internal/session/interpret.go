@@ -398,7 +398,7 @@ func (m *Manager) suggestAnswer(ctx context.Context, s *Session, text string, re
 // extractBody fragt das Sprachmodell nach Muskelgruppen (wie F13). Nur erlaubte IDs zählen.
 func (m *Manager) extractBody(ctx context.Context, text string) []string {
 	allowed := map[string]string{}
-	for _, o := range exercise.SelectionOptions(false) {
+	for _, o := range exercise.SelectionOptions() {
 		if !strings.HasPrefix(o.ID, exercise.SelBereichPrefix) {
 			allowed[o.ID] = o.Label
 		}

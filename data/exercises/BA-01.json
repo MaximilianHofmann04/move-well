@@ -1,0 +1,84 @@
+{
+  "id": "BA-01",
+  "name": "Unterarmstütz",
+  "version": "0.1.0",
+  "bereich": "bauch",
+  "platzhalter": false,
+  "quelle": "Eigene Zusammenstellung einer gängigen Übung (KI-gestützt, Uni-Prototyp), nicht fachlich geprüft.",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [],
+    "text": []
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Leg dich auf den Bauch und stütz dich auf die Unterarme, die Ellbogen unter den Schultern. Leichter geht es mit den Knien am Boden.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Heb den Körper an, sodass er von Kopf bis Knie oder Fuß eine gerade Linie bildet. Spann den Bauch an und atme ruhig weiter.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Halte die Position und leg dich dann langsam ab.",
+      "bild": null
+    }
+  ],
+  "dosierung": "10 bis 20 Sekunden halten, 3-mal. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Ausstrahlung ins Bein",
+    "stechender Schmerz",
+    "Schwindel",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "bauch",
+    "bauch_seitlich"
+  ],
+  "geraete": [
+    "matte"
+  ],
+  "modus": [
+    "vorbeugend"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Forearm plank",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [],
+    "schritte": [
+      "Lie on your front and rest on your forearms with your elbows under your shoulders. It is easier with your knees on the floor.",
+      "Lift your body so that it forms a straight line from head to knees or feet. Tighten your stomach and keep breathing calmly.",
+      "Hold the position, then slowly lower yourself down."
+    ],
+    "dosierung": "Hold for 10 to 20 seconds, 3 times. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Pain radiating into the leg",
+      "Stabbing pain",
+      "Dizziness",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Own compilation of a common exercise (AI-assisted, university prototype), not professionally reviewed."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "Eigene Zusammenstellung (Entscheidung von Max, 2026-11-23)"
+}

@@ -72,7 +72,11 @@
     "vorschlag_gemerkt": "Ich merke mir für das Körpermodell: {antwort}.",
     "R-09-ja": "Unklare Angabe: sichere Annahme „Ja“.",
     "R-09-schmerz": "Unklare Angabe: sichere Annahme Schmerz 10.",
-    "R-11-alternative": "Du kannst noch eine Alternative versuchen."
+    "R-11-alternative": "Du kannst noch eine Alternative versuchen.",
+    "R-17": "Du hast diese Übung selbst gewählt. Brich sie sofort ab, wenn eine Abbruchregel eintritt oder Beschwerden auftreten.",
+    "R-17-nicht": "Diese Übung ist für dich gerade nicht freigegeben. Starte eine normale Sitzung, dann zeige ich dir passende Übungen.",
+    "ki_aus": "Der KI-Chat ist gerade nicht eingerichtet. Im Training und unter Übungen findest du passende Übungen.",
+    "ki_verworfen": "Diese Antwort kann ich dir so nicht geben. Bei Fragen zu Diagnosen oder Medikamenten wende dich bitte an eine Ärztin, einen Arzt oder eine Apotheke."
   },
   "texte_en_hinweis": "Englische Entwürfe vom 2026-11-23, nicht fachlich geprüft (TODO Team, 02-dialog.md Abschnitt 2b).",
   "texte_en": {
@@ -105,7 +109,11 @@
     "vorschlag_gemerkt": "I will remember this for the body model: {antwort}.",
     "R-09-ja": "Unclear answer: safe assumption “Yes”.",
     "R-09-schmerz": "Unclear answer: safe assumption pain 10.",
-    "R-11-alternative": "You can try one more alternative."
+    "R-11-alternative": "You can try one more alternative.",
+    "R-17": "You chose this exercise yourself. Stop it immediately if a stop rule applies or symptoms occur.",
+    "R-17-nicht": "This exercise is not available for you right now. Start a normal session and I will show you suitable exercises.",
+    "ki_aus": "The AI chat is not set up right now. You can find suitable exercises in Training and under Exercises.",
+    "ki_verworfen": "I cannot give you this answer. For questions about diagnoses or medication please see a doctor or a pharmacy."
   },
   "r14_begriffe": [
     "diagnose",

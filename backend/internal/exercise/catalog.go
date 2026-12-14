@@ -20,6 +20,19 @@ const (
 	SeiteRechts = "rechts"
 )
 
+// PuppeVorlagen sind die Vorlage-Bewegungen der Puppe (03-exercise-schema.md, Feld puppe_vorlage; 08 Abschnitt 3a).
+// Die Bewegung selbst beschreibt die App (app/web/mediapipe/mannequin.js).
+var PuppeVorlagen = []string{"armkreisen"}
+
+func IsPuppeVorlage(id string) bool {
+	for _, v := range PuppeVorlagen {
+		if v == id {
+			return true
+		}
+	}
+	return false
+}
+
 type Muscle struct {
 	ID           string   `json:"id"`
 	Label        string   `json:"label"`
@@ -148,10 +161,8 @@ func SplitSide(sel string) (muscle, side string, ok bool) {
 }
 
 // Auswahlwerte des Körpermodells (F2, specs/05-api.md).
-const (
-	SelGanzkoerper   = "ganzkoerper" // A-15, nur Vorsorge-Modus
-	SelBereichPrefix = "bereich:"    // A-14 „Weiß nicht genau“
-)
+// CHANGED (2026-12-13): „ganzkoerper“ (A-15) entfällt.
+const SelBereichPrefix = "bereich:" // A-14 „Weiß nicht genau“
 
 type SelectionOption struct {
 	ID    string `json:"value"`
@@ -159,13 +170,13 @@ type SelectionOption struct {
 }
 
 // SelectionOptions liefert alle erlaubten F2-Werte mit deutscher Bezeichnung.
-func SelectionOptions(vorsorge bool) []SelectionOption { return SelectionOptionsIn(vorsorge, lang.DE) }
+func SelectionOptions() []SelectionOption { return SelectionOptionsIn(lang.DE) }
 
 // SelectionOptionsIn liefert alle erlaubten F2-Werte mit Bezeichnung in der Sprache l. Die Werte sind gleich.
-func SelectionOptionsIn(vorsorge bool, l string) []SelectionOption {
-	unsure, whole := " (weiß nicht genau)", "Ganzkörper"
+func SelectionOptionsIn(l string) []SelectionOption {
+	unsure := " (weiß nicht genau)"
 	if l == lang.EN {
-		unsure, whole = " (not sure exactly)", "Whole body"
+		unsure = " (not sure exactly)"
 	}
 	var out []SelectionOption
 	for _, m := range MusclesIn(l) {
@@ -179,15 +190,12 @@ func SelectionOptionsIn(vorsorge bool, l string) []SelectionOption {
 	for _, a := range AreasIn(l) {
 		out = append(out, SelectionOption{SelBereichPrefix + a.ID, a.Label + unsure})
 	}
-	if vorsorge {
-		out = append(out, SelectionOption{SelGanzkoerper, whole})
-	}
 	return out
 }
 
 // ResolveSelection prüft eine F2-Auswahl und liefert die gewählten Muskelgruppen-IDs ohne Seite,
 // in Katalogreihenfolge. Die Seite wird nicht ausgewertet (A-16).
-func ResolveSelection(sel []string, vorsorge bool) ([]string, error) {
+func ResolveSelection(sel []string) ([]string, error) {
 	if len(sel) == 0 {
 		return nil, fmt.Errorf("mindestens eine auswahl nötig")
 	}
@@ -198,13 +206,6 @@ func ResolveSelection(sel []string, vorsorge bool) ([]string, error) {
 		}
 		seen[s] = true
 		switch {
-		case s == SelGanzkoerper:
-			if !vorsorge {
-				return nil, fmt.Errorf("ganzkörper nur im vorsorge-modus")
-			}
-			for _, m := range Muscles {
-				chosen[m.ID] = true
-			}
 		case strings.HasPrefix(s, SelBereichPrefix):
 			area := strings.TrimPrefix(s, SelBereichPrefix)
 			if !IsArea(area) {

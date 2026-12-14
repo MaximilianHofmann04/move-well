@@ -13,8 +13,13 @@ class MW {
   static const dangerSoft = Color(0xFFFCEBE8);
   static const ink = Color(0xFF12203A);
   static const muted = Color(0xFF596675);
-  static const okSoft = Color(0xFFE8F5ED);
-  static const ok = Color(0xFF2E7D5C);
+  // CHANGED (2026-12-13): Zweitfarbe gedecktes Schieferblau statt Türkis (Wunsch von Max: beißt sich nicht mit Orange).
+  // Passt zur Schrift (Navy); die Puppengelenke nutzen eine hellere Stufe (#5A7397).
+  static const accent = Color(0xFF3B5578);
+  static const accentSoft = Color(0xFFE7ECF3);
+  static const okSoft = accentSoft;
+  static const ok = accent;
+  static const shadow = [BoxShadow(color: Color(0x14122033), blurRadius: 14, offset: Offset(0, 4))];
   static const placeholder = Color(0xFFEDEDEB);
 
   static const gap = 16.0;
@@ -79,7 +84,13 @@ class MwCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: double.infinity,
         padding: padding,
-        decoration: BoxDecoration(color: color, border: Border.all(color: borderColor), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(
+          color: color,
+          // Weiße Karten: weicher Schatten statt hartem Rand; farbige Hinweiskarten behalten ihren Rand.
+          border: color == MW.surface ? Border.all(color: const Color(0xFFECEDF0)) : Border.all(color: borderColor.withValues(alpha: 0.6)),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: color == MW.surface ? MW.shadow : null,
+        ),
         child: child,
       );
 }

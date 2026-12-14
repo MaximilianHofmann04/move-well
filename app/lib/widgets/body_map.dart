@@ -173,7 +173,7 @@ class BodyMap extends StatelessWidget {
       );
 }
 
-/// F2 als Körpermodell (Screen 10): Muskeln antippen, gewählte als Chips, Ganzkörper (A-15).
+/// F2 als Körpermodell (Screen 10): Muskeln antippen, gewählte als Chips. CHANGED (2026-12-13): Ganzkörper (A-15) entfällt.
 /// Keine Bereichsauswahl „Weiß nicht genau“ mehr; dafür gibt es das Textfeld (01-rules.md, A-14).
 class BodyMapQuestion extends StatelessWidget {
   final (BodyModel, BodyModel) models;
@@ -184,22 +184,10 @@ class BodyMapQuestion extends StatelessWidget {
   const BodyMapQuestion(
       {super.key, required this.models, required this.options, required this.value, required this.onChanged, this.busy = false});
 
-  static const ganzkoerper = 'ganzkoerper';
-
   void _toggle(String id) {
     if (busy) return;
     final next = {...value};
-    if (next.contains(id)) {
-      next.remove(id);
-    } else if (id == ganzkoerper) {
-      next
-        ..clear()
-        ..add(id);
-    } else {
-      next
-        ..remove(ganzkoerper)
-        ..add(id);
-    }
+    if (!next.remove(id)) next.add(id);
     onChanged(next);
   }
 
@@ -207,7 +195,6 @@ class BodyMapQuestion extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final labels = {for (final o in options) o.value: o.label};
-    final hasAll = labels.containsKey(ganzkoerper);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       BodyMap(models: models, selected: value, onToggle: _toggle),
       const SizedBox(height: MW.gap),
@@ -227,16 +214,6 @@ class BodyMapQuestion extends StatelessWidget {
       else
         Text(l.nothingSelected, style: MW.small),
       const SizedBox(height: MW.gap),
-      if (hasAll) ...[
-        OptionTile(
-          key: const Key('bm_ganzkoerper'),
-          label: labels[ganzkoerper]!,
-          checkbox: true,
-          selected: value.contains(ganzkoerper),
-          onTap: busy ? null : () => _toggle(ganzkoerper),
-        ),
-        const SizedBox(height: MW.gap),
-      ],
     ]);
   }
 }

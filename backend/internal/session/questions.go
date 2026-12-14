@@ -80,14 +80,15 @@ var (
 	orderBeschwerden  = append([]string{"F1", "F0"}, anamnese...)
 	orderVorsorge     = []string{"F1", "F0", "V1", "F2", "F12"}
 	orderModusWechsel = append([]string{"F1", "F0", "V1"}, anamnese...)
+	orderFrei         = []string{"F1", "V1"} // R-17: freies Training
 )
 
 var warningQuestions = map[string]bool{"F5": true, "F6": true, "F7": true, "F8": true}
 
-// bodymapOptions sind die erlaubten F2-Werte (specs/05-api.md), im Vorsorge-Modus mit „Ganzkörper“.
-func bodymapOptions(vorsorge bool, l string) []Option {
+// bodymapOptions sind die erlaubten F2-Werte (specs/05-api.md).
+func bodymapOptions(l string) []Option {
 	var out []Option
-	for _, o := range exercise.SelectionOptionsIn(vorsorge, l) {
+	for _, o := range exercise.SelectionOptionsIn(l) {
 		out = append(out, Option{o.ID, o.Label})
 	}
 	return out

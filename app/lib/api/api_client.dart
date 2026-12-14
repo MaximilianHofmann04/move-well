@@ -32,7 +32,11 @@ abstract class ApiClient {
   Future<Account> me();
   Future<void> deleteAccount();
 
-  Future<SessionView> startSession({required bool consent});
+  /// Mit [exerciseId] ein freies Training mit dieser Übung (R-17, specs/01-rules.md).
+  Future<SessionView> startSession({required bool consent, String? exerciseId});
+
+  /// Übungsbibliothek für den Katalog (specs/02-dialog.md, Abschnitt 2d).
+  Future<List<Exercise>> exercises();
 
   /// Liest die Sitzung neu, z. B. nach einem Sprachwechsel.
   Future<SessionView> session(String sessionId);
@@ -41,6 +45,8 @@ abstract class ApiClient {
   Future<Catalog> catalog();
   Future<SessionView> feedback(String sessionId, String exerciseId, String rating, {bool newSymptoms = false});
   Future<(Reply, SessionView)> message(String sessionId, String text);
+  /// KI-Chat (specs/02-dialog.md, Abschnitt 2f). Der Verlauf liegt nur in der App.
+  Future<AiReply> aiChat(List<AiMessage> messages);
   Future<Map<String, dynamic>?> profile(String profileId);
   Future<bool> deleteProfile(String profileId);
 }
@@ -114,8 +120,12 @@ class HttpApiClient implements ApiClient {
   Future<void> deleteAccount() async => _send('DELETE', '/api/auth/account');
 
   @override
-  Future<SessionView> startSession({required bool consent}) async =>
-      SessionView.fromJson(await _send('POST', '/api/sessions', {'consent': consent}));
+  Future<SessionView> startSession({required bool consent, String? exerciseId}) async =>
+      SessionView.fromJson(await _send('POST', '/api/sessions', {'consent': consent, 'exercise_id': ?exerciseId}));
+
+  @override
+  Future<List<Exercise>> exercises() async =>
+      (await _send('GET', '/api/exercises') as List).map((e) => Exercise.fromJson(e as Map<String, dynamic>)).toList();
 
   @override
   Future<SessionView> session(String sessionId) async => SessionView.fromJson(await _send('GET', '/api/sessions/$sessionId'));
@@ -140,6 +150,12 @@ class HttpApiClient implements ApiClient {
   Future<(Reply, SessionView)> message(String sessionId, String text) async {
     final j = await _send('POST', '/api/sessions/$sessionId/message', {'text': text}) as Map<String, dynamic>;
     return (Reply.fromJson(j['reply']), SessionView.fromJson(j['session']));
+  }
+
+  @override
+  Future<AiReply> aiChat(List<AiMessage> messages) async {
+    final j = await _send('POST', '/api/chat', {'messages': [for (final m in messages) m.toJson()]}) as Map<String, dynamic>;
+    return AiReply.fromJson(j['reply'] as Map<String, dynamic>);
   }
 
   @override

@@ -40,8 +40,8 @@ func TestT02_SchulterRechts(t *testing.T) {
 	a := base()
 	a.F2, a.F3, a.F4 = []string{"schulter_vorne"}, ip(4), Dauer1bis6W
 	d := realEngine(t).Evaluate(a, nil)
-	if !slices.Equal(d.Exercises, []string{"S-01", "S-02"}) {
-		t.Fatalf("T-02: erwartet S-01, S-02, bekommen %+v", d)
+	if !slices.Equal(d.Exercises, []string{"S-01", "S-02", "S-04"}) {
+		t.Fatalf("T-02: erwartet S-01, S-02, S-04, bekommen %+v", d)
 	}
 }
 

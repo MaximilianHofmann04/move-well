@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"move-well/backend/internal/aichat"
 	"move-well/backend/internal/api"
 	"move-well/backend/internal/auth"
 	"move-well/backend/internal/exercise"
@@ -70,8 +71,10 @@ func main() {
 	}
 
 	var client llm.Client = llm.Disabled{}
+	var compat *llm.OpenAICompatible
 	if base, model := os.Getenv("LLM_BASE_URL"), os.Getenv("LLM_MODEL"); base != "" && model != "" {
-		client = llm.NewOpenAICompatible(base, model, os.Getenv("LLM_API_KEY"))
+		compat = llm.NewOpenAICompatible(base, model, os.Getenv("LLM_API_KEY"))
+		client = compat
 		log.Printf("sprachmodell aktiv: %s (%s)", model, base)
 	} else {
 		log.Printf("sprachmodell aus: statische texte (R-15)")
@@ -114,7 +117,19 @@ func main() {
 	if client.Enabled() {
 		m.Extractor = &extract.Extractor{LLM: client} // F13: Vorauswahl am Körpermodell, nur Text geht ans Modell
 	}
-	srv := &api.Server{M: m, Auth: authSvc, Lib: lib, CORSOrigin: os.Getenv("CORS_ORIGIN"), Info: map[string]any{
+	// KI-Chat (02-dialog.md, Abschnitt 2f): Claude nur mit ANTHROPIC_API_KEY aus .env.
+	chat := &aichat.Service{Engine: engine, Lib: lib}
+	if key := os.Getenv("ANTHROPIC_API_KEY"); key != "" {
+		a := llm.NewAnthropic(key, os.Getenv("ANTHROPIC_MODEL"))
+		chat.Model = a
+		log.Printf("ki-chat aktiv: %s", a.Model)
+	} else if compat != nil {
+		chat.Model = compat // kostenlos z. B. mit Ollama lokal (05-api.md)
+		log.Printf("ki-chat aktiv: %s (%s)", compat.Model, compat.BaseURL)
+	} else {
+		log.Printf("ki-chat aus: weder ANTHROPIC_API_KEY noch LLM_BASE_URL/LLM_MODEL")
+	}
+	srv := &api.Server{M: m, Auth: authSvc, Lib: lib, Chat: chat, CORSOrigin: os.Getenv("CORS_ORIGIN"), Info: map[string]any{
 		"status": "ok", "regeln_version": cfg.Version, "profilspeicher": profiles.Name(), "kontospeicher": accounts.Name(),
 		"sprachmodell": client.Enabled(),
 	}}

@@ -59,7 +59,7 @@ var questionsEN = map[string]questionText{
 	"F12": {Text: "What do you have at home?", Hinweis: "Multiple choice. I only show exercises with equipment if you have it.",
 		Options: map[string]string{rules.F11Nichts: "None of these"}},
 	QPainAfterR11: {Text: "How strong is your pain right now, from 0 to 10?"},
-	keyF2Vorsorge: {Text: "Which areas would you like to train?", Hinweis: "Tap the muscles you want to train, or choose whole body."},
+	keyF2Vorsorge: {Text: "Which areas would you like to train?", Hinweis: "Tap the muscles you want to train."},
 }
 
 // optionEN ist die englische Bezeichnung einer festen Option, leer wenn keine bekannt ist.

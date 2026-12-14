@@ -3,7 +3,7 @@
 Übergabe zwischen Arbeitssitzungen. **Zuerst lesen, am Ende jeder Sitzung aktualisieren.**
 Wahrheit bleiben die Specs in specs/. Diese Datei sagt nur, wo wir stehen und was als Nächstes kommt.
 
-Letzte Aktualisierung: 2026-11-23 · Branch: `umbau/alle-muskelgruppen` (noch nicht nach `main` gemergt)
+Letzte Aktualisierung: 2026-12-13 · Branch: `umbau/alle-muskelgruppen` (noch nicht nach `main` gemergt)
 
 ## App starten
 
@@ -19,7 +19,7 @@ cd backend && go run ./cmd/server
 
 # Terminal 2: App
 cd move-well
-tools/fetch_mediapipe.sh      # nur beim ersten Mal: Haltungserkennung fürs Web (ca. 30 MB, nicht im Repo)
+tools/fetch_mediapipe.sh      # beim ersten Mal und nach 2026-12-13 erneut: Haltungserkennung + three.js fürs Web (nicht im Repo)
 cd app
 flutter run -d chrome         # Web; Android-Emulator nutzt automatisch http://10.0.2.2:8080
 ```
@@ -50,12 +50,21 @@ Regel aus CLAUDE.md: Erst Spec, dann Tests, dann Code. Weiter erst, wenn alles g
 | 4 | Körpermodell F2 (SVG vorne/hinten, Muskel-IDs mit Seite), `GET /api/catalog`, F13 Freitext mit Vorauswahl F2B | erledigt |
 | 6 | Übungsansicht: Zielmuskeln am Körpermodell, Video-Platzhalter | erledigt |
 | 7 | Spracheingabe (`speech_to_text`) an jedem Textfeld, Hinweis nach 06-privacy §7 | erledigt |
-| 8 | Bibliothek auf ca. 100 Übungen: **wartet auf Übungen vom Team** | blockiert |
+| 8 | Bibliothek auf ca. 100 Übungen. CHANGED (2026-11-23): auf 22 erweitert (9 aus NHS-Texten, 7 eigene Zusammenstellung, Ausnahme in CLAUDE.md); der Rest wartet auf das Team | teilweise |
 | 9 | Bewegungsrückmeldung per Kamera (08-bewegungsfeedback.md), Winkelkriterien später | 9a erledigt (Auswertung, Ablauf, Schnittstelle); 9b Web erledigt (MediaPipe); **9b Android/iOS offen** (ML Kit), braucht Android-SDK bzw. Xcode |
 
 | 10 | CHANGED (2026-11-23): Chat beantwortet die aktuelle Frage (A-20, T-41 bis T-46) | erledigt, Tests grün |
 | 11 | CHANGED (2026-11-23): Sprachauswahl Deutsch/Englisch rechts oben, in Englisch alles englisch inkl. Übungen und Freitext (02-dialog.md 2b, A-21, T-47 bis T-55) | erledigt, Tests grün, noch nicht committet |
 | 12 | CHANGED (2026-11-23): Konten: Anmeldung Pflicht, Benutzername + Passwort, Testkonto aus .env (05-api.md 3b, 06-privacy.md 9, 02-dialog.md 2c, T-56 bis T-62) | erledigt, Tests grün, noch nicht committet |
+| 14 | CHANGED (2026-12-13): Kamera zeigt eine Puppe statt des Kamerabilds (08-bewegungsfeedback.md 3a, T-69 bis T-74), Vorlage-Puppe für Armkreisen (neue Übung S-04) | erledigt, Tests grün, noch nicht committet; T-74 headless in Chrome mit Beispiel-Landmarks geprüft, Test mit echter Kamera offen |
+| 15 | CHANGED (2026-12-13): Kleines Kontrollbild der Kamera neben der Puppe (08 3a); „Ganzkörper“ in F2 entfernt (A-15 entfällt) | erledigt, Tests grün, noch nicht committet |
+| 16 | CHANGED (2026-12-13): Reiter „Chat“ ersetzt „Sitzung“: die Sitzung als geführtes Gespräch (02-dialog.md 2e, T-75 bis T-78), kein frei plaudernder Bot; Optik: Türkis als Zweitfarbe, Karten mit Schatten, Übungsansicht mit Icons, Katalogkarten mit Chips, Kamera-Screen mit Countdown-Kreis und Aufnahmezeit | erledigt, Tests grün, noch nicht committet |
+| 17 | CHANGED (2026-12-13): Eigener Reiter „KI-Chat“ mit Claude (Ausnahme von Max, CLAUDE.md und 00-constitution.md; 02-dialog.md 2f, 05-api.md `POST /api/chat`, 06-privacy.md 10, T-79 bis T-86). Schutzregeln im Go-Code (backend/internal/aichat): R-10/R-14 vorher, Verbotsliste/Dosierung danach, Übungen nur als `[[ID]]` aus der Bibliothek. Adapter backend/internal/llm/anthropic.go (offizielles Go-SDK, `claude-opus-5-5`, Server-Fallback bei Ablehnung) | erledigt, Tests grün, noch nicht committet; **braucht `ANTHROPIC_API_KEY` in .env**, sonst fester Text `ki_aus`; mit echtem Modell noch nicht ausprobiert |
+| 18 | CHANGED (2026-12-13): Reiter „Chat“ heißt jetzt „Training“ und hat kein Eingabefeld mehr (02-dialog.md 2e); frei schreiben nur im KI-Chat. T-77 entfällt, A-20 nur noch im Backend. `ReplyBubble` entfernt | erledigt, Tests grün (App 71), noch nicht committet |
+| 19 | CHANGED (2026-12-13): KI-Chat kostenlos mit lokalem Modell: Ollama (brew) + `qwen2.5:3b`, über den OpenAI-kompatiblen Adapter (`LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=qwen2.5:3b` in .env; 05-api.md, T-87). Claude bleibt möglich, wenn ein ANTHROPIC_API_KEY gesetzt ist | erledigt, Tests grün, echt ausprobiert (Antwort mit Übung S-04, R-10/R-14 greifen). **Vor dem Backend `ollama serve` starten** (oder `brew services start ollama`). Hinweis: LLM_BASE_URL schaltet auch die Extraktion bei F13 ein |
+| 20 | CHANGED (2026-12-13): Kamera schaltet nicht mehr automatisch ab: keine Höchstdauer der Aufnahme, nur „Fertig“ oder Verlassen (08 Ablauf Punkt 4); ausgewertet werden höchstens die letzten 5 Minuten | erledigt, Tests grün, noch nicht committet; mit echter Kamera noch nicht ausprobiert |
+| 21 | CHANGED (2026-12-13): Zweitfarbe Schieferblau statt Türkis (theme.dart `MW.accent` #3B5578 / `accentSoft` #E7ECF3; Puppengelenke #5A7397, 08 Abschnitt 3a) | erledigt, Tests grün, noch nicht committet |
+| 13 | CHANGED (2026-11-23): Übungskatalog (Tab „Übungen“) und freie Wahl einer Übung, geprüft nach R-17 (02-dialog.md 2d, T-63 bis T-68) | erledigt, Tests grün, noch nicht committet |
 
 Offen: 9b für Android/iOS und 8, sobald Übungen da sind.
 
@@ -70,10 +79,14 @@ Hinweis: Am 2026-11-23 lief noch ein altes Backend vom 2026-11-09 auf Port 8080 
 
 ### Hinweise für die nächsten Schritte
 
+* **Puppe (2026-12-13):** Vorlage war der Ordner ~/Downloads/physio-puppe (Blender-Skript `mannequin.py`, Beispiel-Landmarks, Armkreisen-Videos). Umsetzung: app/web/mediapipe/mannequin.js (Puppe nach Dict `C`, Bühne, Live-Skelett mit festen Längen, One-Euro-Filter, Vorlage `armkreisen`), app/web/mediapipe/pose.js (Erkennungsschleife pro Bild, Aufnahme weiter 10 Bilder/s mit Bildkoordinaten, `configure`, `status`). Dart: `PuppetConfig`, `PoseStatus`, `PuppetPrefs` (lib/movement/movement.dart), Umschalter und Hinweise in screens/movement_check_screen.dart. Schema-Feld `puppe_vorlage` (Go: `PuppeVorlagen` in internal/exercise/catalog.go). Neue Vorlage = Bewegung in `TEMPLATES` in mannequin.js + ID in `PuppeVorlagen` + Spec 03/08. Die Skelett-Rechnung lässt sich ohne Browser prüfen: macOS-`jsc -m` mit einem Skript, das mannequin.js importiert (geprüft mit den Beispiel-Landmarks: Längen fest, Boden, Spiegeln).
+* **Offen zur Puppe:** Test mit echter Kamera in Chrome (Flüssigkeit, Glättung, Hinweise). Aussehen und Bewegung sind headless geprüft (2026-12-13). TODO Team: weitere Vorlagen, ob ein Vergleich Vorlage/Live erlaubt ist. Die Armkreisen-Videos aus dem Ordner sind noch nicht als `video` eingebunden.
+
 * **Sprache (erledigt):** App-Texte in app/lib/l10n/app_de.arb und app_en.arb (`flutter gen-l10n` erzeugt app_localizations*.dart, läuft auch bei `flutter run`). Zugriff über `context.l10n`; ohne Localizations im Baum gilt Deutsch. Sprachwahl: `LanguageController` (lokal gespeichert), Menü widgets/language_menu.dart mit gezeichneten Flaggen. Spracheingabe nutzt `speechLocale` (de_DE/en_GB). Backend: `?lang=de|en` an jeder Anfrage (internal/lang, Kontext). In der Sitzung stehen nur Textschlüssel (`Notice.Key`, `Decision.Keys`); Texte setzt `view` in der Sprache der Anfrage ein. Englische Texte: `texte_en` in data/rules/config.json, Fragen in internal/session/questions_en.go, Katalog in internal/exercise/catalog_en.go, Übungen im Feld `en` jeder Übung (`Exercise.In`, Listenlängen werden beim Laden geprüft). Freitext: `*_en`-Begriffslisten in config.json gelten **immer zusätzlich** zu den deutschen (A-21); englische Zahlen/Zeitangaben in internal/session/interpret.go. Neue Texte, Begriffe und Übungen immer in beiden Sprachen anlegen (T-50, T-55 prüfen das).
 * **Übungsansicht und Annotationen (2026-11-23):** keine Schrittbilder mehr, Körpermodell klein rechts neben dem Video (`BodyMap(compact: true)`), Inhalte „TODO Team“ werden ausgeblendet (`isTodo` in widgets/exercise_card.dart). Die App zeigt keine Regel-Annotationen mehr (02-dialog.md, Abschnitt 3).
 * **Konten (erledigt):** backend/internal/auth (bcrypt, Token als SHA-256-Hash, 7 Tage, Sperre nach 5 Fehlversuchen), MongoDB-Collections `accounts` und `auth_tokens`. Der API-Server prüft Token und Besitz (`authed`, `ownSession`, `ownProfile`). Die Profil-ID kommt aus dem Konto. App: auth/auth_controller.dart, screens/login_screen.dart (auch `AccountMenu`), Token in api/token_storage.dart. Testkonto: `TEST_ACCOUNT_USER`/`TEST_ACCOUNT_PASSWORD` in .env (lokal: testuser). Für dauerhafte Konten Docker/MongoDB starten (`docker compose up -d`).
 * **Offen zu Konten:** TODO Team: Passwort vergessen/ändern. TODO Datenschutz: Rechtsgrundlage Pflichtkonto (06-privacy.md, Abschnitt 9).
+* **Katalog und freie Wahl (erledigt):** app/lib/screens/catalog_screen.dart (Katalog, Detail, `catalogAction`), Start über `SessionScreenState.startFree` (GlobalKey in main.dart). Backend: `Manager.StartFree`, `Engine.CheckFree` (R-17), `POST /api/sessions` mit `exercise_id`.
 * **Offen zur Sprache (TODO Team, 02-dialog.md 2b, 01-rules.md A-21):** alle englischen Texte, Begriffslisten und Übungstexte fachlich prüfen (Entwürfe vom 2026-11-23). Hinweis: Wie bei „taub“/„Staub“ arbeitet R-10 mit Wortteilen, „numb“ trifft auch „number“ (lieber zu oft als zu selten).
 
 * **Auswahl (erledigt):** `Evaluate` liefert alle zulässigen Übungen als `Decision.Exercises`. Die Sitzung geht in den Zustand `auswahl`, `Manager.Choose` prüft mit `Engine.CheckChoice`. In den Tests wählt `run(...)` automatisch die ersten bis zu 3 Kandidaten; `answerT01(...)` hört vor der Auswahl auf. App: widgets/exercise_choice.dart. Geräte werden dort noch als IDs angezeigt; Labels kommen mit `GET /api/catalog` in Schritt 4.
@@ -89,6 +102,8 @@ Hinweis: Am 2026-11-23 lief noch ein altes Backend vom 2026-11-09 auf Port 8080 
 * F12 ist in allen drei Reihenfolgen die letzte Frage. „Nichts davon“ hat den Wert `nichts` (wie bei F11).
 
 ## Offene Entscheidungen fürs Team (nicht selbst beantworten)
+
+* KI-Chat: Systemprompt und Texte `ki_aus`/`ki_verworfen` prüfen; Begrenzung der Anfragen pro Konto (Kosten); AVV/Aufbewahrung bei Anthropic vor echten Nutzer:innen (02-dialog.md 2f, 06-privacy.md 10)
 
 Volle Liste: `grep -rn "TODO Team" specs/`. Die wichtigsten für den Umbau:
 

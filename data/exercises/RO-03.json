@@ -1,0 +1,78 @@
+{
+  "id": "RO-03",
+  "name": "Oberer Rücken auf der Faszienrolle",
+  "version": "0.1.0",
+  "bereich": "ruecken_oben",
+  "platzhalter": false,
+  "quelle": "Eigene Zusammenstellung einer gängigen Übung (KI-gestützt, Uni-Prototyp), nicht fachlich geprüft.",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [],
+    "text": []
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Leg dich auf den Rücken und platziere die Rolle quer unter dem oberen Rücken. Stell die Füße auf, verschränke die Hände hinter dem Kopf.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Heb das Gesäß leicht an und roll langsam zwischen den Schulterblättern auf und ab. Der untere Rücken und der Nacken liegen nicht auf der Rolle.",
+      "bild": null
+    }
+  ],
+  "dosierung": "30 bis 60 Sekunden, nur mit angenehmem Druck. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Kribbeln/Taubheit in Arm oder Hand",
+    "stechender Schmerz",
+    "Schwindel",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "oberer_ruecken"
+  ],
+  "geraete": [
+    "faszienrolle",
+    "matte"
+  ],
+  "modus": [
+    "vorbeugend"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Upper back on the foam roller",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [],
+    "schritte": [
+      "Lie on your back with the roller placed across your upper back. Put your feet flat on the floor and clasp your hands behind your head.",
+      "Lift your bottom slightly and slowly roll up and down between your shoulder blades. Keep the roller off your lower back and neck."
+    ],
+    "dosierung": "30 to 60 seconds, only with comfortable pressure. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Tingling/numbness in arm or hand",
+      "Stabbing pain",
+      "Dizziness",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Own compilation of a common exercise (AI-assisted, university prototype), not professionally reviewed."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "Eigene Zusammenstellung (Entscheidung von Max, 2026-11-23)"
+}

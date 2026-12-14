@@ -137,6 +137,10 @@ func TestValidate(t *testing.T) {
 			e.Bewegungskriterien = []Kriterium{k}
 		}, false},
 		{"kriterium ohne id", func(e *Exercise) { k := kriterium(); k.ID = ""; e.Bewegungskriterien = []Kriterium{k} }, false},
+		// T-69: Vorlage-Puppe (08-bewegungsfeedback.md, Abschnitt 3a)
+		{"vorlage armkreisen", func(e *Exercise) { v := "armkreisen"; e.PuppeVorlage = &v }, true},
+		{"vorlage unbekannt", func(e *Exercise) { v := "hampelmann"; e.PuppeVorlage = &v }, false},
+		{"vorlage leer", func(e *Exercise) { v := ""; e.PuppeVorlage = &v }, false},
 	}
 	for _, c := range cases {
 		e := valid()
@@ -171,24 +175,22 @@ func TestMuscleSides(t *testing.T) {
 
 func TestResolveSelection(t *testing.T) {
 	cases := []struct {
-		sel      []string
-		vorsorge bool
-		want     []string
-		ok       bool
+		sel  []string
+		want []string
+		ok   bool
 	}{
-		{[]string{"nacken_links", "nacken_rechts"}, false, []string{"nacken"}, true},
-		{[]string{"bauch", "schulter_vorne_rechts"}, false, []string{"schulter_vorne", "bauch"}, true}, // Katalogreihenfolge
-		{[]string{"bereich:ruecken_oben"}, false, []string{"oberer_ruecken", "seitlicher_ruecken"}, true},
-		{[]string{SelGanzkoerper}, true, nil, true}, // alle, Länge geprüft unten
-		{[]string{SelGanzkoerper}, false, nil, false},
-		{[]string{}, false, nil, false},
-		{[]string{"nacken"}, false, nil, false},      // seitenpaarig ohne Seite
-		{[]string{"bauch_links"}, false, nil, false}, // mittig mit Seite
-		{[]string{"bereich:mond"}, false, nil, false},
-		{[]string{"nacken_links", "nacken_links"}, false, nil, false},
+		{[]string{"nacken_links", "nacken_rechts"}, []string{"nacken"}, true},
+		{[]string{"bauch", "schulter_vorne_rechts"}, []string{"schulter_vorne", "bauch"}, true}, // Katalogreihenfolge
+		{[]string{"bereich:ruecken_oben"}, []string{"oberer_ruecken", "seitlicher_ruecken"}, true},
+		{[]string{"ganzkoerper"}, nil, false}, // A-15 entfällt (2026-12-13)
+		{[]string{}, nil, false},
+		{[]string{"nacken"}, nil, false},      // seitenpaarig ohne Seite
+		{[]string{"bauch_links"}, nil, false}, // mittig mit Seite
+		{[]string{"bereich:mond"}, nil, false},
+		{[]string{"nacken_links", "nacken_links"}, nil, false},
 	}
 	for _, c := range cases {
-		got, err := ResolveSelection(c.sel, c.vorsorge)
+		got, err := ResolveSelection(c.sel)
 		if (err == nil) != c.ok {
 			t.Errorf("%v: err=%v, erwartet ok=%v", c.sel, err, c.ok)
 			continue
@@ -197,15 +199,14 @@ func TestResolveSelection(t *testing.T) {
 			t.Errorf("%v: %v, erwartet %v", c.sel, got, c.want)
 		}
 	}
-	if all, _ := ResolveSelection([]string{SelGanzkoerper}, true); len(all) != len(Muscles) {
-		t.Errorf("ganzkoerper: %d von %d", len(all), len(Muscles))
-	}
-	opts := SelectionOptions(false)
+	opts := SelectionOptions()
 	if len(opts) != 39+len(Areas) { // 18 seitenpaarig ×2 + 3 mittig + Bereiche
 		t.Errorf("SelectionOptions: %d", len(opts))
 	}
-	if len(SelectionOptions(true)) != len(opts)+1 {
-		t.Error("Vorsorge: zusätzlich ganzkoerper")
+	for _, o := range opts {
+		if o.ID == "ganzkoerper" {
+			t.Error("A-15 entfällt: keine Option ganzkoerper")
+		}
 	}
 }
 
@@ -225,9 +226,30 @@ func TestKoerpermodellPasstZumKatalog(t *testing.T) {
 			ids[m[1]] = true
 		}
 	}
-	for _, o := range SelectionOptions(false) {
+	for _, o := range SelectionOptions() {
 		if !strings.HasPrefix(o.ID, SelBereichPrefix) && !ids[o.ID] {
 			t.Errorf("Auswahl-ID %s fehlt im Körpermodell", o.ID)
 		}
+	}
+}
+
+// T-69: S-04 (Armkreisen) hat die Vorlage armkreisen, Übungen ohne Feld haben keine.
+func TestPuppeVorlage(t *testing.T) {
+	lib, err := LoadDir("../../../data/exercises")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s4, ok := lib.Get("S-04")
+	if !ok {
+		t.Fatal("S-04 fehlt")
+	}
+	if s4.PuppeVorlage == nil || *s4.PuppeVorlage != "armkreisen" {
+		t.Errorf("S-04: puppe_vorlage %v", s4.PuppeVorlage)
+	}
+	if n, _ := lib.Get("N-01"); n.PuppeVorlage != nil {
+		t.Errorf("N-01: puppe_vorlage %v, erwartet null", *n.PuppeVorlage)
+	}
+	if s4.In("en").PuppeVorlage == nil {
+		t.Error("S-04 en: puppe_vorlage fehlt")
 	}
 }

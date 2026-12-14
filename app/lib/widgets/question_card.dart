@@ -12,7 +12,15 @@ class QuestionCard extends StatefulWidget {
   final Question question;
   final ValueChanged<Object> onAnswer;
   final bool busy;
-  const QuestionCard({super.key, required this.question, required this.onAnswer, this.busy = false});
+
+  /// Chat (02-dialog.md, Abschnitt 2e): Fragetext, Hinweis und Liste stehen in der Sprechblase des Assistenten;
+  /// Einfachauswahl beantwortet die Frage sofort (Schnellantwort).
+  final bool chat;
+  const QuestionCard({super.key, required this.question, required this.onAnswer, this.busy = false, this.chat = false});
+
+  /// Einfachauswahl ohne Zusatzfeld: im Chat per Antippen beantwortet.
+  static bool isQuickReply(Question q) =>
+      !const {'text', 'multi', 'equipment', 'bodymap', 'yesno_text', 'number'}.contains(q.type) && q.id != 'F3' && q.id != 'R11_SCHMERZ';
   @override
   State<QuestionCard> createState() => _QuestionCardState();
 }
@@ -50,6 +58,8 @@ class _QuestionCardState extends State<QuestionCard> {
   /// F11 (multi) und F12 (equipment) sind Mehrfachauswahlen.
   bool get _isMulti => widget.question.type == 'multi' || widget.question.type == 'equipment' || widget.question.type == 'bodymap';
 
+  bool get _quick => widget.chat && QuestionCard.isQuickReply(widget.question);
+
   bool get _isPain => widget.question.id == 'F3' || widget.question.id == 'R11_SCHMERZ';
 
   Object? get _value {
@@ -78,10 +88,13 @@ class _QuestionCardState extends State<QuestionCard> {
             selected: _selected == o.value,
             onTap: widget.busy
                 ? null
-                : () => setState(() {
+                : () {
+                    setState(() {
                       _selected = o.value;
                       _text.clear();
-                    }),
+                    });
+                    if (_quick) widget.onAnswer(o.value);
+                  },
           ),
           const SizedBox(height: MW.gap),
         ],
@@ -92,7 +105,7 @@ class _QuestionCardState extends State<QuestionCard> {
     final unsure = widget.question.options.any((o) => o.value == 'unsicher');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       LayoutBuilder(builder: (context, c) {
-        final size = ((c.maxWidth - 10 * 4) / 11).clamp(24.0, 40.0);
+        final size = ((c.maxWidth - 10 * 4) / 11).clamp(20.0, 40.0);
         return Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -228,35 +241,43 @@ class _QuestionCardState extends State<QuestionCard> {
         MwCard.primary(child: Text(q.hinweis ?? l.chooseAnswer, style: const TextStyle(fontSize: 13, color: MW.ink))),
         const SizedBox(height: MW.gap),
       ],
-      Text(q.text, style: MW.question),
-      if (!q.rueckfrage && q.hinweis != null && q.hinweis!.isNotEmpty) ...[
-        const SizedBox(height: 6),
-        Text(q.hinweis!, style: MW.small),
-      ],
-      const SizedBox(height: MW.gap),
-      if (q.items.isNotEmpty) ...[
-        MwCard(
-          key: const Key('question_items'),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (final it in q.items)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.warning_amber_rounded, size: 16, color: MW.danger)),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(it, style: const TextStyle(fontSize: 14, color: MW.ink))),
-                ]),
-              ),
-          ]),
-        ),
+      if (!widget.chat) ...[
+        Text(q.text, style: MW.question),
+        if (!q.rueckfrage && q.hinweis != null && q.hinweis!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(q.hinweis!, style: MW.small),
+        ],
         const SizedBox(height: MW.gap),
+        if (q.items.isNotEmpty) ...[
+          MwCard(key: const Key('question_items'), child: QuestionItems(q.items)),
+          const SizedBox(height: MW.gap),
+        ],
       ],
       ...body,
       if (hasUnsure) ...[
         Text(l.unsureNote, style: MW.small),
         const SizedBox(height: MW.gap),
       ],
-      MwButton(_isText && _text.text.trim().isEmpty ? l.skip : l.next, key: const Key('submit'), onPressed: widget.busy || _value == null ? null : _submit),
+      if (!_quick)
+        MwButton(_isText && _text.text.trim().isEmpty ? l.skip : l.next, key: const Key('submit'), onPressed: widget.busy || _value == null ? null : _submit),
     ]);
   }
+}
+
+/// Liste wie die Warnzeichen bei V1.
+class QuestionItems extends StatelessWidget {
+  final List<String> items;
+  const QuestionItems(this.items, {super.key});
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final it in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.warning_amber_rounded, size: 16, color: MW.danger)),
+              const SizedBox(width: 8),
+              Expanded(child: Text(it, style: const TextStyle(fontSize: 14, color: MW.ink))),
+            ]),
+          ),
+      ]);
 }

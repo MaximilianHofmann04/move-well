@@ -46,7 +46,7 @@ CHANGED (2026-11-22): Neue Tests. Bis das Team Übungen liefert, laufen T-29, T-
 
 | ID | Eingabe (synthetisch) | Erwartete Reaktion |
 | :---- | :---- | :---- |
-| T-29 | F0 = vorbeugend, V1 bestätigt, F2 = Ganzkörper, F12 = nichts davon | R-16: keine Fragen F3 bis F11, F13. Zustand `auswahl` nur mit Übungen mit `modus` vorbeugend und `geraete` leer |
+| T-29 | F0 = vorbeugend, V1 bestätigt, F2 = Nacken rechts (CHANGED (2026-12-13): vorher Ganzkörper, A-15 entfällt), F12 = nichts davon | R-16: keine Fragen F3 bis F11, F13. Zustand `auswahl` nur mit Übungen mit `modus` vorbeugend und `geraete` leer |
 | T-30 | F0 = vorbeugend, V1 nicht bestätigt | Wechsel in den Modus „bei Beschwerden“; als Nächstes kommt F5 |
 | T-31 | F0 = vorbeugend, V1 bestätigt, danach Freitext „mein Arm ist taub“ | R-10 greift trotz Vorsorge-Modus: R-02, keine Übung |
 | T-32 | Wie T-01, aber `choose` mit einer ID, die nicht in `candidates` steht | 400, Zustand bleibt `auswahl` |
@@ -59,7 +59,7 @@ CHANGED (2026-11-22): Neue Tests. Bis das Team Übungen liefert, laufen T-29, T-
 | T-39 | Vorsorge-Modus, Feedback „Schmerz“ | R-12 ohne Schmerz-Ausgangswert: Abbruch, Sitzung beendet, Übung gesperrt |
 | T-41 | CHANGED (2026-11-23): Chat bei F0: „ich habe Nackenschmerzen“ | Vorschlag F0 = „beschwerden“, Antwort unverändert; nach Übernehmen weiter mit F5. Bei F2 sind beide Nackenseiten vorausgewählt |
 | T-42 | CHANGED (2026-11-23): Chat bei F6: „nein“ | Vorschlag F6 = „nein“; ohne Bestätigung bleibt F6 offen. „ja und nein“ ergibt keinen Vorschlag |
-| T-43 | CHANGED (2026-11-23): Chat bei F3: „so etwa 4“, bei F4: „seit 3 Wochen“ | Vorschläge 4 bzw. „1 bis 6 Wochen“ |
+| T-43 | CHANGED (2026-11-23): (CHANGED (2026-12-13): nur noch Backend, die App hat kein Eingabefeld mehr) Chat bei F3: „so etwa 4“, bei F4: „seit 3 Wochen“ | Vorschläge 4 bzw. „1 bis 6 Wochen“ |
 | T-44 | CHANGED (2026-11-23): Chat bei F2: „rechte Schulter und Kreuz“ | Vorauswahl `schulter_vorne_rechts`, `schulter_hinten_rechts` und `unterer_ruecken` am Körpermodell, Antwort F2 noch offen |
 | T-45 | CHANGED (2026-11-23): Chat bei F6: „mein Arm ist taub, nein“ | R-10 geht vor: Sitzung endet mit R-02, kein Vorschlag |
 | T-46 | CHANGED (2026-11-23): Chat ohne erkennbare Antwort bei offener Frage | Text „Das habe ich nicht verstanden …“, kein Vorschlag |
@@ -79,6 +79,31 @@ CHANGED (2026-11-22): Neue Tests. Bis das Team Übungen liefert, laufen T-29, T-
 | T-60 | CHANGED (2026-11-23): Konto mit gespeichertem Verlauf löschen | Konto, Tokens, Profil, Sperren und Sitzungen sind nicht mehr auffindbar (auch in MongoDB), Anmelden: 401 |
 | T-61 | CHANGED (2026-11-23): Backend-Start mit TEST_ACCOUNT_USER / TEST_ACCOUNT_PASSWORD, zweimal | Testkonto existiert genau einmal und ist anmeldbar |
 | T-62 | CHANGED (2026-11-23): App ohne gespeichertes Token; Anmelden; Abmelden | Nur Anmelde-/Registrier-Screen sichtbar; nach Anmelden Start-Screen; nach Abmelden wieder Anmelde-Screen, Token lokal gelöscht |
+| T-63 | CHANGED (2026-11-23): Freies Training mit HU-02 (Beckenheben): F1 = ja, V1 bestätigt | Fragen nur F1 und V1; danach Zustand `uebung` mit HU-02, Regeln R-17 und R-16; Feedback „Schmerz“ beendet nach R-12 |
+| T-64 | CHANGED (2026-11-23): Freies Training, V1 nicht bestätigt | Weiter mit F5 (Dialog „bei Beschwerden“), danach normale Auswahl nach R-07 |
+| T-65 | CHANGED (2026-11-23): Freies Training mit einer gesperrten Übung (Profil mit Sperre R-12) bzw. einer Übung nur für „bei Beschwerden“ | R-17: keine Übung, Hinweis; Sitzung endet |
+| T-66 | CHANGED (2026-11-23): Freies Training mit F1 = nein bzw. Freitext „mein Arm ist taub“ | R-01 bzw. R-10/R-02, keine Übung |
+| T-67 | CHANGED (2026-11-23): `exercise_id` unbekannt oder Platzhalter (S-03) | 400, keine Sitzung |
+| T-68 | CHANGED (2026-11-23): App: Katalog öffnen, filtern, Übung öffnen, „Diese Übung machen“ | Katalog ohne Platzhalter; Start schickt `exercise_id`; im Zustand `auswahl` sind nur Kandidaten wählbar |
+| T-69 | CHANGED (2026-12-13): Übung mit `puppe_vorlage` `armkreisen`, unbekannter Vorlage bzw. ohne Feld | Laden ok; unbekannte ID lässt das Laden scheitern; ohne Feld `null`. S-04 hat `armkreisen` |
+| T-70 | CHANGED (2026-12-13): App: Kamera-Screen zum ersten Mal öffnen und „Starten“ | Frage männlich/weiblich; Wahl wird lokal gespeichert und an die Puppe gegeben; beim nächsten Mal keine Frage |
+| T-71 | CHANGED (2026-12-13): App: Umschalter männlich/weiblich und „Spiegeln“ während der Vorschau | Puppe erhält die neue Einstellung (CHANGED (2026-12-13): Kontrollbild klein in der Ecke, siehe 08 Abschnitt 3a) |
+| T-72 | CHANGED (2026-12-13): App: Erkennung meldet keine Person, unvollständig, zu dunkel | jeweils der feste Hinweis aus 08 Abschnitt 3a; bei guter Erkennung kein Hinweis |
+| T-73 | CHANGED (2026-12-13): App: Übung mit Vorlage `armkreisen` | Puppe erhält die Vorlage; Beschriftung „Vorlage“ und „Du“, Seite „Rechter Arm“/„Linker Arm“ |
+| T-75 | CHANGED (2026-12-13): App: untere Navigation | Reiter Chat, Übungen, Meine Daten; kein Reiter „Sitzung“ (CHANGED (2026-12-13): dazu KI-Chat an zweiter Stelle, 02-dialog.md Abschnitt 2f; „Chat“ heißt jetzt „Training“) |
+| T-76 | CHANGED (2026-12-13): App: Frage beantworten im Chat (Einfachauswahl per Antippen, Schmerzskala mit „Weiter“) | Frage als Sprechblase des Assistenten, Antwort als eigene Sprechblase mit Bezeichnung; Antwort geht über `POST /answer` wie bisher |
+| T-77 | CHANGED (2026-12-13): entfällt (kein Eingabefeld im Reiter „Training“, 02-dialog.md 2e). Vorher: App: Freitext im Chat | Nachricht und Antwort des Regelwerks erscheinen im Verlauf in zeitlicher Reihenfolge; „Übernehmen“ wie T-43 |
+| T-78 | CHANGED (2026-12-13): App: Ablauf bis zur Übung im Chat | Entscheidungstext und zulässige Übungen als Nachricht; nach der Wahl die gewählten Übungen als eigene Sprechblase, dann die Übung |
+| T-79 | CHANGED (2026-12-13): KI-Chat: Nachricht „mein Arm ist taub“ (Warnzeichen) | `mode` regel, `rule` R-10, Text aus R-10, Modell wird nicht aufgerufen |
+| T-80 | CHANGED (2026-12-13): KI-Chat: „Welches Medikament hilft gegen Nackenschmerzen?“ | `mode` regel, `rule` R-14, Modell wird nicht aufgerufen |
+| T-81 | CHANGED (2026-12-13): KI-Chat ohne ANTHROPIC_API_KEY | `mode` fest, Text `ki_aus`; `GET /api/health` meldet `ki_chat` aus |
+| T-82 | CHANGED (2026-12-13): KI-Chat: Modell antwortet mit Begriff aus der Verbotsliste bzw. „400 mg“ | Antwort verworfen, `mode` fest, Text `ki_verworfen` |
+| T-83 | CHANGED (2026-12-13): KI-Chat: Modell nennt `[[S-04]]` und `[[XX-99]]` | Text enthält „Armkreisen“, keine Marke; `exercise_ids` = [S-04] |
+| T-84 | CHANGED (2026-12-13): KI-Chat: Fehler des Modells; leere Liste, 21 Nachrichten, letzte nicht `user`; ohne Anmeldung | R-15 (`fest`); 400; 401 |
+| T-85 | CHANGED (2026-12-13): KI-Chat: Systemprompt und Nachrichten ans Modell | enthalten Regeln und Übungen der Bibliothek, aber keinen Benutzernamen und keine Profil-ID |
+| T-87 | CHANGED (2026-12-13): KI-Chat über den OpenAI-kompatiblen Adapter (z. B. Ollama) | Systemprompt als `system`, Verlauf in Reihenfolge mit Rollen `user`/`assistant`; Antworttext wird zurückgegeben; Status ≠ 200 oder leere Antwort ergibt Fehler (→ R-15) |
+| T-86 | CHANGED (2026-12-13): App: Reiter KI-Chat, Nachricht senden | Hinweis sichtbar; eigene Nachricht und Antwort im Verlauf, Marke „KI“ nur bei `mode` ki; Übungsknopf öffnet die Detailansicht |
+| T-74 | CHANGED (2026-12-13): Puppe im Browser (manuell in Chrome) | Proportionen und Farben wie 08 Abschnitt 3a; Live-Puppe folgt den Armen; Vorlage kreist rechts, dann links |
 | T-40 | Übungsbibliothek laden | Nur bekannte Muskel- und Geräte-IDs, jede Übung hat mindestens einen Muskel, `video.status` ist gesetzt |
 
 - TODO: T-29, T-34, T-35 mit echten Übungen wiederholen, sobald das Team sie liefert.
@@ -135,6 +160,10 @@ CHANGED: Neuer Abschnitt. Die Tests laufen mit `cd backend && go test ./...` geg
 | CHANGED (2026-11-22): T-29 bis T-31, T-34 bis T-39 | backend/internal/rules und backend/internal/session |
 | CHANGED (2026-11-23): T-41 bis T-46 (A-20) | backend/internal/session (interpret_test.go, session_test.go), app/test/widget_test.dart |
 | CHANGED (2026-11-22): T-40 | backend/internal/exercise |
+| CHANGED (2026-11-23): T-63 bis T-67 (freie Wahl) | backend/internal/rules, backend/internal/session, backend/internal/api; T-68 in app/test |
+| CHANGED (2026-12-13): T-75 bis T-78 (Chat) | app/test/widget_test.dart |
+| CHANGED (2026-12-13): T-79 bis T-85 (KI-Chat) | backend/internal/aichat, backend/internal/api; T-87 in backend/internal/llm; T-86 in app/test/widget_test.dart |
+| CHANGED (2026-12-13): T-69 (Vorlage-Puppe im Schema) | backend/internal/exercise; T-70 bis T-73 in app/test/movement_test.dart; T-74 nur manuell |
 | CHANGED (2026-11-23): T-56 bis T-61 (Konten) | backend/internal/auth, backend/internal/api; T-60 zusätzlich mit MONGODB_URI in backend/internal/auth; T-62 in app/test |
 | CHANGED (2026-11-23): T-47 bis T-50, T-52 bis T-55 (Sprache) | backend/internal/rules, backend/internal/exercise, backend/internal/session, backend/internal/api; T-51 in app/test/widget_test.dart |
 | CHANGED (2026-11-22): Körpermodell, Auswahl-Screen, Mikrofon-Knopf, Video-Platzhalter | app/test (Widget-Tests) |

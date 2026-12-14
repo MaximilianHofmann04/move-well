@@ -193,6 +193,31 @@ func (e *Engine) selection(a Answers, blocked map[string]bool, extra ...string) 
 	return d
 }
 
+// CheckFree wertet R-17 aus: eine selbst gewählte Übung, geprüft wie im Vorsorge-Modus (R-16).
+// Muskeln und Geräte sind die der Übung, R-07 (b) und (c) sind damit erfüllt. R-01 und R-10 gehen vor.
+func (e *Engine) CheckFree(a Answers, id string, blocked map[string]bool) Decision {
+	if d := e.AgeCheck(a.F1); d != nil {
+		return *d
+	}
+	for _, t := range a.FreeTexts {
+		if d := e.FreeTextCheck(t); d != nil {
+			return *d
+		}
+	}
+	if x, ok := e.Lib.Get(id); ok && a.Vorsorge() {
+		chosen := a
+		chosen.F2, chosen.F12 = x.Muskeln, x.Geraete
+		if e.Eligible(x, chosen, blocked) {
+			d := e.decision(KindUebungen, false, "R-17", "R-16")
+			d.Exercises = []string{id}
+			return d
+		}
+	}
+	d := Decision{Kind: KindKeineUebung, Rules: []string{"R-17"}}
+	d.addText(e.Cfg, "R-17-nicht")
+	return d
+}
+
 // Eligible prüft R-07 und R-05 für eine einzelne Übung.
 func (e *Engine) Eligible(x exercise.Exercise, a Answers, blocked map[string]bool) bool {
 	// Keine fachliche Freigabe im Uni-Projekt: der Status steuert die Auswahl nicht (03-exercise-schema.md 2a).

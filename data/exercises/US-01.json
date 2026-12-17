@@ -1,0 +1,82 @@
+{
+  "id": "US-01",
+  "name": "Wadendehnung an der Wand",
+  "version": "0.1.0",
+  "bereich": "unterschenkel",
+  "platzhalter": false,
+  "quelle": "Enthält Informationen des öffentlichen Sektors, lizenziert unter der Open Government Licence v3.0. Bearbeitet und ins Deutsche übersetzt (KI-gestützt, nicht fachlich geprüft).",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [],
+    "text": []
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Stütz dich mit den Händen an einer Wand ab. Beuge das rechte Bein und stell das linke gestreckt mindestens eine Fußlänge nach hinten. Beide Füße stehen flach auf dem Boden.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Halte das linke Bein so gerade wie möglich und die linke Ferse am Boden. So wird die linke Wade gedehnt.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Wiederhole die Übung mit dem anderen Bein.",
+      "bild": null
+    }
+  ],
+  "dosierung": "3-mal pro Seite. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Wadenkrampf",
+    "Kribbeln/Taubheit im Bein oder Fuß",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "wade"
+  ],
+  "geraete": [
+    "wand"
+  ],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Calf stretch",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [],
+    "schritte": [
+      "Place your hands against a wall for stability. Bend the right leg and step the left leg back at least a foot's distance, keeping it straight. Both feet should be flat on the floor.",
+      "The left calf muscle is stretched by keeping the left leg as straight as possible and the left heel on the floor.",
+      "Repeat with the opposite leg."
+    ],
+    "dosierung": "Perform 3 on each side. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Calf cramp",
+      "Tingling/numbness in leg or foot",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Contains public sector information licensed under the Open Government Licence v3.0. Adapted (AI-assisted, not professionally reviewed)."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "https://www.nhs.uk/live-well/exercise/flexibility-exercises/ (Calf stretch), abgerufen 2026-11-08"
+}

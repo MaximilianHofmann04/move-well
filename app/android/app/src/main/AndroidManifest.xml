@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Zugriff auf das Move-Well-Backend -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Spracheingabe (specs/06-privacy.md, Abschnitt 7) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:usesCleartextTraffic="true"
         android:label="app"
@@ -43,6 +45,9 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 </manifest>

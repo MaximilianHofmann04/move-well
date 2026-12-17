@@ -1,5 +1,15 @@
 # 04 – RAG / Wissensbasis
 
+> **CHANGED (2026-11-22): Entfällt.** Entscheidung des Teams am 2026-11-22: Das MVP enthält keine Wissensbasis und kein RAG mehr. Übungen kommen nur aus data/exercises/ (03-exercise-schema.md), Erklärungen zu Regelentscheidungen nur aus den festen Texten in data/rules/config.json.
+>
+> Folgen für die Umsetzung:
+> * Entfernt werden: data/knowledge/, das Paket backend/internal/knowledge, der Endpunkt POST /api/knowledge/ask, das Feld `erklaerung` in der Sitzungsansicht, der Wissens-Screen der App und die Vektorsuche in MongoDB.
+> * Freitext wird weiter nach R-10 und R-14 geprüft. Greift keine Regel, antwortet ein fester Text (02-dialog.md, Abschnitt 2a).
+> * data/sources/nhs/ bleibt als Quelle für Übungen erhalten.
+> * Die Tests T-25 bis T-28 entfallen (07-acceptance-tests.md).
+>
+> Der folgende Text bleibt nur zur Nachvollziehbarkeit stehen und gilt nicht mehr.
+
 > Quelle: `_quelle-skizze.md`, Notizen am Ende der Skizze („Knowledge Base?“, „RAG“) und Kap. 7 („geprüfte Wissensbasis“).
 
 ## Vorhandene Angaben

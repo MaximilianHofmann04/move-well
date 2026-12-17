@@ -30,10 +30,39 @@
   ],
   "prioritaet": null,
   "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "schulter_vorne",
+    "schulter_hinten"
+  ],
+  "geraete": [],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
   "freigabe": {
     "status": "entwurf",
     "pruefer": null,
     "datum": null
+  },
+  "en": {
+    "name": "TODO Team",
+    "voraussetzungen_text": "TODO Team",
+    "ausschluesse_text": [
+      "TODO Team"
+    ],
+    "schritte": [
+      "TODO Team"
+    ],
+    "dosierung": "TODO Team",
+    "abbruchregeln": [
+      "TODO Team"
+    ],
+    "quelle": "TODO Team"
   },
   "spec_quelle": "specs/03-exercise-schema.md, Platzhalter"
 }

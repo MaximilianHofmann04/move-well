@@ -3,84 +3,62 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../api/models.dart';
-import '../api/profile_storage.dart';
+import '../l10n/l10n.dart';
 import '../theme.dart';
-import '../widgets/common.dart';
+import '../widgets/chat.dart';
 import '../widgets/exercise_card.dart';
+import '../widgets/exercise_choice.dart';
 import '../widgets/question_card.dart';
-
-/// Kurztexte für die Regel-Annotationen (specs/01-rules.md).
-const ruleShort = {
-  'R-01': 'Alter < 18: Dialog endet',
-  'R-02': 'Warnzeichen: keine Übungen, Sitzung endet',
-  'R-03': 'Schmerz ≥ 7: keine Übungen',
-  'R-04': 'OP, Verletzung oder Vorerkrankung: keine Übungen',
-  'R-05': 'Dauer über 6 Wochen: nur gekennzeichnete Übungen',
-  'R-06': 'Ärztliche Vorgabe: keine Übungen',
-  'R-07': 'nur freigegebene Übungen, max. 3 pro Sitzung',
-  'R-08': 'keine passende Übung: Abklärung',
-  'R-09': 'unklare Angabe: sichere Annahme',
-  'R-10': 'Warnzeichen im Freitext',
-  'R-11': 'unangenehm: Übung gesperrt',
-  'R-12': 'Schmerz: Abbruch und Sperre',
-  'R-13': 'zweimal unangenehm: Sitzung endet',
-};
-
-const questionRules = {
-  'F1': ['R-01'],
-  'F5': ['R-02', 'R-09'],
-  'F6': ['R-02', 'R-09'],
-  'F7': ['R-02', 'R-09'],
-  'F8': ['R-02', 'R-09'],
-  'F2': ['R-07'],
-  'F3': ['R-03', 'R-09'],
-  'F4': ['R-05'],
-  'F9': ['R-04', 'R-09'],
-  'F10': ['R-06'],
-  'F11': ['R-07'],
-  'R11_SCHMERZ': ['R-11', 'R-12'],
-};
-
-/// Stichworte, wenn mehrere Regeln in einer Annotation stehen (wie in Figma).
-const ruleTag = {
-  'R-01': 'Alter',
-  'R-02': 'Warnzeichen',
-  'R-03': 'Schmerz ≥ 7',
-  'R-04': 'Vorerkrankung',
-  'R-05': 'Dauer > 6 Wochen',
-  'R-06': 'ärztliche Vorgabe',
-  'R-07': 'Auswahl',
-  'R-08': 'keine Übung',
-  'R-09': 'unklare Angabe',
-  'R-10': 'Freitext',
-  'R-11': 'unangenehm',
-  'R-12': 'Schmerz',
-  'R-13': 'zweimal unangenehm',
-};
-
-String annotation(List<String> rules) {
-  final r = rules.toSet().toList();
-  if (r.isEmpty) return '';
-  if (r.length == 1) return 'Regel ${r.first} · ${ruleShort[r.first] ?? ''}';
-  return 'Regeln ${r.join(', ')} · ${r.map((x) => ruleTag[x] ?? x).join(' / ')}';
-}
 
 class SessionScreen extends StatefulWidget {
   final ApiClient api;
-  final ProfileStorage storage;
-  const SessionScreen({super.key, required this.api, required this.storage});
+  const SessionScreen({super.key, required this.api});
   @override
-  State<SessionScreen> createState() => _SessionScreenState();
+  State<SessionScreen> createState() => SessionScreenState();
 }
 
-class _SessionScreenState extends State<SessionScreen> {
+/// Öffentlich, damit der Übungskatalog die Sitzung lesen und eine Übung starten kann (02-dialog.md, Abschnitt 2d).
+class SessionScreenState extends State<SessionScreen> {
   SessionView? _view;
   bool _adult = false;
   bool _consent = false;
   bool _busy = false;
   String? _error;
-  final List<(String, Reply)> _chat = [];
-  final _chatInput = TextEditingController();
+  /// Chat-Verlauf der laufenden Sitzung (02-dialog.md, Abschnitt 2e). Nur in der App, wird nicht gespeichert.
+  final List<_Entry> _log = [];
+  final _current = GlobalKey();
+  final _scroll = ScrollController();
+  Catalog _catalog = Catalog.empty;
+  String? _lang;
+
+  /// Sprachwechsel (02-dialog.md, Abschnitt 2b): Sitzung und Katalog in der neuen Sprache neu lesen.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final code = Localizations.maybeLocaleOf(context)?.languageCode ?? 'de';
+    if (code == _lang) return;
+    final first = _lang == null;
+    _lang = code;
+    widget.api.language = code;
+    if (first) return;
+    _catalog = Catalog.empty;
+    final v = _view;
+    if (v != null) {
+      _run(() async {
+        await _loadCatalog();
+        final fresh = await widget.api.session(v.sessionId);
+        if (mounted && _view?.sessionId == fresh.sessionId) setState(() => _view = fresh);
+      });
+    }
+  }
+
+  Future<void> _loadCatalog() async {
+    try {
+      _catalog = await widget.api.catalog();
+    } on ApiException {
+      // ohne Katalog werden IDs angezeigt
+    }
+  }
 
   Future<void> _run(Future<void> Function() f) async {
     setState(() {
@@ -90,7 +68,7 @@ class _SessionScreenState extends State<SessionScreen> {
     try {
       await f();
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = apiError(context.l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -98,45 +76,121 @@ class _SessionScreenState extends State<SessionScreen> {
 
   /// Start wie Skizze 01: Altersbestätigung beantwortet F1 direkt (R-01 im Backend).
   Future<void> _start() => _run(() async {
-        final pid = _consent ? await widget.storage.load() : null;
-        var v = await widget.api.startSession(consent: _consent, profileId: pid);
-        if (v.profileId != null) await widget.storage.save(v.profileId!);
+        // Die Profil-ID kommt aus dem Konto (05-api.md, Abschnitt 3b).
+        var v = await widget.api.startSession(consent: _consent);
+        if (_catalog.muskeln.isEmpty) await _loadCatalog();
         if (v.question?.id == 'F1') {
+          final f1 = v.question!;
           v = await widget.api.answer(v.sessionId, 'F1', _adult ? 'ja' : 'nein');
+          _log
+            ..clear()
+            ..add(_Entry.bot(f1.text))
+            ..add(_Entry.user(_answerLabel(f1, _adult ? 'ja' : 'nein')));
         }
-        setState(() {
-          _view = v;
-          _chat.clear();
-        });
+        setState(() => _view = v);
+        _follow();
       });
 
   Future<void> _answer(Object value) => _run(() async {
-        final v = await widget.api.answer(_view!.sessionId, _view!.question!.id, value);
-        setState(() => _view = v);
+        final q = _view!.question!;
+        final v = await widget.api.answer(_view!.sessionId, q.id, value);
+        setState(() {
+          _log
+            ..add(_Entry.bot(q.text))
+            ..add(_Entry.user(_answerLabel(q, value)));
+          _view = v;
+        });
+        _follow();
+      });
+
+  /// Lesbare Antwort für die Sprechblase (02-dialog.md, Abschnitt 2e).
+  String _answerLabel(Question q, Object value) {
+    final l = context.l10n;
+    String one(Object v) {
+      if (q.type == 'yesno' || q.id == 'F1') {
+        switch (v) {
+          case 'ja':
+            return l.yes;
+          case 'nein':
+            return l.no;
+          case 'unsicher':
+            return l.unsureLong;
+        }
+      }
+      for (final o in q.options) {
+        if (o.value == v) return o.label;
+      }
+      return '$v';
+    }
+
+    if (value is List) return value.map((v) => one(v as Object)).join(', ');
+    if (value is String && value.trim().isEmpty) return l.skip;
+    return one(value);
+  }
+
+  /// Nach jeder Änderung zur aktuellen Nachricht scrollen.
+  void _follow() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = _current.currentContext;
+        if (c != null && mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      });
+
+  /// Aktuelle Sitzung, null ohne Sitzung.
+  SessionView? get view => _view;
+
+  /// Freies Training mit einer im Katalog gewählten Übung (R-17). Fragen F1 und V1 stellt das Backend.
+  Future<void> startFree(String exerciseId) => _run(() async {
+        final v = await widget.api.startSession(consent: _consent, exerciseId: exerciseId);
+        if (_catalog.muskeln.isEmpty) await _loadCatalog();
+        setState(() {
+          _view = v;
+          _log.clear();
+        });
+        _follow();
+      });
+
+  /// Eine Übung aus dem Katalog im Zustand „auswahl“ wählen; das Backend prüft sie (R-07).
+  Future<void> chooseOne(String exerciseId) => _choose([exerciseId]);
+
+  Future<void> _choose(List<String> ids) => _run(() async {
+        final names = {for (final e in _view!.candidates) e.id: e.name};
+        final v = await widget.api.choose(_view!.sessionId, ids);
+        setState(() {
+          _log.add(_Entry.user(ids.map((id) => names[id] ?? id).join(', ')));
+          _view = v;
+        });
+        _follow();
       });
 
   Future<void> _feedback(String rating, bool newSymptoms) => _run(() async {
-        final v = await widget.api.feedback(_view!.sessionId, _view!.exercise!.id, rating, newSymptoms: newSymptoms);
-        setState(() => _view = v);
+        final l = context.l10n;
+        final e = _view!.exercise!;
+        final v = await widget.api.feedback(_view!.sessionId, e.id, rating, newSymptoms: newSymptoms);
+        final label = switch (rating) {
+          'angenehm' => l.feedbackPleasant,
+          'unangenehm' => l.feedbackUnpleasant,
+          _ => l.feedbackPain,
+        };
+        setState(() {
+          _log.add(_Entry.user('${e.name}: $label'));
+          _view = v;
+        });
+        _follow();
       });
-
-  Future<void> _send() async {
-    final text = _chatInput.text.trim();
-    if (text.isEmpty || _view == null) return;
-    _chatInput.clear();
-    await _run(() async {
-      final (reply, v) = await widget.api.message(_view!.sessionId, text);
-      setState(() {
-        _chat.add((text, reply));
-        _view = v;
-      });
-    });
-  }
 
   void _reset() => setState(() {
         _view = null;
-        _chat.clear();
+        _log.clear();
       });
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Widget _entry(_Entry e) {
+    return ChatBubble(text: e.text, fromUser: e.user);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -144,115 +198,140 @@ class _SessionScreenState extends State<SessionScreen> {
     return Column(children: [
       Expanded(
         child: ListView(
+          controller: _scroll,
           padding: MW.pad,
           children: [
-            if (_error != null) ...[
-              MwCard.danger(child: Text(_error!, style: const TextStyle(fontSize: 14, color: MW.danger))),
-              const SizedBox(height: MW.gap),
-            ],
-            if (v == null) ..._startScreen() else ..._sessionContent(v),
-            for (final (q, r) in _chat) ReplyBubble(question: q, reply: r),
+            for (final e in _log) _entry(e),
+            KeyedSubtree(
+              key: _current,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOut,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(a), child: child),
+                ),
+                child: Column(
+                  key: ValueKey('${v?.sessionId}|${v?.state}|${v?.question?.id}|${v?.question?.rueckfrage}|${v?.exercise?.id}'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_error != null) ...[
+                      MwCard.danger(child: Text(_error!, style: const TextStyle(fontSize: 14, color: MW.danger))),
+                      const SizedBox(height: MW.gap),
+                    ],
+                    if (v == null) ..._startScreen() else ..._sessionContent(v),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
-      if (v != null) _chatBar(),
     ]);
   }
 
-  List<Widget> _startScreen() => [
-        const Text('Willkommen bei Move Well', style: MW.h1),
-        const SizedBox(height: MW.gap),
-        const Text(
-            'Ich bin ein KI-Assistent und zeige dir sanfte Übungen bei leichten Nacken- und Schulterbeschwerden. '
-            'Ich stelle keine Diagnosen und ersetze keine Behandlung.',
-            style: MW.bodyMuted),
-        const SizedBox(height: MW.gap),
-        OptionTile(
-          key: const Key('age'),
-          label: 'Ich bin 18 Jahre oder älter',
-          checkbox: true,
-          selected: _adult,
-          onTap: () => setState(() => _adult = !_adult),
-        ),
-        const SizedBox(height: MW.gap),
-        MwCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Expanded(child: Text('Verlauf speichern (optional)', style: MW.label)),
-              Switch(key: const Key('consent'), value: _consent, onChanged: (c) => setState(() => _consent = c)),
-            ]),
-            const SizedBox(height: 4),
-            const Text(
-                'Nur mit deiner ausdrücklichen Einwilligung. Einsicht, Export und Löschung jederzeit möglich. '
-                'Ohne Speicherung verfällt alles nach der Sitzung.',
-                style: MW.small),
+  List<Widget> _startScreen() {
+    final l = context.l10n;
+    return [
+      ChatBubble(text: l.welcomeTitle, hint: l.welcomeText, fromUser: false),
+      const SizedBox(height: 6),
+      OptionTile(
+        key: const Key('age'),
+        label: l.ageConfirm,
+        checkbox: true,
+        selected: _adult,
+        onTap: () => setState(() => _adult = !_adult),
+      ),
+      const SizedBox(height: MW.gap),
+      MwCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: Text(l.consentTitle, style: MW.label)),
+            Switch(key: const Key('consent'), value: _consent, onChanged: (c) => setState(() => _consent = c)),
           ]),
-        ),
-        const SizedBox(height: MW.gap),
-        MwButton('Weiter', key: const Key('start'), onPressed: _busy ? null : _start),
-        const SizedBox(height: MW.gap),
-        Align(alignment: Alignment.centerLeft, child: RuleAnnotation(annotation(['R-01']))),
-      ];
+          const SizedBox(height: 4),
+          Text(l.consentText, style: MW.small),
+        ]),
+      ),
+      const SizedBox(height: MW.gap),
+      MwButton(l.next, key: const Key('start'), onPressed: _busy ? null : _start),
+    ];
+  }
 
+  /// Aktuelle Nachricht des Assistenten mit Eingabe (02-dialog.md, Abschnitt 2e).
   List<Widget> _sessionContent(SessionView v) {
-    final rules = <String>[];
+    final l = context.l10n;
     final out = <Widget>[];
     for (final n in v.notices) {
-      if (n.rule != null) rules.add(n.rule!);
-      out
-        ..add(MwCard.primary(
-            child: Text(n.text, style: const TextStyle(fontSize: 13, color: MW.ink))))
-        ..add(const SizedBox(height: MW.gap));
+      out.add(ChatBubble(text: n.text, fromUser: false, highlight: true));
     }
     if (v.question != null) {
       final q = v.question!;
       if (v.questionNr != null && v.questionTotal != null) {
-        out
-          ..add(StepProgress(label: 'Frage ${v.questionNr} von ${v.questionTotal}', value: v.questionNr! / v.questionTotal!))
-          ..add(const SizedBox(height: MW.gap));
+        out.add(Padding(
+          padding: const EdgeInsets.only(left: 40, bottom: 10),
+          child: StepProgress(label: l.questionProgress(v.questionNr!, v.questionTotal!), value: v.questionNr! / v.questionTotal!),
+        ));
       }
-      out.add(QuestionCard(question: q, onAnswer: _answer, busy: _busy));
-      rules.addAll(questionRules[q.id] ?? []);
+      out
+        ..add(ChatBubble(
+          text: q.text,
+          fromUser: false,
+          hint: q.rueckfrage ? null : q.hinweis,
+          child: q.items.isEmpty ? null : KeyedSubtree(key: const Key('question_items'), child: QuestionItems(q.items)),
+        ))
+        ..add(BotRow(showAvatar: false, child: QuestionCard(question: q, onAnswer: _answer, busy: _busy, chat: true)));
+    }
+    if (v.state == 'auswahl') {
+      final texts = v.decision?.texts ?? const <String>[];
+      if (texts.isNotEmpty) out.add(ChatBubble(text: texts.join(' '), fromUser: false));
+      out.add(BotRow(
+        showAvatar: texts.isEmpty,
+        child: ExerciseChoice(
+          key: ValueKey('choice_${v.sessionId}'),
+          candidates: v.candidates,
+          max: v.choiceMax,
+          busy: _busy,
+          catalog: _catalog,
+          onChoose: _choose,
+        ),
+      ));
     }
     if (v.state == 'uebung' && v.exercise != null) {
-      out.add(ExerciseCard(
-        exercise: v.exercise!,
-        current: v.progressCurrent,
-        total: v.progressTotal,
-        busy: _busy,
-        onFeedback: _feedback,
-      ));
+      out
+        ..add(ChatBubble(text: l.chatLetsGo, fromUser: false))
+        ..add(MwCard(
+          padding: const EdgeInsets.all(18),
+          child: ExerciseCard(
+            exercise: v.exercise!,
+            current: v.progressCurrent,
+            total: v.progressTotal,
+            busy: _busy,
+            catalog: _catalog,
+            onFeedback: _feedback,
+          ),
+        ));
     }
     if (v.state == 'ende') {
       out.addAll(_endScreen(v));
-      rules.addAll([...?v.decision?.rules, ...v.endRules]);
-    }
-    if (v.erklaerung.isNotEmpty && (v.state == 'ende' || v.state == 'uebung')) {
-      out
-        ..add(const SizedBox(height: MW.gap))
-        ..add(SourceList(v.erklaerung, title: 'Warum? Erklärung aus der Wissensbasis'));
-    }
-    if (rules.isNotEmpty) {
-      out
-        ..add(const SizedBox(height: MW.gap))
-        ..add(Align(alignment: Alignment.centerLeft, child: RuleAnnotation(annotation(rules))));
     }
     return out;
   }
 
   List<Widget> _endScreen(SessionView v) {
+    final l = context.l10n;
     final d = v.decision;
     final warn = d?.kind == 'warnzeichen';
     final aborted = v.endRules.contains('R-12');
     final texts = (d != null && d.kind != 'uebungen') ? d.texts : <String>[];
     final (title, danger) = switch (d?.kind) {
-      'warnzeichen' => ('Bitte lass dich ärztlich abklären', true),
-      'ende_alter' => ('Nur für Erwachsene', false),
-      'keine_uebung' => ('Keine passende Übung', false),
-      'abklaerung' => ('Bitte lass dich ärztlich abklären', false),
-      _ when aborted => ('Übung abgebrochen', true),
-      _ when v.endRules.isNotEmpty => ('Sitzung beendet', false),
-      _ => ('Sitzung abgeschlossen', false),
+      'warnzeichen' => (l.endWarnTitle, true),
+      'ende_alter' => (l.endAdultsOnly, false),
+      'keine_uebung' => (l.endNoExercise, false),
+      'abklaerung' => (l.endWarnTitle, false),
+      _ when aborted => (l.endAborted, true),
+      _ when v.endRules.isNotEmpty => (l.endStopped, false),
+      _ => (l.endDone, false),
     };
     final content = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: danger ? MW.danger : MW.ink)),
@@ -262,47 +341,28 @@ class _SessionScreenState extends State<SessionScreen> {
       danger ? MwCard.danger(child: content) : (texts.isEmpty ? MwCard(child: content) : MwCard.primary(child: content)),
       if (warn) ...[
         const SizedBox(height: MW.gap),
-        const MwCard(
-          key: Key('notruf'),
+        MwCard(
+          key: const Key('notruf'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Notfall?', style: MW.label),
-            SizedBox(height: 8),
-            Text('Bei Brustschmerz, Atemnot, Sprach- oder Sehstörung oder Lähmung sofort den Notruf wählen: 144 (Österreich) oder 112 (EU).',
-                style: TextStyle(fontSize: 14, color: MW.muted)),
+            Text(l.emergencyTitle, style: MW.label),
+            const SizedBox(height: 8),
+            Text(l.emergencyText, style: const TextStyle(fontSize: 14, color: MW.muted)),
           ]),
         ),
         const SizedBox(height: MW.gap),
-        MwButton('Notruf 144 anrufen', kind: MwButtonKind.danger, icon: Icons.call, onPressed: () => launchUrl(Uri.parse('tel:144'))),
+        MwButton(l.emergencyCall, kind: MwButtonKind.danger, icon: Icons.call, onPressed: () => launchUrl(Uri.parse('tel:144'))),
       ],
       const SizedBox(height: MW.gap),
-      MwButton(warn ? 'Sitzung beenden' : 'Neue Sitzung', key: const Key('restart'), kind: MwButtonKind.secondary, onPressed: _reset),
+      MwButton(warn ? l.endSession : l.newSession, key: const Key('restart'), kind: MwButtonKind.secondary, onPressed: _reset),
     ];
   }
 
-  Widget _chatBar() => Container(
-        color: MW.surface,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-            child: Row(children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('chat_input'),
-                  controller: _chatInput,
-                  decoration: const InputDecoration(hintText: 'Frage stellen oder Beschwerden beschreiben', isDense: true),
-                  onSubmitted: (_) => _send(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                key: const Key('chat_send'),
-                style: IconButton.styleFrom(backgroundColor: MW.primary),
-                onPressed: _busy ? null : _send,
-                icon: const Icon(Icons.send, color: Colors.white),
-              ),
-            ]),
-          ),
-        ),
-      );
+}
+
+/// Eintrag im Chat-Verlauf: Nachricht des Assistenten, eigene Nachricht oder Antwort auf Freitext.
+class _Entry {
+  final String text;
+  final bool user;
+  const _Entry.bot(this.text) : user = false;
+  const _Entry.user(this.text) : user = true;
 }

@@ -1,0 +1,89 @@
+{
+  "id": "BR-02",
+  "name": "Brustdehnung im Türrahmen",
+  "version": "0.1.0",
+  "bereich": "brust",
+  "platzhalter": false,
+  "quelle": "Eigene Zusammenstellung einer gängigen Übung (KI-gestützt, Uni-Prototyp), nicht fachlich geprüft.",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [
+      "schulterluxation_3m"
+    ],
+    "text": [
+      "Schulterluxation in den letzten 3 Monaten"
+    ]
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Stell dich in einen Türrahmen. Leg die Unterarme etwa auf Schulterhöhe an den Rahmen, die Ellbogen sind gebeugt.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Mach einen kleinen Schritt nach vorne, bis du eine sanfte Dehnung in der Brust spürst. Der Rücken bleibt gerade.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Halte die Dehnung und geh dann langsam zurück.",
+      "bild": null
+    }
+  ],
+  "dosierung": "20 bis 30 Sekunden halten, 3-mal. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Kribbeln/Taubheit in Arm oder Hand",
+    "stechender Schmerz",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "brust",
+    "schulter_vorne"
+  ],
+  "geraete": [
+    "tuerrahmen"
+  ],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Doorway chest stretch",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [
+      "Shoulder dislocation in the last 3 months"
+    ],
+    "schritte": [
+      "Stand in a doorway. Place your forearms on the door frame at about shoulder height, elbows bent.",
+      "Take a small step forward until you feel a gentle stretch across your chest. Keep your back straight.",
+      "Hold the stretch, then slowly step back."
+    ],
+    "dosierung": "Hold for 20 to 30 seconds, 3 times. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Tingling/numbness in arm or hand",
+      "Stabbing pain",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Own compilation of a common exercise (AI-assisted, university prototype), not professionally reviewed."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "Eigene Zusammenstellung (Entscheidung von Max, 2026-11-23)"
+}

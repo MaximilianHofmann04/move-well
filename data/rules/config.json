@@ -24,6 +24,24 @@
     "lähmung",
     "gelähmt"
   ],
+  "warnzeichen_begriffe_en": [
+    "numb",
+    "chest pain",
+    "paralys",
+    "paralyz"
+  ],
+  "notruf_begriffe_en": [
+    "chest pain",
+    "shortness of breath",
+    "short of breath",
+    "speech problem",
+    "slurred speech",
+    "slurred",
+    "vision problem",
+    "blurred vision",
+    "paralys",
+    "paralyz"
+  ],
   "texte": {
     "R-01": "Dieser Dienst ist nur für Erwachsene ab 18 Jahren. Der Dialog endet hier.",
     "R-02": "Deine Angaben können auf ein Warnzeichen hinweisen. Ich schlage dir keine Übungen vor. Bitte suche umgehend ärztliche Hilfe.",
@@ -43,7 +61,59 @@
     "R-14": "Das liegt außerhalb meines Angebots. Zu Diagnosen wende dich bitte an eine Ärztin oder einen Arzt, zu Medikamenten an eine Apotheke.",
     "R-15": "Der Sprachdienst ist gerade nicht verfügbar. Ich nutze die festen Standardtexte.",
     "ende": "Danke fürs Mitmachen. Wenn deine Beschwerden fortbestehen, lass sie bitte ärztlich abklären.",
-    "kein_treffer": "Ich bin eine Physiotherapie-App für leichte Nacken- und Schulterbeschwerden. Dazu kann ich dir leider nichts sagen."
+    "R-16": "Du trainierst vorbeugend, deshalb frage ich keine Gesundheitsangaben ab. Brich jede Übung sofort ab, wenn Beschwerden auftreten. (Entwurf, TODO Team)",
+    "R-11-vorbeugend": "Die Übung wurde beendet und für diese Sitzung gesperrt.",
+    "A-13": "Zu deinen Angaben passt nur eine Übung aus der Bibliothek.",
+    "R-08-vorbeugend": "Für deine Auswahl gibt es noch keine passende Übung. Wähle andere Bereiche aus.",
+    "freitext": "Ich kann freie Fragen nicht beantworten. Bitte nutze die Auswahl.",
+    "freitext_unklar": "Das habe ich nicht verstanden. Antworte auf die Frage oben oder nutze die Auswahl.",
+    "vorschlag": "Meinst du: „{antwort}“? Tippe auf Übernehmen, wenn das stimmt.",
+    "vorschlag_markiert": "Ich habe am Körpermodell markiert: {antwort}. Prüfe die Auswahl und tippe auf Weiter.",
+    "vorschlag_gemerkt": "Ich merke mir für das Körpermodell: {antwort}.",
+    "R-09-ja": "Unklare Angabe: sichere Annahme „Ja“.",
+    "R-09-schmerz": "Unklare Angabe: sichere Annahme Schmerz 10.",
+    "R-11-alternative": "Du kannst noch eine Alternative versuchen.",
+    "R-17": "Du hast diese Übung selbst gewählt. Brich sie sofort ab, wenn eine Abbruchregel eintritt oder Beschwerden auftreten.",
+    "R-17-nicht": "Diese Übung ist für dich gerade nicht freigegeben. Starte eine normale Sitzung, dann zeige ich dir passende Übungen.",
+    "ki_aus": "Der KI-Chat ist gerade nicht eingerichtet. Im Training und unter Übungen findest du passende Übungen.",
+    "ki_verworfen": "Diese Antwort kann ich dir so nicht geben. Bei Fragen zu Diagnosen oder Medikamenten wende dich bitte an eine Ärztin, einen Arzt oder eine Apotheke."
+  },
+  "texte_en_hinweis": "Englische Entwürfe vom 2026-11-23, nicht fachlich geprüft (TODO Team, 02-dialog.md Abschnitt 2b).",
+  "texte_en": {
+    "R-01": "This service is only for adults aged 18 and over. The conversation ends here.",
+    "R-02": "Your answers may indicate a warning sign. I will not suggest any exercises. Please seek medical help immediately.",
+    "R-02-notruf": "If you have chest pain, shortness of breath, speech or vision problems or paralysis, call the emergency number: 144 in Austria, 112 across Europe.",
+    "R-03": "At this level of pain I will not suggest any exercises. Please have your symptoms checked by a doctor.",
+    "R-04": "Because of what you said about surgery, injuries or pre-existing conditions, I will not suggest any exercises. Please have your symptoms checked by a doctor.",
+    "R-05": "Your symptoms have lasted more than 6 weeks. Please also have them checked by a doctor.",
+    "R-06": "Because of the medical restriction, I will not suggest any exercises. Please contact your treating doctor.",
+    "R-07": "These exercises match your answers. Stop any exercise immediately if one of its stop rules applies.",
+    "R-08": "No exercise in the library matches your answers. Please have your symptoms checked by a doctor or physiotherapist.",
+    "R-09": "I could not clearly understand your answer. Please choose one of the answers.",
+    "R-10": "Your description contains a possible warning sign. I will not suggest any exercises. Please seek medical help immediately.",
+    "R-11": "The exercise has been stopped and blocked for this session. How strong is your pain now (0–10)?",
+    "R-11-ende": "There is no easier alternative for you today. If the symptoms persist, please have them checked by a doctor.",
+    "R-12": "Stop the exercise immediately. The session ends here. Please have your symptoms checked by a doctor.",
+    "R-13": "The exercises were uncomfortable twice in a row. The session ends here. Please have your symptoms checked.",
+    "R-14": "That is outside what I offer. For diagnoses please see a doctor, for medication ask a pharmacy.",
+    "R-15": "The language service is currently unavailable. I am using the fixed standard texts.",
+    "ende": "Thank you for taking part. If your symptoms persist, please have them checked by a doctor.",
+    "R-16": "You are training preventively, so I do not ask about your health. Stop any exercise immediately if symptoms occur. (Draft, TODO Team)",
+    "R-11-vorbeugend": "The exercise has been stopped and blocked for this session.",
+    "A-13": "Only one exercise in the library matches your answers.",
+    "R-08-vorbeugend": "There is no matching exercise for your selection yet. Choose other areas.",
+    "freitext": "I cannot answer open questions. Please use the options.",
+    "freitext_unklar": "I did not understand that. Answer the question above or use the options.",
+    "vorschlag": "Do you mean: “{antwort}”? Tap Accept if that is right.",
+    "vorschlag_markiert": "I have marked on the body model: {antwort}. Check the selection and tap Continue.",
+    "vorschlag_gemerkt": "I will remember this for the body model: {antwort}.",
+    "R-09-ja": "Unclear answer: safe assumption “Yes”.",
+    "R-09-schmerz": "Unclear answer: safe assumption pain 10.",
+    "R-11-alternative": "You can try one more alternative.",
+    "R-17": "You chose this exercise yourself. Stop it immediately if a stop rule applies or symptoms occur.",
+    "R-17-nicht": "This exercise is not available for you right now. Start a normal session and I will show you suitable exercises.",
+    "ki_aus": "The AI chat is not set up right now. You can find suitable exercises in Training and under Exercises.",
+    "ki_verworfen": "I cannot give you this answer. For questions about diagnoses or medication please see a doctor or a pharmacy."
   },
   "r14_begriffe": [
     "diagnose",
@@ -58,6 +128,23 @@
     "dosierung",
     "schmerzmittel"
   ],
+  "r14_begriffe_en": [
+    "diagnos",
+    "medication",
+    "medicine",
+    "ointment",
+    "cream",
+    "tablet",
+    "pill",
+    "ibuprofen",
+    "paracetamol",
+    "acetaminophen",
+    "diclofenac",
+    "dose",
+    "dosage",
+    "painkiller",
+    "pain killer"
+  ],
   "verbotsliste_ausgabe": [
     "ibuprofen",
     "paracetamol",
@@ -65,5 +152,538 @@
     "tablette",
     "schmerzmittel"
   ],
-  "hinweis_verbotsliste": "Ausgaben werden zusätzlich auf Dosierungsangaben wie '400 mg' geprüft. Vorläufig, TODO Team."
+  "verbotsliste_ausgabe_en": [
+    "ibuprofen",
+    "paracetamol",
+    "acetaminophen",
+    "diclofenac",
+    "tablet",
+    "pill",
+    "painkiller",
+    "pain killer"
+  ],
+  "hinweis_verbotsliste": "Ausgaben werden zusätzlich auf Dosierungsangaben wie '400 mg' geprüft. Vorläufig, TODO Team.",
+  "antwort_begriffe": {
+    "hinweis": "A-20, Entwurf (TODO Team). Ein Begriff trifft ein ganzes Wort oder eine Wortfolge. Mit * am Ende auch Wortanfänge (\"nacken*\" trifft \"Nackenschmerzen\"), mit * am Anfang auch Wortteile (\"*schmerz*\" trifft \"Nackenschmerzen\"). Groß-/Kleinschreibung und Umlaute egal. Antworten werden nur vorgeschlagen und müssen bestätigt werden.",
+    "ja": [
+      "ja",
+      "jap",
+      "jep",
+      "jo",
+      "genau",
+      "stimmt",
+      "richtig",
+      "trifft zu",
+      "doch"
+    ],
+    "nein": [
+      "nein",
+      "nee",
+      "nö",
+      "noe",
+      "stimmt nicht",
+      "trifft nicht zu",
+      "gar nicht",
+      "überhaupt nicht"
+    ],
+    "unsicher": [
+      "unsicher",
+      "weiß nicht",
+      "weiss nicht",
+      "keine ahnung",
+      "nicht sicher",
+      "vielleicht"
+    ],
+    "nichts": [
+      "nichts",
+      "nichts davon",
+      "keins",
+      "keines",
+      "gar nichts"
+    ],
+    "modus_beschwerden": [
+      "*schmerz*",
+      "beschwerde*",
+      "tut weh",
+      "weh",
+      "verspann*",
+      "zieht",
+      "steif",
+      "probleme"
+    ],
+    "modus_vorbeugend": [
+      "vorbeug*",
+      "vorsorg*",
+      "prävention",
+      "präventiv",
+      "fit bleiben",
+      "fit werden",
+      "trainieren",
+      "training",
+      "kräftigen",
+      "stärken"
+    ],
+    "links": [
+      "links",
+      "linke",
+      "linken",
+      "linker",
+      "linkes"
+    ],
+    "rechts": [
+      "rechts",
+      "rechte",
+      "rechten",
+      "rechter",
+      "rechtes"
+    ],
+    "koerper": {
+      "hals*": [
+        "hals_vorne"
+      ],
+      "nacken*": [
+        "nacken"
+      ],
+      "genick*": [
+        "nacken"
+      ],
+      "brust*": [
+        "brust"
+      ],
+      "schulterblatt*": [
+        "schulter_hinten"
+      ],
+      "schulter*": [
+        "schulter_vorne",
+        "schulter_hinten"
+      ],
+      "obere* rücken*": [
+        "oberer_ruecken"
+      ],
+      "untere* rücken*": [
+        "unterer_ruecken"
+      ],
+      "kreuz*": [
+        "unterer_ruecken"
+      ],
+      "lendenwirbel*": [
+        "unterer_ruecken"
+      ],
+      "lws": [
+        "unterer_ruecken"
+      ],
+      "rücken*": [
+        "oberer_ruecken",
+        "seitlicher_ruecken",
+        "unterer_ruecken"
+      ],
+      "bizeps*": [
+        "oberarm_vorne"
+      ],
+      "trizeps*": [
+        "oberarm_hinten"
+      ],
+      "oberarm*": [
+        "oberarm_vorne",
+        "oberarm_hinten"
+      ],
+      "unterarm*": [
+        "unterarm"
+      ],
+      "handgelenk*": [
+        "unterarm"
+      ],
+      "arm*": [
+        "oberarm_vorne",
+        "oberarm_hinten",
+        "unterarm"
+      ],
+      "bauch*": [
+        "bauch",
+        "bauch_seitlich"
+      ],
+      "hüfte*": [
+        "hueftbeuger"
+      ],
+      "leiste*": [
+        "hueftbeuger"
+      ],
+      "gesäß*": [
+        "gesaess"
+      ],
+      "po": [
+        "gesaess"
+      ],
+      "hintern": [
+        "gesaess"
+      ],
+      "oberschenkel*": [
+        "oberschenkel_vorne",
+        "oberschenkel_innen",
+        "oberschenkel_hinten"
+      ],
+      "bein*": [
+        "oberschenkel_vorne",
+        "oberschenkel_innen",
+        "oberschenkel_hinten",
+        "wade",
+        "schienbein"
+      ],
+      "wade*": [
+        "wade"
+      ],
+      "schienbein*": [
+        "schienbein"
+      ],
+      "sprunggelenk*": [
+        "fuss"
+      ],
+      "fuß*": [
+        "fuss"
+      ],
+      "füße*": [
+        "fuss"
+      ]
+    },
+    "geraete": {
+      "stuhl": [
+        "stuhl*"
+      ],
+      "wand": [
+        "wand",
+        "wände"
+      ],
+      "tuerrahmen": [
+        "türrahmen*",
+        "tür"
+      ],
+      "handtuch": [
+        "handt*"
+      ],
+      "matte": [
+        "*matte*",
+        "teppich*"
+      ],
+      "theraband": [
+        "theraband*",
+        "*band"
+      ],
+      "kurzhanteln": [
+        "*hantel*",
+        "wasserflasche*"
+      ],
+      "faszienrolle": [
+        "faszienrolle*",
+        "*rolle"
+      ],
+      "ball": [
+        "*ball*"
+      ]
+    },
+    "f11": {
+      "bandscheibenvorfall_hals": [
+        "bandscheibe*"
+      ],
+      "schleudertrauma_3m": [
+        "schleudertrauma*"
+      ],
+      "schulterluxation_3m": [
+        "*luxation*",
+        "ausgekugelt",
+        "ausgerenkt"
+      ],
+      "schwindel_kopfbewegung": [
+        "schwindel*"
+      ]
+    }
+  },
+  "antwort_begriffe_en": {
+    "hinweis": "A-21, englische Fassung von antwort_begriffe (Entwurf, TODO Team). Gleiche Syntax. Das Backend führt beide Fassungen zusammen und nutzt sie immer gemeinsam.",
+    "ja": [
+      "yes",
+      "yeah",
+      "yep",
+      "yup",
+      "correct",
+      "true",
+      "that's correct",
+      "that's true",
+      "it does",
+      "i do",
+      "of course",
+      "sure"
+    ],
+    "nein": [
+      "no",
+      "nope",
+      "nah",
+      "not at all",
+      "not really",
+      "doesn't apply",
+      "does not apply",
+      "i don't",
+      "i do not"
+    ],
+    "unsicher": [
+      "not sure",
+      "unsure",
+      "don't know",
+      "dont know",
+      "do not know",
+      "no idea",
+      "maybe",
+      "perhaps",
+      "i'm not sure"
+    ],
+    "nichts": [
+      "nothing",
+      "none",
+      "none of these",
+      "none of them",
+      "neither"
+    ],
+    "modus_beschwerden": [
+      "*pain*",
+      "hurt*",
+      "ache*",
+      "aching",
+      "sore",
+      "stiff",
+      "tight",
+      "tense",
+      "problem*",
+      "complaint*",
+      "symptom*",
+      "*ache"
+    ],
+    "modus_vorbeugend": [
+      "prevent*",
+      "stay fit",
+      "get fit",
+      "keep fit",
+      "train",
+      "training",
+      "workout",
+      "strengthen*",
+      "exercise"
+    ],
+    "links": [
+      "left"
+    ],
+    "rechts": [
+      "right"
+    ],
+    "koerper": {
+      "throat": [
+        "hals_vorne"
+      ],
+      "front of the neck": [
+        "hals_vorne"
+      ],
+      "neck*": [
+        "nacken"
+      ],
+      "chest*": [
+        "brust"
+      ],
+      "pec*": [
+        "brust"
+      ],
+      "shoulder blade*": [
+        "schulter_hinten"
+      ],
+      "shoulder*": [
+        "schulter_vorne",
+        "schulter_hinten"
+      ],
+      "upper back": [
+        "oberer_ruecken"
+      ],
+      "lower back": [
+        "unterer_ruecken"
+      ],
+      "lumbar": [
+        "unterer_ruecken"
+      ],
+      "back": [
+        "oberer_ruecken",
+        "seitlicher_ruecken",
+        "unterer_ruecken"
+      ],
+      "lats": [
+        "seitlicher_ruecken"
+      ],
+      "bicep*": [
+        "oberarm_vorne"
+      ],
+      "tricep*": [
+        "oberarm_hinten"
+      ],
+      "upper arm*": [
+        "oberarm_vorne",
+        "oberarm_hinten"
+      ],
+      "forearm*": [
+        "unterarm"
+      ],
+      "wrist*": [
+        "unterarm"
+      ],
+      "arm": [
+        "oberarm_vorne",
+        "oberarm_hinten",
+        "unterarm"
+      ],
+      "arms": [
+        "oberarm_vorne",
+        "oberarm_hinten",
+        "unterarm"
+      ],
+      "abs": [
+        "bauch",
+        "bauch_seitlich"
+      ],
+      "abdom*": [
+        "bauch",
+        "bauch_seitlich"
+      ],
+      "stomach": [
+        "bauch",
+        "bauch_seitlich"
+      ],
+      "belly": [
+        "bauch",
+        "bauch_seitlich"
+      ],
+      "core": [
+        "bauch",
+        "bauch_seitlich"
+      ],
+      "hip": [
+        "hueftbeuger"
+      ],
+      "hips": [
+        "hueftbeuger"
+      ],
+      "groin": [
+        "hueftbeuger"
+      ],
+      "glute*": [
+        "gesaess"
+      ],
+      "buttock*": [
+        "gesaess"
+      ],
+      "bum": [
+        "gesaess"
+      ],
+      "butt": [
+        "gesaess"
+      ],
+      "hamstring*": [
+        "oberschenkel_hinten"
+      ],
+      "quad*": [
+        "oberschenkel_vorne"
+      ],
+      "thigh*": [
+        "oberschenkel_vorne",
+        "oberschenkel_innen",
+        "oberschenkel_hinten"
+      ],
+      "leg": [
+        "oberschenkel_vorne",
+        "oberschenkel_innen",
+        "oberschenkel_hinten",
+        "wade",
+        "schienbein"
+      ],
+      "legs": [
+        "oberschenkel_vorne",
+        "oberschenkel_innen",
+        "oberschenkel_hinten",
+        "wade",
+        "schienbein"
+      ],
+      "calf": [
+        "wade"
+      ],
+      "calves": [
+        "wade"
+      ],
+      "shin*": [
+        "schienbein"
+      ],
+      "ankle*": [
+        "fuss"
+      ],
+      "foot": [
+        "fuss"
+      ],
+      "feet": [
+        "fuss"
+      ]
+    },
+    "geraete": {
+      "stuhl": [
+        "chair*"
+      ],
+      "wand": [
+        "wall",
+        "walls"
+      ],
+      "tuerrahmen": [
+        "door frame*",
+        "doorframe*",
+        "door*"
+      ],
+      "handtuch": [
+        "towel*"
+      ],
+      "matte": [
+        "mat",
+        "mats",
+        "yoga mat*",
+        "exercise mat*",
+        "carpet*",
+        "rug"
+      ],
+      "theraband": [
+        "*band",
+        "*bands",
+        "theraband*"
+      ],
+      "kurzhanteln": [
+        "*dumbbell*",
+        "weights",
+        "*bottle*"
+      ],
+      "faszienrolle": [
+        "foam roller*",
+        "*roller"
+      ],
+      "ball": [
+        "*ball*"
+      ]
+    },
+    "f11": {
+      "bandscheibenvorfall_hals": [
+        "herniated disc*",
+        "slipped disc*",
+        "disc",
+        "discs",
+        "disk"
+      ],
+      "schleudertrauma_3m": [
+        "whiplash*"
+      ],
+      "schulterluxation_3m": [
+        "*dislocat*"
+      ],
+      "schwindel_kopfbewegung": [
+        "dizz*",
+        "vertigo"
+      ]
+    }
+  }
 }

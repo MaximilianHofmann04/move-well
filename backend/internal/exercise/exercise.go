@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
-	"strings"
 )
 
 // Freigabestatus laut specs/03-exercise-schema.md, Abschnitt 2a.
@@ -40,6 +40,24 @@ type Freigabe struct {
 	Datum   *string `json:"datum"`
 }
 
+// Video ist vorerst ein Platzhalter (03-exercise-schema.md, Feld video).
+type Video struct {
+	URL    *string `json:"url"`
+	Status string  `json:"status"`
+}
+
+// Kriterium der Bewegungsrückmeldung (08-bewegungsfeedback.md, Abschnitt 4). Ausgewertet nur in der App.
+type Kriterium struct {
+	ID                string   `json:"id"`
+	Typ               string   `json:"typ"`
+	Punkte            []string `json:"punkte"`
+	MinGrad           *float64 `json:"min_grad"`
+	MaxGrad           *float64 `json:"max_grad"`
+	Phase             string   `json:"phase"`
+	TextErfuellt      string   `json:"text_erfuellt"`
+	TextNichtErfuellt string   `json:"text_nicht_erfuellt"`
+}
+
 type Exercise struct {
 	ID                      string          `json:"id"`
 	Name                    string          `json:"name"`
@@ -56,7 +74,16 @@ type Exercise struct {
 	Prioritaet              *int            `json:"prioritaet"`
 	AuchBeiLaengerAnhaltend bool            `json:"auch_bei_laenger_anhaltend"`
 	Freigabe                Freigabe        `json:"freigabe"`
-	SpecQuelle              string          `json:"spec_quelle,omitempty"`
+	Muskeln                 []string        `json:"muskeln"`
+	Geraete                 []string        `json:"geraete"`
+	Modus                   []string        `json:"modus"`
+	Video                   Video           `json:"video"`
+	Bewegungskriterien      []Kriterium     `json:"bewegungskriterien"`
+	// PuppeVorlage nennt die Vorlage-Bewegung der Puppe (08-bewegungsfeedback.md, Abschnitt 3a) oder ist nil.
+	PuppeVorlage *string `json:"puppe_vorlage"`
+	SpecQuelle   string  `json:"spec_quelle,omitempty"`
+	// EN ist die englische Fassung der Texte (03-exercise-schema.md, Abschnitt 2a). In(lang.EN) setzt sie ein.
+	EN *Translation `json:"en,omitempty"`
 }
 
 // Library ist die geladene, nur lesbare Übungsbibliothek.
@@ -109,8 +136,52 @@ func validate(e Exercise) error {
 	if e.ID == "" {
 		return fmt.Errorf("übung ohne id")
 	}
-	if e.Bereich != "nacken" && e.Bereich != "schulter" {
+	if !IsArea(e.Bereich) {
 		return fmt.Errorf("übung %s: ungültiger bereich %q", e.ID, e.Bereich)
+	}
+	if len(e.Muskeln) == 0 {
+		return fmt.Errorf("übung %s: muskeln fehlt", e.ID)
+	}
+	bereichPasst := false
+	for _, id := range e.Muskeln {
+		m, ok := MuscleByID(id)
+		if !ok {
+			return fmt.Errorf("übung %s: unbekannter muskel %q", e.ID, id)
+		}
+		bereichPasst = bereichPasst || m.Bereich == e.Bereich
+	}
+	if !bereichPasst {
+		return fmt.Errorf("übung %s: bereich %s passt zu keinem muskel", e.ID, e.Bereich)
+	}
+	for _, g := range e.Geraete {
+		if !IsEquipment(g) {
+			return fmt.Errorf("übung %s: unbekanntes gerät %q", e.ID, g)
+		}
+	}
+	if len(e.Modus) == 0 {
+		return fmt.Errorf("übung %s: modus fehlt", e.ID)
+	}
+	for _, md := range e.Modus {
+		if md != ModusVorbeugend && md != ModusBeschwerden {
+			return fmt.Errorf("übung %s: unbekannter modus %q", e.ID, md)
+		}
+	}
+	for _, k := range e.Bewegungskriterien {
+		if err := validateKriterium(k); err != nil {
+			return fmt.Errorf("übung %s: kriterium %q: %w", e.ID, k.ID, err)
+		}
+	}
+	if e.PuppeVorlage != nil && !IsPuppeVorlage(*e.PuppeVorlage) {
+		return fmt.Errorf("übung %s: unbekannte puppe_vorlage %q", e.ID, *e.PuppeVorlage)
+	}
+	switch e.Video.Status {
+	case VideoPlatzhalter:
+	case VideoVorhanden:
+		if e.Video.URL == nil || *e.Video.URL == "" {
+			return fmt.Errorf("übung %s: video vorhanden ohne url", e.ID)
+		}
+	default:
+		return fmt.Errorf("übung %s: ungültiger video.status %q", e.ID, e.Video.Status)
 	}
 	switch e.Freigabe.Status {
 	case StatusEntwurf, StatusGeprueft, StatusFreigegeben:
@@ -123,15 +194,71 @@ func validate(e Exercise) error {
 	if e.Platzhalter && e.Freigabe.Status == StatusFreigegeben {
 		return fmt.Errorf("übung %s: platzhalter darf nicht freigegeben sein", e.ID)
 	}
-	if strings.HasPrefix(e.ID, "N-") != (e.Bereich == "nacken") {
-		return fmt.Errorf("übung %s: präfix passt nicht zu bereich %s", e.ID, e.Bereich)
+	if err := validateTranslation(e); err != nil {
+		return fmt.Errorf("übung %s: en: %w", e.ID, err)
 	}
 	return nil
+}
+
+func validateKriterium(k Kriterium) error {
+	if k.ID == "" {
+		return fmt.Errorf("id fehlt")
+	}
+	if k.Typ != "winkel" {
+		return fmt.Errorf("unbekannter typ %q", k.Typ)
+	}
+	if len(k.Punkte) != 3 {
+		return fmt.Errorf("winkel braucht genau 3 punkte")
+	}
+	for _, p := range k.Punkte {
+		if !slices.Contains(PosePoints, p) {
+			return fmt.Errorf("unbekannter punkt %q", p)
+		}
+	}
+	if k.Phase != "maximum" && k.Phase != "durchgehend" {
+		return fmt.Errorf("unbekannte phase %q", k.Phase)
+	}
+	if k.MinGrad != nil && k.MaxGrad != nil && *k.MinGrad > *k.MaxGrad {
+		return fmt.Errorf("min_grad größer als max_grad")
+	}
+	return nil
+}
+
+// HasMode prüft R-07 (a).
+func (e Exercise) HasMode(mode string) bool { return slices.Contains(e.Modus, mode) }
+
+// TargetsAny prüft R-07 (b): mindestens ein Zielmuskel ist ausgewählt.
+func (e Exercise) TargetsAny(muscles map[string]bool) bool {
+	for _, m := range e.Muskeln {
+		if muscles[m] {
+			return true
+		}
+	}
+	return false
+}
+
+// NeedsOnly prüft R-07 (c): alle benötigten Geräte sind vorhanden.
+func (e Exercise) NeedsOnly(available map[string]bool) bool {
+	for _, g := range e.Geraete {
+		if !available[g] {
+			return false
+		}
+	}
+	return true
 }
 
 func (l *Library) Get(id string) (Exercise, bool) {
 	e, ok := l.byID[id]
 	return e, ok
+}
+
+// AllIn liefert alle Übungen mit Texten in der Sprache l.
+func (l *Library) AllIn(lg string) []Exercise {
+	out := l.All()
+	for i, e := range out {
+		out[i] = e.In(lg)
+	}
+	return out
 }
 
 // All liefert alle Übungen sortiert nach ID.

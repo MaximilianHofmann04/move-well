@@ -1,0 +1,92 @@
+{
+  "id": "S-04",
+  "name": "Armkreisen",
+  "version": "0.1.0",
+  "bereich": "schulter",
+  "platzhalter": false,
+  "quelle": "Eigene Zusammenstellung einer gängigen Übung (KI-gestützt, Uni-Prototyp), nicht fachlich geprüft.",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10. Genug Platz um dich herum, damit du mit dem ausgestreckten Arm nirgends anstößt."
+  },
+  "ausschluesse": {
+    "f11": [
+      "schulterluxation_3m"
+    ],
+    "text": [
+      "Schulter-OP < 6 Monate",
+      "bekannte Schulterluxation (< 3 Monate)"
+    ]
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Stell dich aufrecht hin, die Füße etwa hüftbreit auseinander. Leg eine Hand locker auf die Brust.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Lass den anderen Arm locker hängen. Führ ihn gestreckt langsam nach vorne, nach oben über den Kopf, nach hinten und wieder nach unten. Mach den Kreis nur so groß, wie es angenehm ist.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Kreise ruhig und gleichmäßig, ohne Schwung. Dann wechsle die Seite.",
+      "bild": null
+    }
+  ],
+  "dosierung": "Je Seite 5 langsame Kreise, etwa 2 Sekunden pro Kreis. 2 Durchgänge.",
+  "abbruchregeln": [
+    "Stechender Schmerz in der Schulter",
+    "Kribbeln oder Taubheit im Arm oder in der Hand",
+    "Schwindel",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "schulter_vorne",
+    "schulter_hinten"
+  ],
+  "geraete": [],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "puppe_vorlage": "armkreisen",
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Arm circles",
+    "voraussetzungen_text": "Pain ≤ 6/10. Enough space around you so your outstretched arm does not hit anything.",
+    "ausschluesse_text": [
+      "Shoulder surgery < 6 months ago",
+      "Known shoulder dislocation (< 3 months)"
+    ],
+    "schritte": [
+      "Stand up straight with your feet about hip-width apart. Rest one hand lightly on your chest.",
+      "Let the other arm hang loosely. Slowly move it, straight, forwards, up over your head, backwards and down again. Only make the circle as big as feels comfortable.",
+      "Circle calmly and evenly, without swinging. Then switch sides."
+    ],
+    "dosierung": "5 slow circles per side, about 2 seconds per circle. 2 rounds.",
+    "abbruchregeln": [
+      "Sharp pain in the shoulder",
+      "Tingling or numbness in the arm or hand",
+      "Dizziness",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Own compilation of a common exercise (AI-assisted, university prototype), not professionally reviewed."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "Eigene Zusammenstellung (Entscheidung von Max, 2026-11-23); Bewegung der Vorlage-Puppe aus physio-puppe/scripts/mannequin.py (2026-12-13)"
+}

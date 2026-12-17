@@ -34,20 +34,31 @@ type OpenAICompatible struct {
 }
 
 func NewOpenAICompatible(baseURL, model, apiKey string) *OpenAICompatible {
-	return &OpenAICompatible{BaseURL: strings.TrimRight(baseURL, "/"), Model: model, APIKey: apiKey, HTTP: &http.Client{Timeout: 20 * time.Second}}
+	// Kein fester Client-Timeout: jede Anfrage setzt ihren eigenen (lokale Modelle brauchen beim ersten Aufruf länger).
+	return &OpenAICompatible{BaseURL: strings.TrimRight(baseURL, "/"), Model: model, APIKey: apiKey, HTTP: &http.Client{}}
 }
 
 func (c *OpenAICompatible) Enabled() bool { return true }
 
 func (c *OpenAICompatible) Complete(ctx context.Context, system, user string) (string, error) {
-	body, _ := json.Marshal(map[string]any{
-		"model":       c.Model,
-		"temperature": 0,
-		"messages": []map[string]string{
-			{"role": "system", "content": system},
-			{"role": "user", "content": user},
-		},
-	})
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	return c.send(ctx, 0, []map[string]string{{"role": "system", "content": system}, {"role": "user", "content": user}})
+}
+
+// Chat ist der KI-Chat (02-dialog.md, Abschnitt 2f) über eine OpenAI-kompatible API, z. B. Ollama lokal.
+func (c *OpenAICompatible) Chat(ctx context.Context, system string, turns []Turn) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	defer cancel()
+	msgs := []map[string]string{{"role": "system", "content": system}}
+	for _, t := range turns {
+		msgs = append(msgs, map[string]string{"role": t.Role, "content": t.Text})
+	}
+	return c.send(ctx, 0.3, msgs)
+}
+
+func (c *OpenAICompatible) send(ctx context.Context, temperature float64, msgs []map[string]string) (string, error) {
+	body, _ := json.Marshal(map[string]any{"model": c.Model, "temperature": temperature, "messages": msgs})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
 		return "", err

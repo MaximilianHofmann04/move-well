@@ -1,0 +1,84 @@
+{
+  "id": "HU-03",
+  "name": "Gesäß-Lockerung mit dem Tennisball",
+  "version": "0.1.0",
+  "bereich": "huefte",
+  "platzhalter": false,
+  "quelle": "Eigene Zusammenstellung einer gängigen Übung (KI-gestützt, Uni-Prototyp), nicht fachlich geprüft.",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [],
+    "text": []
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Stell dich mit dem Rücken an eine Wand und klemm einen Tennisball zwischen Wand und rechte Gesäßhälfte.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Beweg dich mit leichtem Druck langsam auf und ab und zur Seite, bis du eine angenehm lockernde Stelle findest.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Wechsle die Seite.",
+      "bild": null
+    }
+  ],
+  "dosierung": "30 bis 60 Sekunden pro Seite, nur mit angenehmem Druck. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Ausstrahlung ins Bein",
+    "Kribbeln/Taubheit im Bein oder Fuß",
+    "stechender Schmerz",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "gesaess"
+  ],
+  "geraete": [
+    "ball",
+    "wand"
+  ],
+  "modus": [
+    "vorbeugend"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Glute release with a tennis ball",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [],
+    "schritte": [
+      "Stand with your back against a wall and place a tennis ball between the wall and the right side of your buttocks.",
+      "Move slowly up, down and sideways with gentle pressure until you find a spot that feels pleasantly loosening.",
+      "Change sides."
+    ],
+    "dosierung": "30 to 60 seconds per side, only with comfortable pressure. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Pain radiating into the leg",
+      "Tingling/numbness in leg or foot",
+      "Stabbing pain",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Own compilation of a common exercise (AI-assisted, university prototype), not professionally reviewed."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "Eigene Zusammenstellung (Entscheidung von Max, 2026-11-23)"
+}

@@ -1,0 +1,314 @@
+{
+  "@@locale": "de",
+  "languageName": "Deutsch",
+  "languageTooltip": "Sprache wählen",
+  "aiBadge": "KI-Assistent",
+  "footer": "KI-Assistent · keine Diagnose · kein Ersatz für ärztliche oder physiotherapeutische Behandlung",
+  "navSession": "Training",
+  "navMyData": "Meine Daten",
+  "backendUnreachable": "Backend nicht erreichbar ({url}).",
+  "@backendUnreachable": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeTitle": "Willkommen bei Move Well",
+  "welcomeText": "Ich bin ein KI-Assistent und zeige dir passende Übungen für den ganzen Körper: bei leichten Beschwerden oder zum vorbeugenden Training. Ich stelle keine Diagnosen und ersetze keine Behandlung.",
+  "ageConfirm": "Ich bin 18 Jahre oder älter",
+  "consentTitle": "Verlauf speichern (optional)",
+  "consentText": "Nur mit deiner ausdrücklichen Einwilligung. Einsicht, Export und Löschung jederzeit möglich. Ohne Speicherung verfällt alles nach der Sitzung.",
+  "next": "Weiter",
+  "skip": "Überspringen",
+  "questionProgress": "Frage {nr} von {total}",
+  "@questionProgress": {
+    "placeholders": {
+      "nr": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "endWarnTitle": "Bitte lass dich ärztlich abklären",
+  "endAdultsOnly": "Nur für Erwachsene",
+  "endNoExercise": "Keine passende Übung",
+  "endAborted": "Übung abgebrochen",
+  "endStopped": "Sitzung beendet",
+  "endDone": "Sitzung abgeschlossen",
+  "emergencyTitle": "Notfall?",
+  "emergencyText": "Bei Brustschmerz, Atemnot, Sprach- oder Sehstörung oder Lähmung sofort den Notruf wählen: 144 (Österreich) oder 112 (EU).",
+  "emergencyCall": "Notruf 144 anrufen",
+  "endSession": "Sitzung beenden",
+  "newSession": "Neue Sitzung",
+  "chatHint": "Schreib mir, z. B. „mein Nacken zieht seit 3 Tagen“",
+  "replySuggestion": "Vorschlag",
+  "replyNote": "Hinweis",
+  "accept": "Übernehmen",
+  "draftBadge": "Uni-Prototyp, nicht fachlich geprüft",
+  "yes": "Ja",
+  "no": "Nein",
+  "unsureLong": "Ich bin unsicher",
+  "dontKnow": "Weiß nicht",
+  "painNone": "kein Schmerz",
+  "painWorst": "stärkster Schmerz",
+  "numberHint": "Oder in eigenen Worten beschreiben",
+  "textHint": "Zum Beispiel: Seit ein paar Tagen zieht es im Nacken, vor allem abends.",
+  "yesNoTextHint": "Oder frei beschreiben",
+  "chooseAnswer": "Bitte wähle eine der Antworten.",
+  "unsureNote": "Wenn du unsicher bist, gehe ich vorsichtig vor und empfehle eine ärztliche Abklärung.",
+  "bodyLoading": "Körpermodell wird geladen …",
+  "bodyLoadError": "Körpermodell konnte nicht geladen werden.",
+  "bodyFront": "Vorne",
+  "bodyBack": "Hinten",
+  "sideRight": "rechts",
+  "sideLeft": "links",
+  "remove": "Entfernen",
+  "nothingSelected": "Noch nichts ausgewählt.",
+  "noEquipment": "ohne Geräte",
+  "equipment": "Geräte: {list}",
+  "@equipment": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseExercisesTitle": "Wähle deine Übungen",
+  "choiceOne": "Zu deinen Angaben passt eine Übung.",
+  "choiceMany": "{n} Übungen passen zu deinen Angaben. Wähle 1 bis {max} aus, in der Reihenfolge, in der du sie machen möchtest.",
+  "@choiceMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseExercises": "Übungen wählen",
+  "letsGo": "Los geht's ({n})",
+  "@letsGo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseProgress": "Übung {current} von {total} · {id}",
+  "@exerciseProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "stepProgress": "Schritt {current} von {total}",
+  "@stepProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "youNeed": "Du brauchst: {list}",
+  "@youNeed": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "stopAt": "Sofort abbrechen bei: {list}.",
+  "@stopAt": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "source": "Quelle: {source}",
+  "@source": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "finishExercise": "Übung abschließen",
+  "nextStep": "Nächster Schritt",
+  "abortExercise": "Übung abbrechen",
+  "targetsTitle": "Diese Muskeln werden angesprochen",
+  "movementCheck": "Ausführung mit Kamera prüfen",
+  "feedbackQuestion": "Wie hat sich die Übung angefühlt?",
+  "feedbackPleasant": "Angenehm",
+  "feedbackUnpleasant": "Unangenehm",
+  "feedbackPain": "Schmerz oder neue Symptome (Kribbeln, Schwindel)",
+  "feedbackPainNote": "Bei „Schmerz“ breche ich die Sitzung ab, sperre die Übung und empfehle eine ärztliche Abklärung.",
+  "videoUrl": "Video: {url}",
+  "@videoUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "videoSoon": "Video folgt",
+  "videoLater": "Hier wird die Übung später vorgezeigt.",
+  "movementTitle": "Ausführung prüfen",
+  "movementHint": "Die Kamera wird nur auf deinem Gerät ausgewertet. Es wird nichts gespeichert oder gesendet. Du siehst dich als Puppe, das Kamerabild nur klein zur Kontrolle. Stelle das Gerät so auf, dass du ganz zu sehen bist. Die Abbruchregeln der Übung gelten weiter.",
+  "movementExtra": "Bei Schmerzen oder Unwohlsein brich die Übung ab und nutze die Feedback-Buttons.",
+  "movementStartError": "Die Kamera-Auswertung hat nicht funktioniert. Erlaube den Zugriff auf die Kamera im Browser und versuche es noch einmal.",
+  "movementUnavailable": "Die Kamera-Auswertung ist auf diesem Gerät noch nicht verfügbar.",
+  "movementStarting": "Kamera wird gestartet …",
+  "movementGetReady": "Geh in Position.",
+  "movementRecording": "Aufnahme läuft. Führe die Übung aus.",
+  "movementDone": "Fertig",
+  "movementNotVisible": "Nicht erkennbar. Stelle das Gerät weiter weg und achte auf gutes Licht.",
+  "movementNoLimits": "Für dieses Kriterium gibt es noch keine Grenzwerte.",
+  "movementStart": "Kamera starten",
+  "movementBack": "Zurück zur Übung",
+  "movementAutomatic": "Automatische Prüfung, nicht fachlich geprüft.",
+  "speechTitle": "Spracheingabe",
+  "speechHint": "Die Spracheingabe nutzt die Spracherkennung deines Geräts oder Browsers. Je nach Gerät kann dabei Audio an Server von Google oder Apple gehen. Move Well speichert kein Audio und sendet keines an das eigene Backend. Der erkannte Text erscheint im Feld und wird erst gesendet, wenn du ihn abschickst. Tippen ist immer möglich.",
+  "speechUnavailable": "Spracheingabe ist auf diesem Gerät nicht verfügbar. Du kannst tippen.",
+  "speechStop": "Spracheingabe beenden",
+  "cancel": "Abbrechen",
+  "understood": "Verstanden",
+  "storedData": "Gespeicherte Daten",
+  "profileId": "Pseudonyme Profil-ID: {id}",
+  "@profileId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "storedSessions": "Gespeicherte Sitzungen: {n}",
+  "@storedSessions": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "blockedExercises": "Gesperrte Übungen: {list}",
+  "@blockedExercises": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "none": "keine",
+  "close": "Schließen",
+  "exportTitle": "Export (JSON)",
+  "copy": "Kopieren",
+  "deleteAllQuestion": "Alle Daten löschen?",
+  "deleteAllText": "Profil, Verlauf, Feedback und gespeicherte Übungssperren werden vollständig gelöscht. Die Einwilligung gilt damit als widerrufen.",
+  "deleteFinal": "Endgültig löschen",
+  "deleted": "Alle Daten wurden gelöscht.",
+  "saveHistory": "Verlauf speichern",
+  "noStoredData": "Keine gespeicherten Daten. Speichern kannst du beim Start einer Sitzung einschalten. Ohne Einwilligung verfällt alles nach der Sitzung.",
+  "consentGiven": "Einwilligung erteilt am {date}. Widerruf jederzeit möglich.",
+  "@consentGiven": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "viewData": "Gespeicherte Daten ansehen",
+  "exportData": "Daten exportieren",
+  "deleteAllTitle": "Alle Daten löschen",
+  "deleteAllNote": "Profil, Verlauf, Feedback und Übungssperren werden vollständig entfernt. Backups werden nach spätestens 30 Tagen überschrieben.",
+  "speechLocale": "de_DE",
+  "@speechLocale": {
+    "description": "Sprache der Spracherkennung (speech_to_text localeId)"
+  },
+  "movementPending": "Die automatische Auswertung für diese Übung folgt später. Die Aufnahme wurde nicht gespeichert.",
+  "loginTitle": "Anmelden",
+  "registerTitle": "Registrieren",
+  "loginIntro": "Melde dich an, um Move Well zu nutzen.",
+  "registerIntro": "Erstelle ein Konto. Du brauchst nur einen Benutzernamen und ein Passwort, keine E-Mail.",
+  "username": "Benutzername",
+  "password": "Passwort",
+  "passwordRepeat": "Passwort wiederholen",
+  "registerButton": "Konto erstellen",
+  "toRegister": "Noch kein Konto? Registrieren",
+  "toLogin": "Schon ein Konto? Anmelden",
+  "registerRules": "Benutzername: 3 bis 32 Zeichen (a–z, 0–9, Punkt, Unterstrich, Bindestrich). Passwort: mindestens 8 Zeichen.",
+  "loginFailed": "Benutzername oder Passwort ist falsch.",
+  "usernameTaken": "Dieser Benutzername ist schon vergeben.",
+  "registerInvalid": "Bitte prüfe Benutzername und Passwort (siehe Hinweis).",
+  "tooManyAttempts": "Zu viele Fehlversuche. Bitte warte eine Minute.",
+  "passwordMismatch": "Die Passwörter stimmen nicht überein.",
+  "sessionExpired": "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.",
+  "logout": "Abmelden",
+  "accountTitle": "Konto",
+  "loggedInAs": "Angemeldet als {name}",
+  "@loggedInAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteAccount": "Konto löschen",
+  "deleteAccountQuestion": "Konto löschen?",
+  "deleteAccountText": "Dein Konto, dein Verlauf, Feedback und Übungssperren werden vollständig gelöscht. Das lässt sich nicht rückgängig machen.",
+  "navExercises": "Übungen",
+  "catalogTitle": "Übungskatalog",
+  "catalogIntro": "Schau dir alle Übungen an. Wählst du selbst eine aus, prüft das Regelwerk vorher, ob sie für dich passt.",
+  "catalogSearch": "Übung suchen",
+  "catalogAll": "Alle",
+  "catalogNoEquipment": "Nur ohne Geräte",
+  "catalogEmpty": "Keine Übung gefunden.",
+  "catalogStart": "Diese Übung machen",
+  "catalogFreeHint": "Vor dem Start frage ich kurz dein Alter und mögliche Warnzeichen ab.",
+  "catalogNotCandidate": "Passt gerade nicht zu deinen Angaben.",
+  "catalogBusy": "Beende zuerst deine aktuelle Sitzung.",
+  "catalogChooseHint": "Diese Übung passt zu deinen Angaben.",
+  "stepsTitle": "Ablauf",
+  "equipmentTitle": "Geräte",
+  "movementPuppetQuestion": "Welche Puppe soll dich zeigen?",
+  "movementPuppetInfo": "Die Puppe bewegt sich wie du. Klein in der Ecke siehst du das Kamerabild, damit du weißt, ob du ganz im Bild bist. Du kannst die Wahl jederzeit ändern.",
+  "movementPuppetMale": "Männlich",
+  "movementPuppetFemale": "Weiblich",
+  "movementMirror": "Spiegeln",
+  "movementTemplate": "Vorlage",
+  "movementYou": "Du",
+  "movementRightArm": "Rechter Arm",
+  "movementLeftArm": "Linker Arm",
+  "movementQualityNone": "Stell dich so hin, dass dich die Kamera ganz sieht.",
+  "movementQualityPartial": "Nicht ganz im Bild. Geh etwas weiter weg von der Kamera.",
+  "movementQualityDark": "Zu dunkel. Mach mehr Licht an.",
+  "chatLetsGo": "Los geht’s mit deiner Übung.",
+  "chatYouChose": "Ich nehme: {names}",
+  "@chatYouChose": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "navAiChat": "KI-Chat",
+  "aiChatNotice": "KI-Antworten können Fehler enthalten. Keine Diagnose, keine Behandlung. Übungen startest du im Training oder unter Übungen. Bitte keine Namen oder echten Gesundheitsdaten eingeben.",
+  "aiChatWelcome": "Hallo! Frag mich alles rund um Bewegung, Haltung und Training, zum Beispiel: „Was hilft bei verspannten Schultern?“",
+  "aiChatHint": "Frag mich etwas …",
+  "aiChatLabel": "KI",
+  "aiChatNew": "Neuer Chat",
+  "aiChatTyping": "Schreibt …"
+}

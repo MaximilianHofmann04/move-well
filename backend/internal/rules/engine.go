@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -22,13 +24,19 @@ const (
 
 // Answers sind die bereits nach R-09 aufgelösten Antworten.
 type Answers struct {
-	F1, F2  string
+	// Mode ist F0 nach R-16 bzw. A-19: exercise.ModusVorbeugend oder exercise.ModusBeschwerden (leer = Beschwerden).
+	Mode string
+	F1   string
+	// F2 sind die gewählten Muskelgruppen-IDs ohne Seite (exercise.ResolveSelection).
+	F2      []string
 	F3      *int
 	F4      string
 	F5, F6  string
 	F7, F8  string
 	F9, F10 string
 	F11     []string
+	// F12 sind die vorhandenen Geräte-IDs (03-exercise-schema.md, Abschnitt 6); "nichts" oder leer = keine.
+	F12 []string
 	// FreeTexts sind alle Freitexte der Sitzung (Prüfung nach R-10).
 	FreeTexts []string
 }
@@ -45,9 +53,11 @@ const (
 
 // Decision ist eine Entscheidung des Regelwerks mit Text-Bausteinen.
 type Decision struct {
-	Kind      Kind     `json:"kind"`
-	Rules     []string `json:"rules"`
-	Texts     []string `json:"texts"`
+	Kind  Kind     `json:"kind"`
+	Rules []string `json:"rules"`
+	Texts []string `json:"texts"`
+	// Keys sind die Textschlüssel zu Texts, für die Übersetzung (Config.Localize).
+	Keys      []string `json:"-"`
 	Notruf    bool     `json:"notruf"`
 	Exercises []string `json:"exercises,omitempty"`
 }
@@ -64,12 +74,17 @@ func New(cfg Config, lib *exercise.Library) *Engine {
 func (e *Engine) decision(kind Kind, notruf bool, rules ...string) Decision {
 	d := Decision{Kind: kind, Rules: rules, Notruf: notruf}
 	for _, r := range rules {
-		d.Texts = append(d.Texts, e.Cfg.Text(r))
+		d.addText(e.Cfg, r)
 	}
 	if notruf {
-		d.Texts = append(d.Texts, e.Cfg.Text("R-02-notruf"))
+		d.addText(e.Cfg, "R-02-notruf")
 	}
 	return d
+}
+
+func (d *Decision) addText(c Config, key string) {
+	d.Texts = append(d.Texts, c.Text(key))
+	d.Keys = append(d.Keys, key)
 }
 
 // AgeCheck wertet R-01 sofort nach F1 aus.
@@ -101,6 +116,24 @@ func (e *Engine) FreeTextCheck(text string) *Decision {
 	return nil
 }
 
+// Vorsorge prüft, ob der Vorsorge-Modus nach R-16 gilt.
+func (a Answers) Vorsorge() bool { return a.Mode == exercise.ModusVorbeugend }
+
+func (a Answers) mode() string {
+	if a.Vorsorge() {
+		return exercise.ModusVorbeugend
+	}
+	return exercise.ModusBeschwerden
+}
+
+// Baseline ist der Ausgangswert für den Schmerzanstieg nach R-12: F3, im Vorsorge-Modus 0 (A-18).
+func Baseline(a Answers) int {
+	if a.F3 == nil {
+		return 0
+	}
+	return *a.F3
+}
+
 // Evaluate wertet alle Antworten nach der Reihenfolge A-01 aus.
 func (e *Engine) Evaluate(a Answers, blocked map[string]bool) Decision {
 	if d := e.AgeCheck(a.F1); d != nil {
@@ -110,6 +143,9 @@ func (e *Engine) Evaluate(a Answers, blocked map[string]bool) Decision {
 		if d := e.FreeTextCheck(t); d != nil {
 			return *d
 		}
+	}
+	if a.Vorsorge() { // R-16: keine Gesundheitsfragen, nur R-07 und R-08
+		return e.selection(a, blocked, "R-16")
 	}
 	if d := e.WarningCheck(a); d != nil {
 		return *d
@@ -123,22 +159,33 @@ func (e *Engine) Evaluate(a Answers, blocked map[string]bool) Decision {
 	if a.F10 == Ja {
 		return e.decision(KindAbklaerung, false, "R-06")
 	}
+	if a.F4 == DauerUeber6W {
+		return e.selection(a, blocked, "R-05")
+	}
+	return e.selection(a, blocked)
+}
+
+// selection wendet R-07 und R-08 an. extra sind zusätzliche Regeln (R-05, R-16) für Texte und Nachvollziehbarkeit.
+func (e *Engine) selection(a Answers, blocked map[string]bool, extra ...string) Decision {
 	sel := e.Select(a, blocked)
 	if len(sel) == 0 {
-		d := e.decision(KindKeineUebung, false, "R-08")
-		if a.F4 == DauerUeber6W {
-			d.Rules = append(d.Rules, "R-05")
-			d.Texts = append(d.Texts, e.Cfg.Text("R-05"))
+		var d Decision
+		if a.Vorsorge() {
+			d = Decision{Kind: KindKeineUebung, Rules: []string{"R-08"}}
+			d.addText(e.Cfg, "R-08-vorbeugend")
+		} else {
+			d = e.decision(KindKeineUebung, false, "R-08")
+		}
+		for _, r := range extra {
+			if r == "R-05" {
+				d.Rules = append(d.Rules, r)
+				d.addText(e.Cfg, r)
+			}
 		}
 		return d
 	}
-	if len(sel) > e.Cfg.Schwellen.MaxUebungen {
-		sel = sel[:e.Cfg.Schwellen.MaxUebungen]
-	}
-	rules := []string{"R-07"}
-	if a.F4 == DauerUeber6W {
-		rules = append(rules, "R-05")
-	}
+	// R-07: alle zulässigen Übungen als Kandidaten; die Nutzer:in wählt höchstens MaxUebungen aus (CheckChoice).
+	rules := append([]string{"R-07"}, extra...)
 	d := e.decision(KindUebungen, false, rules...)
 	for _, x := range sel {
 		d.Exercises = append(d.Exercises, x.ID)
@@ -146,16 +193,29 @@ func (e *Engine) Evaluate(a Answers, blocked map[string]bool) Decision {
 	return d
 }
 
-func areas(f2 string) map[string]bool {
-	switch f2 {
-	case "nacken":
-		return map[string]bool{"nacken": true}
-	case "schulter_links", "schulter_rechts":
-		return map[string]bool{"schulter": true}
-	case "beides":
-		return map[string]bool{"nacken": true, "schulter": true}
+// CheckFree wertet R-17 aus: eine selbst gewählte Übung, geprüft wie im Vorsorge-Modus (R-16).
+// Muskeln und Geräte sind die der Übung, R-07 (b) und (c) sind damit erfüllt. R-01 und R-10 gehen vor.
+func (e *Engine) CheckFree(a Answers, id string, blocked map[string]bool) Decision {
+	if d := e.AgeCheck(a.F1); d != nil {
+		return *d
 	}
-	return map[string]bool{} // "anderes" -> A-09
+	for _, t := range a.FreeTexts {
+		if d := e.FreeTextCheck(t); d != nil {
+			return *d
+		}
+	}
+	if x, ok := e.Lib.Get(id); ok && a.Vorsorge() {
+		chosen := a
+		chosen.F2, chosen.F12 = x.Muskeln, x.Geraete
+		if e.Eligible(x, chosen, blocked) {
+			d := e.decision(KindUebungen, false, "R-17", "R-16")
+			d.Exercises = []string{id}
+			return d
+		}
+	}
+	d := Decision{Kind: KindKeineUebung, Rules: []string{"R-17"}}
+	d.addText(e.Cfg, "R-17-nicht")
+	return d
 }
 
 // Eligible prüft R-07 und R-05 für eine einzelne Übung.
@@ -164,8 +224,22 @@ func (e *Engine) Eligible(x exercise.Exercise, a Answers, blocked map[string]boo
 	if x.Platzhalter || blocked[x.ID] {
 		return false
 	}
-	if !areas(a.F2)[x.Bereich] {
+	muscles := map[string]bool{}
+	for _, m := range a.F2 {
+		muscles[m] = true
+	}
+	if !x.HasMode(a.mode()) || !x.TargetsAny(muscles) { // R-07 (a), (b)
 		return false
+	}
+	available := map[string]bool{}
+	for _, g := range a.F12 {
+		available[g] = true
+	}
+	if !x.NeedsOnly(available) { // R-07 (c)
+		return false
+	}
+	if a.Vorsorge() {
+		return true // R-16: ohne Gesundheitsangaben keine weiteren Voraussetzungen (TODO Team zu F11, 01-rules.md)
 	}
 	v := x.Voraussetzungen
 	if v.MaxSchmerz == nil || a.F3 == nil || *a.F3 > *v.MaxSchmerz {
@@ -224,18 +298,44 @@ func notHeavier(cand, aborted exercise.Exercise) bool {
 	return *cand.Prioritaet <= *aborted.Prioritaet
 }
 
+// CheckChoice prüft die eigene Auswahl nach R-07: 1 bis MaxUebungen verschiedene IDs, alle aus candidates.
+func (e *Engine) CheckChoice(candidates, ids []string) error {
+	if len(ids) == 0 || len(ids) > e.Cfg.Schwellen.MaxUebungen {
+		return fmt.Errorf("bitte 1 bis %d übungen wählen", e.Cfg.Schwellen.MaxUebungen)
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			return fmt.Errorf("übung %s doppelt gewählt", id)
+		}
+		seen[id] = true
+		if !slices.Contains(candidates, id) {
+			return fmt.Errorf("übung %s ist nicht zulässig", id)
+		}
+	}
+	return nil
+}
+
 // Alternative liefert nach R-11 höchstens eine Alternative (A-07).
-func (e *Engine) Alternative(a Answers, aborted string, done, blocked map[string]bool) (string, bool) {
+// Nach A-17 kommen nicht gewählte Übungen (chosen) zuerst.
+func (e *Engine) Alternative(a Answers, aborted string, done, blocked, chosen map[string]bool) (string, bool) {
 	ab, ok := e.Lib.Get(aborted)
 	if !ok {
 		return "", false
 	}
+	var fallback string
 	for _, x := range e.Select(a, blocked) {
-		if x.ID != aborted && !done[x.ID] && notHeavier(x, ab) {
+		if x.ID == aborted || done[x.ID] || !notHeavier(x, ab) {
+			continue
+		}
+		if !chosen[x.ID] {
 			return x.ID, true
 		}
+		if fallback == "" {
+			fallback = x.ID
+		}
 	}
-	return "", false
+	return fallback, fallback != ""
 }
 
 // Feedbackwerte (specs/02-dialog.md, Schritt 6).

@@ -1,0 +1,84 @@
+{
+  "id": "HU-02",
+  "name": "Beckenheben",
+  "version": "0.1.0",
+  "bereich": "huefte",
+  "platzhalter": false,
+  "quelle": "Eigene Zusammenstellung einer gängigen Übung (KI-gestützt, Uni-Prototyp), nicht fachlich geprüft.",
+  "lizenz_bilder": "keine Bilder",
+  "voraussetzungen": {
+    "max_schmerz": 6,
+    "nicht_bei_dauer": [],
+    "text": "Schmerz ≤ 6/10."
+  },
+  "ausschluesse": {
+    "f11": [],
+    "text": []
+  },
+  "schritte": [
+    {
+      "nr": 1,
+      "text": "Leg dich auf den Rücken, stell die Füße hüftbreit auf, die Arme liegen neben dem Körper.",
+      "bild": null
+    },
+    {
+      "nr": 2,
+      "text": "Spann das Gesäß an und heb das Becken langsam an, bis Schultern, Hüfte und Knie eine Linie bilden.",
+      "bild": null
+    },
+    {
+      "nr": 3,
+      "text": "Halte kurz und senk das Becken langsam wieder ab.",
+      "bild": null
+    }
+  ],
+  "dosierung": "2 Durchgänge mit 10 Wiederholungen. Mindestens zweimal pro Woche. Langsam aufbauen und die Wiederholungen nach und nach steigern.",
+  "abbruchregeln": [
+    "Ausstrahlung ins Bein",
+    "stechender Schmerz",
+    "Schmerzanstieg ≥ 2 Punkte"
+  ],
+  "prioritaet": null,
+  "auch_bei_laenger_anhaltend": false,
+  "muskeln": [
+    "gesaess",
+    "oberschenkel_hinten",
+    "unterer_ruecken"
+  ],
+  "geraete": [
+    "matte"
+  ],
+  "modus": [
+    "vorbeugend",
+    "beschwerden"
+  ],
+  "video": {
+    "url": null,
+    "status": "platzhalter"
+  },
+  "bewegungskriterien": [],
+  "freigabe": {
+    "status": "entwurf",
+    "pruefer": null,
+    "datum": null
+  },
+  "en": {
+    "name": "Glute bridge",
+    "voraussetzungen_text": "Pain ≤ 6/10.",
+    "ausschluesse_text": [],
+    "schritte": [
+      "Lie on your back with your feet flat on the floor, hip-width apart, arms by your sides.",
+      "Squeeze your buttocks and slowly lift your hips until your shoulders, hips and knees form a straight line.",
+      "Hold briefly, then slowly lower your hips."
+    ],
+    "dosierung": "2 sets of 10 repetitions. At least twice a week. Build up slowly and gradually increase the repetitions over time.",
+    "abbruchregeln": [
+      "Pain radiating into the leg",
+      "Stabbing pain",
+      "Pain increase ≥ 2 points"
+    ],
+    "quelle": "Own compilation of a common exercise (AI-assisted, university prototype), not professionally reviewed."
+  },
+  "spec_quelle": "specs/03-exercise-schema.md, Abschnitt 7",
+  "herkunft": "Eigene Zusammenstellung (Entscheidung von Max, 2026-11-23)"
+}

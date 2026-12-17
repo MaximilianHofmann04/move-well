@@ -1,21 +1,58 @@
 # Move Well – MVP
 
-Regelbasierter Physiotherapie-Assistent für leichte Nacken- und Schulterbeschwerden. Uni-Projekt (Software Praktikum). **Ersetzt keine ärztliche Behandlung.** Uni-Prototyp ohne fachliche Prüfung: Übungen, Regeln und Texte sind nicht von einer Fachperson geprüft. Keine Erprobung mit Betroffenen.
+Regelbasierter Physiotherapie-Assistent für leichte Beschwerden und vorbeugendes Training aller Muskelgruppen. Uni-Projekt (Software Praktikum). **Ersetzt keine ärztliche Behandlung.** Uni-Prototyp ohne fachliche Prüfung: Übungen, Regeln und Texte sind nicht von einer Fachperson geprüft. Keine Erprobung mit Betroffenen.
 
 Quellen: Spec-Inhalte und bearbeitete, übersetzte Texte der NHS-Webseite (Open Government Licence v3.0, siehe data/sources/nhs/README.md).
 
-## Schnellstart
+## App selbst starten
 
-Du brauchst **zwei Terminals**, weil das Backend das erste Terminal dauerhaft belegt.
+Die App läuft nur lokal und ist nirgends gehostet. Am einfachsten startet man sie im Browser (Chrome). Getestet wurde das unter macOS.
+
+### 1. Voraussetzungen
+
+| Werkzeug | Wofür | Pflicht? |
+| :---- | :---- | :---- |
+| [Go](https://go.dev/dl/) ab 1.27 | Backend | ja |
+| [Flutter](https://docs.flutter.dev/get-started/install) (Dart ab 3.13) | App | ja |
+| Google Chrome | App im Browser | ja |
+| `curl` und `tar` | Download der Kamera-Bibliotheken | ja (meist schon da) |
+| [Docker](https://www.docker.com/) | MongoDB, damit Konten und Profile einen Neustart überleben | nein |
+| [Ollama](https://ollama.com/) | kostenloses lokales Sprachmodell für den Reiter „KI-Chat“ | nein |
+
+### 2. Einmalige Einrichtung
+
+```bash
+git clone https://github.com/MaximilianHofmann04/move-well.git
+cd move-well
+cp .env.example .env
+tools/fetch_mediapipe.sh      # lädt Haltungserkennung und three.js für die Kamera (nicht im Repo)
+```
+
+Ohne Docker in `.env` die Zeile `MONGODB_URI=` leer lassen. Dann liegen alle Daten im Arbeitsspeicher und sind nach einem Neustart des Backends weg.
+
+**Optional, KI-Chat:** Ohne Sprachmodell zeigt der Reiter „KI-Chat“ nur einen festen Hinweis, alles andere funktioniert trotzdem. Für den kostenlosen Weg:
+```bash
+brew install ollama
+ollama pull qwen2.5:3b
+```
+und in `.env` eintragen:
+```
+LLM_BASE_URL=http://localhost:11434/v1
+LLM_MODEL=qwen2.5:3b
+```
+
+### 3. Starten
+
+Man braucht **zwei Terminals**, weil das Backend das erste Terminal dauerhaft belegt.
 
 **Terminal 1, Backend:**
 ```bash
 cd move-well
-docker compose up -d
-cp .env.example .env      # nur beim ersten Mal
+docker compose up -d          # nur mit Docker
+ollama serve &                # nur mit KI-Chat über Ollama
 cd backend && go run ./cmd/server
 ```
-Fertig ist es, wenn die Zeile `move well backend auf :8080` erscheint. Dieses Terminal bleibt offen.
+Fertig ist es, wenn die Zeile `move well backend auf :8080` erscheint. Prüfen geht mit `curl localhost:8080/api/health`.
 
 **Terminal 2, App:**
 ```bash
@@ -24,7 +61,28 @@ flutter run -d chrome
 ```
 Chrome öffnet sich nach etwa 30 Sekunden mit der App.
 
-Ohne Docker läuft das Backend auch ohne MONGODB_URI. Profile liegen dann im Arbeitsspeicher. Für den Android-Emulator nutzt die App automatisch `http://10.0.2.2:8080`. Eine andere Adresse geht mit `--dart-define=API_BASE_URL=...`.
+### 4. Anmelden
+
+Die Anmeldung ist Pflicht. Auf dem Anmeldebildschirm auf „Noch kein Konto? Registrieren“ tippen und ein Konto mit beliebigem Benutzernamen und Passwort anlegen. Bitte nur ausgedachte Daten eingeben.
+
+Alternativ legt das Backend beim Start ein Testkonto an, wenn in `.env` `TEST_ACCOUNT_USER` und `TEST_ACCOUNT_PASSWORD` gesetzt sind.
+
+### 5. Was man ausprobieren kann
+
+* **Training:** geführter Ablauf mit Pflichtfragen, Körpermodell und Übungsauswahl durch das Regelwerk
+* **Übungen:** Katalog mit freier Wahl einer Übung, geprüft nach R-17
+* **Kamera:** Bei einer Übung die Kamera starten. Eine Puppe zeigt die erkannte Haltung, und die Bilder verlassen den Rechner nicht. Chrome fragt nach der Kamera-Erlaubnis.
+* **KI-Chat:** freie Fragen mit Schutzregeln (siehe specs/02-dialog.md, Abschnitt 2f)
+* **Sprache:** rechts oben zwischen Deutsch und Englisch wechseln
+
+### Wenn etwas nicht klappt
+
+* `flutter doctor` zeigt, ob Flutter vollständig eingerichtet ist.
+* Port 8080 belegt: `lsof -iTCP:8080 -sTCP:LISTEN` zeigt den Prozess.
+* Leere Übungsliste: Backend läuft nicht oder wurde nicht aus `backend/` gestartet (es liest `DATA_DIR=../data`).
+* Kamera zeigt nichts: `tools/fetch_mediapipe.sh` wurde nicht ausgeführt.
+
+Für den Android-Emulator nutzt die App automatisch `http://10.0.2.2:8080`. Eine andere Backend-Adresse geht mit `flutter run --dart-define=API_BASE_URL=...`.
 
 ## Aufbau
 

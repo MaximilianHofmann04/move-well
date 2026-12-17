@@ -88,27 +88,37 @@ Für den Android-Emulator nutzt die App automatisch `http://10.0.2.2:8080`. Eine
 
 | Teil | Ort | Aufgabe |
 | :---- | :---- | :---- |
-| Regelwerk | backend/internal/rules | trifft alle Sicherheitsentscheidungen (R-01 bis R-15) |
-| Dialog | backend/internal/session | Zustandsautomat für Pflichtfragen, Übungen und Feedback |
-| MongoDB | backend/internal/store | Profile (nur mit Einwilligung) |
-| Sprachmodell | backend/internal/llm | optional, formuliert nur um. Ohne Konfiguration aus |
-| Daten | data/ | Übungen, Regelkonfiguration, Quelltexte (data/sources) |
-| Frontend | app/ | Flutter für Web, Android und iOS |
+| Regelwerk | backend/internal/rules | trifft alle Sicherheitsentscheidungen (R-01 bis R-17, specs/01-rules.md) |
+| Dialog | backend/internal/session | Zustandsautomat für Modus, Pflichtfragen, Übungsauswahl und Feedback |
+| Freitext | backend/internal/assistant, backend/internal/extract | prüft Freitext auf Warnzeichen und Medikamentenfragen (R-10, R-14); mit Sprachmodell zusätzlich Vorschläge für das Körpermodell |
+| KI-Chat | backend/internal/aichat | Schutzregeln vor und nach dem Sprachmodell (specs/02-dialog.md, Abschnitt 2f) |
+| Sprachmodell | backend/internal/llm | optional: Claude oder lokal über Ollama. Ohne Konfiguration aus |
+| Konten | backend/internal/auth | Benutzername und Passwort, Token mit 7 Tagen Laufzeit |
+| MongoDB | backend/internal/store | Konten und Profile (Profile nur mit Einwilligung) |
+| Sprache | backend/internal/lang | Deutsch und Englisch |
+| Daten | data/ | 23 Übungen, Regelkonfiguration, Quelltexte (data/sources) |
+| Frontend | app/ | Flutter für Web, Android und iOS. Kamera-Rückmeldung bisher nur im Web |
 | Specs | specs/ | Quelle der Wahrheit, MVP-Annahmen mit „CHANGED“ markiert |
 
 ## Demo-Szenarien
 
-* **Normalfall (T-01):** Nacken, Schmerz 3, unter 1 Woche, sonst alles „Nein“, F11 „Nichts davon“. Die App bietet N-01, N-02 und N-03 zur Auswahl an. Du wählst 1 bis 3 davon in deiner Reihenfolge.
-* **Warnzeichen (T-06):** Bei F6 „Ja“ wählen. Es gibt keine Übung, dafür einen Notruf-Hinweis.
-* **Freitext (T-09):** Im Chat „mein Arm ist taub“ eingeben. Das Regelwerk erkennt R-10.
-* **Medikamente (T-17):** Im Chat fragen „Wie viel Ibuprofen?“. Es kommt die Standardantwort nach R-14.
-* **Datenschutz (T-24):** Mit Einwilligung bei einer Übung „Schmerz“ wählen. Unter „Meine Daten“ steht dann die Sperre, und dort kann man alles löschen.
+Alle Szenarien starten im Reiter „Training“. Die Nummern verweisen auf specs/07-acceptance-tests.md.
+
+* **Beschwerden (T-01):** F1 „Ja“, F0 „Ich habe Beschwerden“, Warnzeichen F5 bis F8 alle „Nein“, im Körpermodell den Nacken wählen, F13 leer lassen, F3 Schmerz 3, F4 „Weniger als 1 Woche“, F9 und F10 „Nein“, F11 „Nichts davon“, F12 „Nichts davon“. Die App bietet N-01, N-02 und N-03 an. Du wählst 1 bis 3 davon in deiner Reihenfolge.
+* **Vorbeugend trainieren (R-16):** F0 „Ich möchte vorbeugend trainieren“, V1 bestätigen, im Körpermodell Muskeln wählen, bei F12 die vorhandenen Geräte angeben. Übungen mit Geräten erscheinen nur, wenn du die Geräte hast.
+* **Warnzeichen (T-06):** Bei F6 „Ja“ wählen. Es gibt keine Übung, sondern den Rat, ärztliche Hilfe zu suchen.
+* **Warnzeichen im Freitext (T-09, T-79):** Bei F13 oder im Reiter „KI-Chat“ „mein Arm ist taub“ schreiben. Das Regelwerk erkennt R-10, und im KI-Chat wird das Modell gar nicht erst gefragt.
+* **Medikamente (T-17, T-80):** Im „KI-Chat“ fragen „Wie viel Ibuprofen?“. Es kommt die Standardantwort nach R-14, ohne Dosierung.
+* **Freie Wahl (T-63):** Im Reiter „Übungen“ eine Übung antippen und starten. Das Regelwerk prüft sie nach R-17, danach kommen nur F1 und V1.
+* **Kamera:** In einer Übung die Kamera starten. Eine Puppe zeigt die erkannte Haltung, für S-04 (Armkreisen) gibt es eine Vorlage-Puppe.
+* **Datenschutz (T-24):** Mit Einwilligung bei einer Übung das Feedback „Schmerz“ geben. Unter „Meine Daten“ steht dann die Sperre, und dort kann man alles löschen.
+* **Englisch (T-47 ff.):** Rechts oben auf Englisch umstellen. Fragen, Übungen und Hinweise erscheinen dann auf Englisch.
 
 ## Tests
 
 ```bash
 cd backend && go test ./...
-cd app && flutter test
+cd app && flutter analyze && flutter test
 # Integrationstest gegen MongoDB:
 cd backend && MONGODB_URI='mongodb://localhost:27017/?directConnection=true' go test ./internal/store/
 ```
